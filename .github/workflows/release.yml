@@ -1,0 +1,56 @@
+name: Release extension
+
+# On a version tag (vX.Y.Z): test, build and pack the extension for the Chrome Web Store,
+# and attach the zip to a GitHub release. Upload the zip in the Web Store dashboard.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+
+jobs:
+  release:
+    name: Build and pack
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Tag matches the manifest version
+        run: test "v$(jq -r .version app/public/manifest.json)" = "$GITHUB_REF_NAME"
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install
+        working-directory: app
+        run: npm ci
+
+      - name: Test
+        working-directory: app
+        run: npm test
+
+      - name: Build
+        working-directory: app
+        run: npm run build
+
+      # the Web Store assigns its own extension id: the local-development "key" must not be uploaded
+      - name: Pack
+        run: |
+          cd app/dist
+          jq 'del(.key)' manifest.json > manifest.tmp && mv manifest.tmp manifest.json
+          zip -qr "../../zemolu-$GITHUB_REF_NAME.zip" .
+
+      - name: GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: zemolu-*.zip
+          generate_release_notes: true
