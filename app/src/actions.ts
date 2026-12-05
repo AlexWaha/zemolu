@@ -4,7 +4,7 @@ import * as drive from './drive.ts';
 import { buildBackup, DEFAULT_SETTINGS, type Dial, type Group, parseImport } from './format.ts';
 import { shrinkImage } from './image.ts';
 import { fetchIcon } from './site.ts';
-import { backupMeta, bgData, board, cloudList, currentGroupId, loadAll, setBg, setThumb, thumbs, update } from './state.ts';
+import { backupMeta, bgData, board, cloudList, currentGroupId, groupBgs, loadAll, setBg, setGroupBg, setThumb, thumbs, update } from './state.ts';
 import * as store from './store.ts';
 import { confirm } from './ui/Confirm.tsx';
 import { toast } from './ui/toast.ts';
@@ -100,6 +100,7 @@ export async function deleteGroup(g: Group) {
     s.groups = s.groups.filter((x) => x.id !== g.id);
   });
   for (const d of dials) await setThumb(d.id, null);
+  await setGroupBg(g.id, null);
 }
 
 // ---------- settings ----------
@@ -209,5 +210,13 @@ export async function backupNow() {
 
 export const dismissWarning = () => store.patchMeta({ warning: null });
 
-/** The background image to show: an uploaded one wins over a URL. */
-export const bgImage = () => bgData.value || board.value.settings.bgImageUrl;
+export const currentGroup = () => board.value.groups.find((g) => g.id === currentGroupId.value)!;
+
+/** The background image from Settings > Look: an uploaded one wins over a URL. */
+export const globalBgImage = () => bgData.value || board.value.settings.bgImageUrl;
+
+/** The background image to show: the current group's own, else the one from Settings. */
+export const bgImage = () => {
+  const g = currentGroup();
+  return groupBgs.value[g.id] || g.bgImageUrl || globalBgImage();
+};

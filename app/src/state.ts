@@ -14,6 +14,8 @@ export type Kind = 'light' | 'dark';
 export const board = signal<State>(emptyState());
 export const thumbs = signal<Thumbs>({});
 export const bgData = signal<string | null>(null);
+/** Groups' own uploaded background images by group id. */
+export const groupBgs = signal<Record<string, string>>({});
 export const backupMeta = signal<store.BackupMeta>({});
 export const syncMeta = signal<SyncMeta>({});
 export const cloudList = signal<CloudFile[] | null>(null);
@@ -24,6 +26,8 @@ export const settingsOpen = signal(false);
 export const previewKind = signal<Kind | null>(null);
 export const dialEditor = signal<{ dial: Dial | null } | null>(null);
 export const groupEditor = signal<{ group: Group | null } | null>(null);
+/** The group being edited, so its theme shows on the page while the editor is open. */
+export const groupPreview = signal<Group | null>(null);
 
 const darkQuery = matchMedia('(prefers-color-scheme: dark)');
 export const systemDark = signal(darkQuery.matches);
@@ -61,11 +65,20 @@ export async function setBg(data: string | null) {
   await store.setBg(data);
 }
 
+export async function setGroupBg(id: string, data: string | null) {
+  const next = { ...groupBgs.value };
+  if (data) next[id] = data;
+  else delete next[id];
+  groupBgs.value = next;
+  await store.setGroupBg(id, data);
+}
+
 export async function loadAll() {
   const state = await store.loadState();
-  const [t, bg, meta, { syncMeta: sm }] = await Promise.all([
+  const [t, bg, gbs, meta, { syncMeta: sm }] = await Promise.all([
     store.loadThumbs(state.dials.map((d) => d.id)),
     store.loadBg(),
+    store.loadGroupBgs(state.groups.map((g) => g.id)),
     store.loadMeta(),
     chrome.storage.local.get<{ syncMeta?: SyncMeta }>('syncMeta'),
   ]);
@@ -73,6 +86,7 @@ export async function loadAll() {
     board.value = state;
     thumbs.value = t;
     bgData.value = bg;
+    groupBgs.value = gbs;
     backupMeta.value = meta;
     syncMeta.value = sm || {};
   });
@@ -91,7 +105,12 @@ export function followStorage() {
           else if (key === 'bg') bgData.value = (newValue as string) || null;
           else if (key === 'backupMeta') backupMeta.value = (newValue as store.BackupMeta) || {};
           else if (key === 'syncMeta') syncMeta.value = (newValue as SyncMeta) || {};
-          else if (key.startsWith('t:')) {
+          else if (key.startsWith('gb:')) {
+            const next = { ...groupBgs.value };
+            if (newValue) next[key.slice(3)] = newValue as string;
+            else delete next[key.slice(3)];
+            groupBgs.value = next;
+          } else if (key.startsWith('t:')) {
             const next = { ...thumbs.value };
             if (newValue) next[key.slice(2)] = newValue as string;
             else delete next[key.slice(2)];

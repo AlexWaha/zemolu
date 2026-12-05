@@ -1,0 +1,2 @@
+.palette-editor { border-top: 1px solid var(--line); }
+.palette-editor .row { min-height: 44px; }

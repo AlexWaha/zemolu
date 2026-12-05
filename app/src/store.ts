@@ -3,6 +3,7 @@
 //   t:<dialId>  tile image (data URL); dial.thumb says what it is: 'capture' screenshot, 'og' og:image,
 //               'custom' user image, 'icon' site icon. 'emoji' tiles keep dial.emoji and store no image.
 //   bg          uploaded background image (data URL)
+//   gb:<groupId> a group's own uploaded background image (data URL)
 //   backupMeta  { driveConnected, last, error, needsAuth, warning }
 import { type BackupData, normalizeState, type RawState, type State, type Thumbs } from './format.ts';
 
@@ -37,6 +38,16 @@ export async function loadBg(): Promise<string | null> {
 }
 
 export const setBg = (dataUrl: string | null) => (dataUrl ? local.set({ bg: dataUrl }) : local.remove('bg'));
+
+const groupBgKey = (id: string) => 'gb:' + id;
+
+export async function loadGroupBgs(ids: string[]): Promise<Record<string, string>> {
+  const res = await local.get<Record<string, string>>(ids.map(groupBgKey));
+  return Object.fromEntries(ids.filter((id) => res[groupBgKey(id)]).map((id) => [id, res[groupBgKey(id)]]));
+}
+
+export const setGroupBg = (id: string, dataUrl: string | null) =>
+  dataUrl ? local.set({ [groupBgKey(id)]: dataUrl }) : local.remove(groupBgKey(id));
 
 export async function loadMeta(): Promise<BackupMeta> {
   return (await local.get<{ backupMeta?: BackupMeta }>('backupMeta')).backupMeta || {};

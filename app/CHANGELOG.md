@@ -2,6 +2,13 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). The version in `public/manifest.json` is the source of truth; every release gets a git tag `vX.Y.Z`.
 
+## 0.9.0 - 2026-12-05
+
+### Added
+- Each group can have its own theme and background (Edit group > Theme, Background). The theme is any light or dark preset, or custom colors, and is used for that group in light and dark mode alike; "Default" follows Settings > Look. The page shows the picked theme while the editor is open. A group's uploaded background stays on this device, like the one in Settings; its URL is synced and backed up.
+- Settings > Look says when the current group has its own theme.
+- UI components `ThemePicks` and `PaletteEditor`, shared by Settings and the group editor.
+
 ## 0.8.5 - 2026-12-05
 
 ### Fixed

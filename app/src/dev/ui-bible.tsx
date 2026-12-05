@@ -16,12 +16,14 @@ import { Icon, type IconName } from '../ui/Icon.tsx';
 import { Row, Section } from '../ui/List.tsx';
 import { MenuHost, showMenu } from '../ui/Menu.tsx';
 import { Actions, Modal, ModalHead } from '../ui/Modal.tsx';
+import { PaletteEditor } from '../ui/PaletteEditor.tsx';
 import { Seg } from '../ui/Seg.tsx';
+import { ThemePicks } from '../ui/ThemePicks.tsx';
 import { toast } from '../ui/toast.ts';
-import { applyTheme } from '../views/theme.ts';
+import { applyTheme, PRESETS } from '../views/theme.ts';
 import './ui-bible.css';
 
-const ICONS: IconName[] = ['plus', 'close', 'image', 'cloud', 'sync', 'gear', 'layout', 'tiles', 'look', 'backup', 'monitor', 'sun', 'moon'];
+const ICONS: IconName[] = ['plus', 'close', 'image', 'cloud', 'sync', 'gear', 'layout', 'tiles', 'look', 'backup', 'monitor', 'sun', 'moon', 'menu'];
 const TOKENS = ['--bg-color', '--surface', '--surface-2', '--text', '--muted', '--accent', '--accent-soft', '--accent-2', '--nav-bg', '--nav-text', '--nav-active', '--danger', '--warn', '--line-strong'];
 
 function Bible() {
@@ -34,6 +36,8 @@ function Bible() {
   const [emoji, setEmoji] = useState('🚀');
   const [modal, setModal] = useState(false);
   const [dropped, setDropped] = useState('');
+  const [theme, setTheme] = useState('sand');
+  const [palette, setPalette] = useState(PRESETS.light.sand);
 
   return (
     <main class="bible">
@@ -93,6 +97,13 @@ function Bible() {
           <Row tag="label" label="Color"><ColorWell value={color} onValue={setColor} /></Row>
           <Row stack label="Stacked row"><Seg value={seg} onValue={setSeg} options={[{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }, { value: 'c', label: 'C' }]} /></Row>
         </Section>
+      </div>
+
+      <h2>Themes</h2>
+      <div class="narrow">
+        <ThemePicks value={theme} onPick={setTheme}
+          options={Object.entries(PRESETS.light).map(([id, p]) => ({ id, label: id, palette: p }))} />
+        <PaletteEditor value={palette} onValue={setPalette} />
       </div>
 
       <h2>Drop zone</h2>
