@@ -2,6 +2,11 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). The version in `public/manifest.json` is the source of truth; every release gets a git tag `vX.Y.Z`.
 
+## 0.6.9 - 2026-12-04
+
+### Changed
+- Toolbar button tooltip: "Zemolu New Tab" instead of "Open Zemolu".
+
 ## 0.6.8 - 2026-12-04
 
 ### Changed
