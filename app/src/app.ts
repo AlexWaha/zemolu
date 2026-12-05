@@ -99,7 +99,8 @@ function applySettings() {
   cls.toggle('hide-titles', !s.showTitles);
   cls.toggle('title-left', s.titleAlign === 'left');
   cls.toggle('title-right', s.titleAlign === 'right');
-  cls.toggle('nav-center', s.navPosition === 'center');
+  cls.toggle('nav-center', s.navAlign === 'center');
+  cls.toggle('nav-right', s.navAlign === 'right');
   cls.toggle('nav-bottom', s.navPosition === 'bottom');
   $('#board').classList.toggle('centered', s.centered);
   $('#addTile').hidden = !s.showAddTile;

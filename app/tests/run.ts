@@ -131,6 +131,20 @@ const sd2 = {
   assert.equal(compactForSync(normalizeState({ groups: [{ id: 'g', title: 'G', emoji: '🏠' }] })).groups[0].emoji, '🏠');
 }
 
+// 0.5.1 navPosition held the alignment too
+{
+  const g = [{ id: 'g', title: 'Home' }];
+  const nav = (settings: object) => {
+    const s = normalizeState({ groups: g, settings: settings as any }).settings;
+    return s.navPosition + '/' + s.navAlign;
+  };
+  assert.equal(nav({ navPosition: 'left' }), 'top/left');
+  assert.equal(nav({ navPosition: 'center' }), 'top/center');
+  assert.equal(nav({ navPosition: 'bottom' }), 'bottom/center');
+  assert.equal(nav({ navPosition: 'bottom', navAlign: 'right' }), 'bottom/right');
+  assert.equal(nav({}), 'top/left');
+}
+
 // Optional smoke test with a real export
 if (process.argv[2]) {
   const real = JSON.parse(readFileSync(process.argv[2], 'utf8'));
