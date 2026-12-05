@@ -35,4 +35,3 @@ curl -s https://zemolu.alexwaha.com/ | grep -c 'application/ld+json'   # 1
 ## Later
 
 - Chrome Web Store listing live: set `links.store` in `src/links.ts`.
-- `links.github` points to the profile: change it to https://github.com/AlexWaha/zemolu once the repo is public.

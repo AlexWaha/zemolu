@@ -120,7 +120,7 @@ function Header({ base }: { base: string }) {
           Zemolu
           <span className="beta">BETA</span>
         </a>
-        <a className="pill" href={links.github} aria-label="GitHub">
+        <a className="pill" href={links.repo} aria-label="GitHub">
           <Icon name="code" />
           <span>GitHub</span>
         </a>
@@ -151,7 +151,7 @@ function Home() {
             <p className="lead">{description}</p>
             <div className="cta">
               <Install />
-              <a className="btn btn-ghost" href={links.github}>
+              <a className="btn btn-ghost" href={links.repo}>
                 Source code
               </a>
             </div>
@@ -267,7 +267,8 @@ function Footer() {
       <span className="made">
         Made by <a href={links.author}>{author}</a>
       </span>
-      <a href={links.github}>GitHub</a>
+      <a href={links.repo}>GitHub</a>
+      <a href={links.license}>License: GPL-3.0</a>
       <a href={links.donate}>Donate</a>
       <a href="/privacy/">Privacy policy</a>
       <span className="ai-note">
