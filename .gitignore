@@ -15,3 +15,9 @@ dist/
 # Scratch space and Python bytecode from hook/tool runs.
 /tmp/
 __pycache__/
+
+# Agent harness (Agentry, Claude Code): local only, not part of the public repository.
+/.claude/
+/.agentry/
+/CLAUDE.md
+/.mcp.json
