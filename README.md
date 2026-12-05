@@ -5,7 +5,8 @@ New tab shortcuts for Chromium browsers.
 - `app/` - the browser extension (Vite + TypeScript), see [app/README.md](app/README.md)
 - `design/` - logo, store graphics
 - `docs/` - project documentation
-- `web/` - landing page, https://zemolu.alexwaha.com
+
+Site: https://zemolu.alexwaha.com (its source is the `zemolu-main` branch of AlexWaha/alexwaha).
 
 ## License
 

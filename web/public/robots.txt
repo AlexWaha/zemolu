@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://zemolu.alexwaha.com/sitemap.xml
