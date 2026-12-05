@@ -59,7 +59,8 @@ export type Settings = {
   showHost: boolean;
   titleAlign: 'left' | 'center' | 'right';
   openInNewTab: boolean;
-  showAddTile: boolean;
+  /** Where the add tile button is: round button in the corner, last tile of the grid, or nowhere. */
+  addTile: 'corner' | 'grid' | 'off';
   navPosition: 'top' | 'bottom';
   navAlign: 'left' | 'center' | 'right';
   navSize: 's' | 'm' | 'l';
@@ -97,7 +98,7 @@ export const DEFAULT_SETTINGS: Settings = {
   showHost: true,
   titleAlign: 'center',
   openInNewTab: false,
-  showAddTile: true,
+  addTile: 'corner',
   navPosition: 'top',
   navAlign: 'left',
   navSize: 'm',
@@ -133,6 +134,10 @@ export function normalizeState(state: RawState | null | undefined): State {
   }
   delete old.bgColorLight;
   delete old.bgColorDark;
+  // Up to 0.8.1 the add button was on or off.
+  const legacy = settings as Settings & { showAddTile?: boolean };
+  if (legacy.showAddTile === false && !state.settings?.addTile) settings.addTile = 'off';
+  delete legacy.showAddTile;
   // own copies, filled up: the defaults point at the preset objects
   settings.customLight = { ...LIGHT_THEMES.zemolu, ...settings.customLight };
   settings.customDark = { ...DARK_THEMES.zemolu, ...settings.customDark };
