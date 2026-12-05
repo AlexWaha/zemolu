@@ -159,6 +159,9 @@ body.nav-bottom .board { padding-top: 24px; padding-bottom: calc(80px * var(--na
 .group-tab {
   position: relative;
   flex: none;
+  max-width: 14em;
+  overflow: hidden;
+  text-overflow: ellipsis;
   border: 0;
   border-radius: 10px;
   padding: 0.5em 1em;

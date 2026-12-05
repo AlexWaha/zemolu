@@ -131,6 +131,7 @@ function renderGroups() {
       h('button', {
         class: 'group-tab' + (g.id === active ? ' active' : ''),
         dataset: { id: g.id },
+        title: g.title,
         onclick: () => {
           state.settings.lastGroup = g.id;
           commit();
