@@ -71,6 +71,9 @@ export function SettingsPanel() {
             <small>Your sites, in orbit. By <a href="https://zemolu.alexwaha.com" target="_blank" rel="noopener">Alex Vakhovski</a></small>
           </div>
           <Button id="resetSettings" small onClick={resetSettings}>Reset settings</Button>
+          <a id="kofiLink" class="btn kofi" href="https://ko-fi.com/alexwaha" target="_blank" rel="noopener">
+            <Icon name="cup" />Support on Ko-fi
+          </a>
         </footer>
       </aside>
     </>

@@ -2,6 +2,11 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). The version in `public/manifest.json` is the source of truth; every release gets a git tag `vX.Y.Z`.
 
+## 0.9.5 - 2026-12-05
+
+### Added
+- "Support on Ko-fi" link in the settings footer (opens https://ko-fi.com/alexwaha in a new tab; inline icon, nothing is loaded from the network), a Ko-fi badge in the README and a GitHub Sponsor button via `.github/FUNDING.yml`.
+
 ## 0.9.4 - 2026-12-05
 
 ### Fixed

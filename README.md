@@ -8,6 +8,10 @@
 </p>
 
 <p align="center">
+  <a href="https://ko-fi.com/alexwaha"><img alt="Support on Ko-fi" src="https://img.shields.io/badge/Support%20on-Ko--fi-FF5E5B?logo=kofi&logoColor=white"></a>
+</p>
+
+<p align="center">
   <img alt="Zemolu: your sites, in orbit" src="design/zemolu-marquee-1400x560.png" width="820">
 </p>
 

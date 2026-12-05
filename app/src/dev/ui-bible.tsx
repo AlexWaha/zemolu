@@ -23,7 +23,7 @@ import { toast } from '../ui/toast.ts';
 import { applyTheme, PRESETS } from '../views/theme.ts';
 import './ui-bible.css';
 
-const ICONS: IconName[] = ['plus', 'close', 'image', 'cloud', 'sync', 'gear', 'layout', 'tiles', 'look', 'backup', 'monitor', 'sun', 'moon', 'menu'];
+const ICONS: IconName[] = ['plus', 'close', 'image', 'cloud', 'sync', 'gear', 'layout', 'tiles', 'look', 'backup', 'monitor', 'sun', 'moon', 'menu', 'cup'];
 const TOKENS = ['--bg-color', '--surface', '--surface-2', '--text', '--muted', '--accent', '--accent-soft', '--accent-2', '--nav-bg', '--nav-text', '--nav-active', '--danger', '--warn', '--line-strong'];
 
 function Bible() {

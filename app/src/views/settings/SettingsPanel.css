@@ -38,10 +38,14 @@
 .panel-foot {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 10px;
   padding: 12px 18px 14px;
   border-top: 1px solid var(--line);
 }
+
+.kofi { display: flex; flex: 1 0 100%; align-items: center; justify-content: center; gap: 8px; text-align: center; text-decoration: none; }
+.kofi svg { color: var(--accent-2); }
 
 .panel-foot .logo { width: 26px; height: 26px; }
 .about { display: grid; flex: 1; min-width: 0; line-height: 1.3; }
