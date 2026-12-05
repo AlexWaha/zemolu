@@ -1,0 +1,181 @@
+// Pure data helpers: defaults, import/export formats, backup rotation. No chrome.* here.
+
+export const APP_ID = 'zemolu';
+export const FORMAT_VERSION = 1;
+
+export const DEFAULT_SETTINGS = {
+  columns: 5,
+  maxWidth: 1400,
+  gap: 20,
+  centered: true,
+  ratio: '16/10',
+  radius: 12,
+  shadow: true,
+  showTitles: true,
+  titleAlign: 'center',
+  openInNewTab: false,
+  showAddTile: true,
+  sortBy: 'manual',
+  theme: 'auto',
+  bgColorLight: '#eef1f5',
+  bgColorDark: '#16181c',
+  bgImageUrl: '',
+  bgDim: 0.2,
+  lastGroup: null,
+};
+
+export const uid = () => crypto.randomUUID();
+
+export function emptyState() {
+  const home = { id: uid(), title: 'Home' };
+  return { groups: [home], dials: [], settings: { ...DEFAULT_SETTINGS, lastGroup: home.id } };
+}
+
+export function normalizeState(state) {
+  if (!state || !Array.isArray(state.groups) || !state.groups.length) return emptyState();
+  return {
+    groups: state.groups,
+    dials: Array.isArray(state.dials) ? state.dials : [],
+    settings: { ...DEFAULT_SETTINGS, ...state.settings },
+  };
+}
+
+export function hostOf(url) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return url;
+  }
+}
+
+export function buildBackup({ state, thumbs, bg }) {
+  return { app: APP_ID, version: FORMAT_VERSION, createdAt: new Date().toISOString(), state, thumbs, bg };
+}
+
+/** Accepts our own backup or a Speed Dial 2 export. Returns { state, thumbs, bg }. */
+export function parseImport(json) {
+  if (json && json.app === APP_ID && json.state) {
+    return { state: normalizeState(json.state), thumbs: json.thumbs || {}, bg: json.bg || null };
+  }
+  if (json && Array.isArray(json.dials) && Array.isArray(json.groups)) {
+    return { state: fromSpeedDial2(json), thumbs: {}, bg: null };
+  }
+  throw new Error('Unknown file format');
+}
+
+const RADIUS = { none: 0, small: 8, medium: 12, large: 18 };
+// Thumbnail hosts from Speed Dial 2 exports that are dead (imgur removals, Clearbit logo API) or theirs.
+const SKIP_THUMB_HOSTS = /(^|\.)(imgur\.com|clearbit\.com|speeddial2\.com)$/;
+
+function keepThumb(url) {
+  if (!/^https?:\/\//.test(url || '')) return undefined;
+  return SKIP_THUMB_HOSTS.test(new URL(url).hostname) ? undefined : url;
+}
+const byPosition = (a, b) => (a.position ?? 999) - (b.position ?? 999) || a.id - b.id;
+
+export function fromSpeedDial2(src) {
+  const prefs = src.preferences || {};
+  const groups = [...src.groups].sort(byPosition);
+  if (!groups.some((g) => g.id === 0)) groups.unshift({ id: 0, title: prefs.defaultGroupName || 'Home' });
+  else groups.sort((a, b) => (a.id === 0 ? -1 : b.id === 0 ? 1 : 0));
+
+  const ids = new Map(groups.map((g) => [g.id, uid()]));
+  const outGroups = groups.map((g) => ({ id: ids.get(g.id), title: (g.title || '').trim() || 'Group' }));
+
+  const dials = [...src.dials]
+    .filter((d) => d.url)
+    .sort(byPosition)
+    .map((d) => ({
+      id: uid(),
+      groupId: ids.get(d.idgroup) ?? outGroups[0].id,
+      title: (d.title || '').trim() || hostOf(d.url),
+      url: d.url,
+      image: keepThumb(d.thumbnail),
+      visits: d.visits || 0,
+      createdAt: d.ts_created ? d.ts_created * 1000 : Date.now(),
+    }));
+
+  const settings = { ...DEFAULT_SETTINGS, lastGroup: outGroups[0].id };
+  if (prefs.columns) settings.columns = prefs.columns;
+  if (prefs.maxWidth) settings.maxWidth = prefs.maxWidth;
+  if (prefs.spacing != null) settings.gap = prefs.spacing;
+  if (prefs.bookmarks) {
+    const b = prefs.bookmarks;
+    if (b.showTitle != null) settings.showTitles = !!b.showTitle;
+    if (b.alignTitle) settings.titleAlign = b.alignTitle === 'left' ? 'left' : 'center';
+    if (b.borderRadius in RADIUS) settings.radius = RADIUS[b.borderRadius];
+    if (b.shadow) settings.shadow = b.shadow !== 'none';
+  }
+  if (prefs.openInNewTab != null) settings.openInNewTab = !!prefs.openInNewTab;
+
+  return { groups: outGroups, dials, settings };
+}
+
+// ---------- browser sync (chrome.storage.sync: 100 KB total, 8 KB per item) ----------
+
+export const SYNC_QUOTA = 100 * 1024;
+const SYNC_ITEM_MAX = 8192 - 64; // room for the key name
+
+/** Board without images and per-device fields, small enough for browser sync. */
+export function compactForSync(state) {
+  return {
+    groups: state.groups.map(({ id, title }) => ({ id, title })),
+    dials: state.dials.map((d) => ({
+      id: d.id,
+      groupId: d.groupId,
+      title: d.title,
+      url: d.url,
+      image: d.image && d.image.length < 400 ? d.image : undefined,
+      thumb: d.thumb === 'custom' && d.image && d.image.length < 400 ? 'custom' : undefined,
+      visits: d.visits || 0,
+      createdAt: d.createdAt,
+    })),
+    settings: { ...state.settings, lastGroup: undefined },
+  };
+}
+
+const utf8 = new TextEncoder();
+const jsonBytes = (v) => utf8.encode(JSON.stringify(v)).length;
+
+/** Split a string so every piece, JSON-encoded, fits into one sync item. */
+export function toChunks(str) {
+  const out = [];
+  for (let i = 0; i < str.length;) {
+    let n = Math.min(7000, str.length - i);
+    while (jsonBytes(str.slice(i, i + n)) > SYNC_ITEM_MAX) n -= 250;
+    out.push(str.slice(i, i + n));
+    i += n;
+  }
+  return out;
+}
+
+/** Bytes the chunks take in sync storage (key + JSON value, as Chrome counts them). */
+export const chunksSize = (chunks) => chunks.reduce((n, c, i) => n + ('sd:' + i).length + jsonBytes(c), 0);
+
+/**
+ * files: cloud backups newest first, including the one just uploaded, each { id, dials }.
+ * Keeps `keep` newest. If the new backup has less than half the dials of the previous one,
+ * deletes nothing: the data was probably wiped and older backups must survive.
+ */
+export function planRotation(files, keep = 2) {
+  if (files.length > 1 && files[0].dials < files[1].dials / 2) return { remove: [], suspicious: true };
+  return { remove: files.slice(keep), suspicious: false };
+}
+
+/**
+ * Does a visited tab URL belong to a dial URL? Same host and same path.
+ * loose: a dial pointing at a site root also matches any page of that site.
+ */
+export function urlMatches(dialUrl, tabUrl, loose = false) {
+  let a, b;
+  try {
+    a = new URL(dialUrl);
+    b = new URL(tabUrl);
+  } catch {
+    return false;
+  }
+  const host = (u) => u.hostname.replace(/^www\./, '');
+  const path = (u) => u.pathname.replace(/\/+$/, '');
+  if (host(a) !== host(b)) return false;
+  return path(a) === path(b) || (loose && path(a) === '');
+}
