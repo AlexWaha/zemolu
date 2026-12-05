@@ -860,11 +860,28 @@ async function applyImport(json: unknown) {
   if (!(await confirmBox(`Replace the current board with ${dials} tiles in ${groups} groups?`, 'Replace'))) return;
   await store.replaceAll(data);
   state = data.state;
-  thumbs = data.thumbs;
-  bgData = data.bg;
+  thumbs = await store.loadThumbs(state.dials.map((d) => d.id));
+  bgData = await store.loadBg();
   render();
   syncSettingsForm();
   toast('Imported');
+  await refreshMissing();
+}
+
+/** Backups carry no images: offer to take screenshots and fetch icons again, one tile at a time. */
+async function refreshMissing() {
+  const todo = state.dials.filter((d) => !thumbs[d.id] && (d.thumb === 'icon' || (isAuto(d) && !d.image)));
+  if (!todo.length) return;
+  if (!(await confirmBox(`Refresh previews for ${todo.length} tiles? Each site opens for a moment in its own window.`, 'Refresh'))) return;
+  let failed = 0;
+  for (const d of todo) {
+    const icon = d.thumb === 'icon' ? await fetchIcon(d.url) : null;
+    if (icon) await setTileImage(d, icon);
+    const ok = d.thumb === 'icon' ? !!icon : await chrome.runtime.sendMessage({ type: 'refreshPreview', dialId: d.id }).catch(() => false);
+    if (!ok) failed++;
+  }
+  render();
+  toast(failed ? `Previews refreshed, ${failed} failed` : 'Previews refreshed');
 }
 
 async function restoreCloud(f: drive.CloudFile) {
@@ -876,7 +893,7 @@ async function restoreCloud(f: drive.CloudFile) {
 }
 
 $('#exportBtn').onclick = async () => {
-  const blob = new Blob([JSON.stringify(buildBackup(await store.collectAll()))], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify(buildBackup(await store.loadState()))], { type: 'application/json' });
   const a = h('a', { href: URL.createObjectURL(blob), download: `zemolu-${new Date().toISOString().slice(0, 10)}.json` });
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
