@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { deleteDial, faviconUrl, isAuto, normalizeUrl, refreshPreview } from '../actions.ts';
 import { type Dial, hostOf, uid } from '../format.ts';
 import { readFile, shrinkImage } from '../image.ts';
-import { fetchIcon, fetchOgImage, fetchSiteMeta, imageDataUrl } from '../site.ts';
+import { fetchIcon, fetchOgImage, fetchSiteMeta, imageDataUrl, PREVIEW_WIDTH } from '../site.ts';
 import { board, currentGroupId, setThumb, thumbs, update } from '../state.ts';
 import { Button } from '../ui/Button.tsx';
 import { DropHint, DropZone } from '../ui/DropZone.tsx';
@@ -88,7 +88,7 @@ export function TileEditor({ dial, onClose }: { dial: Dial | null; onClose: () =
         });
       }
       if (touched.current) return;
-      const share = meta?.image ? await imageDataUrl(meta.image, 480, 'image/jpeg') : null;
+      const share = meta?.image ? await imageDataUrl(meta.image, PREVIEW_WIDTH, 'image/jpeg') : null;
       if (!live || touched.current) return;
       setUpload(share || undefined);
       setNoShare(!share);
@@ -185,7 +185,7 @@ export function TileEditor({ dial, onClose }: { dial: Dial | null; onClose: () =
               onImage={async ({ file, url: link }) => {
                 pickLook('custom');
                 if (file) {
-                  setUpload(await shrinkImage(file, 640));
+                  setUpload(await shrinkImage(file, PREVIEW_WIDTH));
                   setImageUrl('');
                 } else if (link) {
                   setUpload(undefined);
@@ -223,7 +223,7 @@ export function TileEditor({ dial, onClose }: { dial: Dial | null; onClose: () =
                 }} />
                 <div class="look-btns">
                   <FileButton id="uploadImage" accept="image/*" onFile={async (f) => {
-                    setUpload(await shrinkImage(await readFile(f), 640));
+                    setUpload(await shrinkImage(await readFile(f), PREVIEW_WIDTH));
                     setImageUrl('');
                   }}>Upload</FileButton>
                   <Button id="shareImage" disabled={busy === 'share'} onClick={useShareImage}>Use share image</Button>

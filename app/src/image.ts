@@ -18,6 +18,8 @@ export async function shrinkImage(dataUrl: string, maxWidth: number): Promise<st
   const canvas = document.createElement('canvas');
   canvas.width = maxWidth;
   canvas.height = Math.round((img.naturalHeight * maxWidth) / img.naturalWidth);
-  canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height);
-  return canvas.toDataURL('image/jpeg', 0.85);
+  const ctx = canvas.getContext('2d')!;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/jpeg', 0.9);
 }

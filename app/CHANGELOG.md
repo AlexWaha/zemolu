@@ -2,6 +2,11 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). The version in `public/manifest.json` is the source of truth; every release gets a git tag `vX.Y.Z`.
 
+## 0.8.1 - 2026-12-05
+
+### Fixed
+- Blurry tile images: screenshots, share images and uploaded pictures are now stored 1280 px wide (was 480) with high-quality downscaling and JPEG quality 0.9. Screenshots taken by older versions are retaken on the next visit to each site.
+
 ## 0.8.0 - 2026-12-05
 
 ### Changed

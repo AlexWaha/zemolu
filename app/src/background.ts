@@ -1,17 +1,30 @@
 import { runBackup } from './backup.ts';
 import { type Dial, hostOf, uid, urlMatches } from './format.ts';
-import { fetchOgImage, resizeImage } from './site.ts';
+import { fetchOgImage, PREVIEW_WIDTH, resizeImage } from './site.ts';
 import { loadState, loadThumbs, saveState, setThumb } from './store.ts';
 import * as browserSync from './sync.ts';
 
-const PREVIEW_WIDTH = 480;
 const REFRESH_AFTER = 14 * 24 * 3600 * 1000;
 
 const checkBackup = () => runBackup().catch((e) => console.warn('Backup failed:', e.message));
 const warn = (what: string) => (e: Error) => console.warn(what, e.message);
 
-chrome.runtime.onInstalled.addListener(async () => {
+/** Is version `v` lower than `than` (x.y.z)? */
+const older = (v: string, than: string) => {
+  const a = v.split('.').map(Number);
+  const b = than.split('.').map(Number);
+  const i = a.findIndex((n, k) => n !== b[k]);
+  return i >= 0 && a[i] < b[i];
+};
+
+chrome.runtime.onInstalled.addListener(async ({ reason, previousVersion }) => {
   chrome.contextMenus.create({ id: 'add-page', title: 'Add page to Zemolu', contexts: ['page'] });
+  // before 0.8.1 screenshots were stored 480 px wide: let the next visit to each site take a sharp one
+  if (reason === 'update' && previousVersion && older(previousVersion, '0.8.1')) {
+    const state = await loadState();
+    for (const d of state.dials) if (d.thumb === 'capture') d.thumbAt = 0;
+    await saveState(state);
+  }
   chrome.alarms.create('backup', { periodInMinutes: 360 });
   await browserSync.restoreIfEmpty().catch(warn('Sync restore failed:'));
   checkBackup();
