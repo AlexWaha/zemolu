@@ -2,13 +2,7 @@
 
 Speed dial new tab page for Chromium browsers (Chrome, Edge, Brave, Vivaldi, Opera).
 
-- Groups and tiles, drag and drop between groups
-- Site previews: captured automatically when you visit a tile's site, or a custom image
-- Light/dark/auto theme, background color or image
-- Tile look: screenshot, og:image, site icon, emoji or own image
-- Import from Speed Dial 2 exports, export/import to a JSON file
-- Browser sync of tiles and settings (survives reinstall)
-- Automatic weekly Google Drive backup, 2 newest kept
+What it does, screenshots and privacy: see the [main README](../README.md).
 
 ## Build and install
 

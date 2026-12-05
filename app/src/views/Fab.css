@@ -12,3 +12,5 @@
 .fab svg { width: 24px; height: 24px; }
 .fab:hover svg { transform: rotate(90deg); }
 body.nav-bottom .fab { bottom: calc(80px * var(--nav-scale) + 12px); }
+body:has(.fab) .board { padding-bottom: 100px; }
+body.nav-bottom:has(.fab) .board { padding-bottom: calc(80px * var(--nav-scale) + 100px); }
