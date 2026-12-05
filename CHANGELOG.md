@@ -2,6 +2,13 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). The version in `manifest.json` is the source of truth; every release gets a git tag `vX.Y.Z`.
 
+## 0.3.0 - 2026-12-04
+
+### Changed
+- Default background is a soft gradient built from the theme background color: light to teal tint in the light theme, navy to deep navy in the dark theme. Custom colors get the same gradient.
+- Active group tab is filled with the accent color.
+- Tiles without a preview use the neutral surface color instead of a per-site color, with a shadow by default and an accent ring on hover.
+
 ## 0.2.0 - 2026-12-04
 
 ### Changed

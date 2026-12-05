@@ -30,8 +30,6 @@ function h(tag, props = {}, ...children) {
 
 const faviconUrl = (url) => `${chrome.runtime.getURL('/_favicon/')}?pageUrl=${encodeURIComponent(url)}&size=64`;
 
-const hue = (s) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7);
-
 const fmtDate = (t) => new Date(t).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 const fmtSize = (b) => (b > 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
@@ -176,7 +174,7 @@ function renderGroups() {
 function thumbEl(d) {
   const src = thumbs[d.id] || d.image;
   if (src) return h('div', { class: 'thumb', style: { backgroundImage: `url("${src.replace(/"/g, '%22')}")` } });
-  return h('div', { class: 'thumb fallback', style: { '--hue': hue(hostOf(d.url)) } },
+  return h('div', { class: 'thumb fallback' },
     h('img', { src: faviconUrl(d.url), alt: '' }),
     h('span', {}, hostOf(d.url)));
 }
