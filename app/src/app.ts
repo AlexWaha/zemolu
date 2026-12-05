@@ -14,6 +14,8 @@ let state: State;
 let thumbs: Thumbs = {};
 let bgData: string | null = null;
 let meta: store.BackupMeta = {};
+// In Auto mode, the theme kind last touched in settings is shown until the panel closes.
+let previewKind: 'light' | 'dark' | null = null;
 
 // ---------- helpers ----------
 
@@ -83,7 +85,7 @@ function applySettings() {
   css.setProperty('--dim', String(s.bgDim));
   css.setProperty('--nav-scale', String(NAV_SCALE[s.navSize] ?? 1));
 
-  const dark = s.theme === 'dark' || (s.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  const dark = s.theme === 'dark' || (s.theme === 'auto' && (previewKind ? previewKind === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches));
   const p = paletteOf(dark ? 'dark' : 'light');
   const onColor = (c: string) => (isDarkColor(c) ? '#fdfdfe' : '#10243a');
   const vars = {
@@ -659,10 +661,13 @@ function renderThemes() {
 for (const kind of ['light', 'dark'] as const) {
   $(`#${kind}Themes`).addEventListener('click', (e) => {
     const b = (e.target as Element).closest<HTMLElement>('.theme-pick');
-    if (b) setSetting(THEME_KEY[kind], b.dataset.id);
+    if (!b) return;
+    previewKind = kind;
+    setSetting(THEME_KEY[kind], b.dataset.id);
   });
   $(`#${kind}Custom`).addEventListener('input', (e) => {
     const input = e.target as HTMLInputElement;
+    previewKind = kind;
     setSetting(CUSTOM_KEY[kind], { ...state.settings[CUSTOM_KEY[kind]], [input.dataset.field!]: input.value });
   });
 }
@@ -734,6 +739,10 @@ function closeSettings() {
   $('#settings').classList.remove('open');
   $('#scrim').classList.remove('open');
   $('#settings').setAttribute('aria-hidden', 'true');
+  if (previewKind) {
+    previewKind = null;
+    applySettings();
+  }
 }
 
 $('#openSettings').onclick = () => ($('#settings').classList.contains('open') ? closeSettings() : openSettings());
