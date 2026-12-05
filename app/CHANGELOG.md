@@ -2,6 +2,11 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). The version in `public/manifest.json` is the source of truth; every release gets a git tag `vX.Y.Z`.
 
+## 0.6.1 - 2026-12-04
+
+### Changed
+- "Refresh preview" opens the site in its own 1280x800 window instead of a tab and closes it after the screenshot: the user's tabs stay untouched and previews have one size.
+
 ## 0.6.0 - 2026-12-04
 
 ### Added

@@ -95,7 +95,9 @@ chrome.tabs.onUpdated.addListener(async (tabId, info, tab) => {
   if (ids.length) captureFor(tab, ids).catch((e) => console.warn('Capture failed:', e.message));
 });
 
-// "Refresh preview": open the site, capture it, close the tab. Falls back to the page's og:image.
+// "Refresh preview": open the site in its own window, capture it, close the window.
+// A separate window leaves the user's tabs alone and gives every preview the same size.
+// Falls back to the page's og:image.
 const pendingRefresh = new Set<number>();
 
 async function refreshPreview(dialId: string): Promise<boolean> {
@@ -106,8 +108,8 @@ async function refreshPreview(dialId: string): Promise<boolean> {
     dial.thumb = undefined;
     await saveState(state);
   }
-  const [opener] = await chrome.tabs.query({ active: true, currentWindow: true });
-  const tab = await chrome.tabs.create({ url: dial.url, active: true });
+  const win = (await chrome.windows.create({ url: dial.url, type: 'popup', width: 1280, height: 800, focused: true }))!;
+  const tab = win.tabs![0];
   pendingRefresh.add(tab.id!);
   let ok = false;
   try {
@@ -127,8 +129,7 @@ async function refreshPreview(dialId: string): Promise<boolean> {
     });
   } finally {
     pendingRefresh.delete(tab.id!);
-    await chrome.tabs.remove(tab.id!).catch(() => {});
-    if (opener) chrome.tabs.update(opener.id!, { active: true }).catch(() => {});
+    await chrome.windows.remove(win.id!).catch(() => {});
   }
   return ok || ogPreview(dialId);
 }
