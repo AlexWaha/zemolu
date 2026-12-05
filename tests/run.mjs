@@ -109,6 +109,15 @@ const sd2 = {
   assert.equal(chunksSize(toChunks('abc')), 'sd:0'.length + 5);
 }
 
+// 0.1.0 default background colors migrate to the 0.2.0 palette, custom ones stay
+{
+  const g = [{ id: 'g', title: 'Home' }];
+  const old = normalizeState({ groups: g, settings: { bgColorLight: '#eef1f5', bgColorDark: '#16181c' } }).settings;
+  assert.equal(old.bgColorLight, '#e9eef3');
+  assert.equal(old.bgColorDark, '#10243a');
+  assert.equal(normalizeState({ groups: g, settings: { bgColorDark: '#123456' } }).settings.bgColorDark, '#123456');
+}
+
 // Optional smoke test with a real export
 if (process.argv[2]) {
   const real = JSON.parse(readFileSync(process.argv[2], 'utf8'));

@@ -17,8 +17,8 @@ export const DEFAULT_SETTINGS = {
   showAddTile: true,
   sortBy: 'manual',
   theme: 'auto',
-  bgColorLight: '#eef1f5',
-  bgColorDark: '#16181c',
+  bgColorLight: '#e9eef3',
+  bgColorDark: '#10243a',
   bgImageUrl: '',
   bgDim: 0.2,
   lastGroup: null,
@@ -33,10 +33,14 @@ export function emptyState() {
 
 export function normalizeState(state) {
   if (!state || !Array.isArray(state.groups) || !state.groups.length) return emptyState();
+  const settings = { ...DEFAULT_SETTINGS, ...state.settings };
+  // 0.1.0 defaults were never picked by the user: move them to the 0.2.0 palette.
+  if (settings.bgColorLight === '#eef1f5') settings.bgColorLight = DEFAULT_SETTINGS.bgColorLight;
+  if (settings.bgColorDark === '#16181c') settings.bgColorDark = DEFAULT_SETTINGS.bgColorDark;
   return {
     groups: state.groups,
     dials: Array.isArray(state.dials) ? state.dials : [],
-    settings: { ...DEFAULT_SETTINGS, ...state.settings },
+    settings,
   };
 }
 
