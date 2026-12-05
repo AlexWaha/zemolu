@@ -3,6 +3,8 @@ export const links = {
   site: 'https://zemolu.alexwaha.com/',
   store: '',
   github: 'https://github.com/AlexWaha',
+  repo: 'https://github.com/AlexWaha/zemolu',
+  license: 'https://github.com/AlexWaha/zemolu/blob/main/LICENSE',
   donate: 'https://ko-fi.com/alexwaha',
   author: 'https://alexwaha.com',
 };

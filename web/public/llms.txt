@@ -26,5 +26,5 @@ The author used Speed Dial 2 for about ten years. When Chrome flagged the extens
 - [Website](https://zemolu.alexwaha.com/): this page
 - [Privacy policy](https://zemolu.alexwaha.com/privacy/): what the extension stores and where; no data reaches the developer
 - [Author](https://alexwaha.com): Alex Vakhovski
-- [GitHub](https://github.com/AlexWaha): source code
+- [GitHub](https://github.com/AlexWaha/zemolu): source code, GPL-3.0 license
 - [Donate](https://ko-fi.com/alexwaha): optional, via Ko-fi

@@ -55,6 +55,7 @@ export function jsonLd() {
     operatingSystem: 'Chrome, Edge, Brave, Vivaldi, Opera',
     softwareVersion: version,
     isAccessibleForFree: true,
+    license: 'https://www.gnu.org/licenses/gpl-3.0.html',
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
     image: site + 'logo.svg',
     screenshot: slides.map((s) => site + 'shots/' + s.id + '.webp'),

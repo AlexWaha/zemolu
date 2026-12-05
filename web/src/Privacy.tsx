@@ -115,7 +115,7 @@ export function Privacy() {
       <h2>Contact</h2>
       <p>
         Questions about privacy: reach me through <a href={links.author}>alexwaha.com</a> or on{' '}
-        <a href={links.github}>GitHub</a>.
+        <a href={links.repo}>GitHub</a>.
       </p>
     </main>
   );
