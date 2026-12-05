@@ -65,3 +65,9 @@ body.nav-bottom .top { position: fixed; top: auto; right: 0; bottom: 0; left: 0;
 @media (max-width: 760px) {
   .top { gap: 6px; --pad: 12px; padding-block: 10px; }
 }
+
+/* tabs that do not fit stay in the DOM to be measured, out of sight and out of the way */
+.groups { position: relative; }
+.group-tab.over { position: absolute; visibility: hidden; pointer-events: none; }
+.group-tab.more { display: grid; place-items: center; padding-inline: 0.7em; }
+.group-tab.more svg { width: 1.2em; height: 1.2em; }

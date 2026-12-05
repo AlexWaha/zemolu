@@ -1,6 +1,7 @@
 // Stroked 24x24 icons. Size and color come from CSS (`svg` in base.css).
 const PATHS = {
   plus: '<path d="M12 5v14M5 12h14"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
   image: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="16" cy="10" r="1.5"/><path d="M3 16l5-4 4 3 3-2 6 4"/>',
   cloud: '<path d="M7 18a5 5 0 1 1 .9-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 8z"/>',

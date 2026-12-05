@@ -5,10 +5,17 @@ import './Menu.css';
 export type MenuItem = [label: string, run: () => void, cls?: string];
 const menu = signal<{ x: number; y: number; items: MenuItem[] } | null>(null);
 
-/** Open the context menu at the pointer. Empty (null) items are skipped. */
-export const showMenu = (e: MouseEvent, items: (MenuItem | null)[]) => {
-  e.preventDefault();
-  menu.value = { x: e.clientX, y: e.clientY, items: items.filter((i) => i != null) };
+/** Open the menu at the pointer, or under a button. Empty (null) items are skipped. */
+export const showMenu = (at: MouseEvent | Element, items: (MenuItem | null)[]) => {
+  let x, y;
+  if (at instanceof Element) {
+    const r = at.getBoundingClientRect();
+    [x, y] = [r.left, r.bottom + 6];
+  } else {
+    at.preventDefault();
+    [x, y] = [at.clientX, at.clientY];
+  }
+  menu.value = { x, y, items: items.filter((i) => i != null) };
 };
 export const hideMenu = () => (menu.value = null);
 

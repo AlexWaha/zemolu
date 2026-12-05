@@ -72,7 +72,7 @@ Font: system UI 14 px; labels 12 px semibold muted; titles 18-20 px bold.
 | `Section` + `Row` | settings cards: title above, rows inside, label left, control right (`stack` puts it below). |
 | `Modal` + `ModalHead` + `Actions` | dialogs. Mount to open, unmount to close; `onClose` fires on Esc, backdrop, `data-close`. |
 | `confirm(text, okLabel)` | yes/no question; render `ConfirmHost` once. Resolves true on OK. |
-| `showMenu(event, items)` | context menu at the pointer; render `MenuHost` once. Delete items get `'danger'`. |
+| `showMenu(event or element, items)` | context menu at the pointer, or under a button when given the element; render `MenuHost` once. Delete items get `'danger'`. |
 | `toast(text)` | short feedback after an action or an error. Shows above dialogs. |
 | `DropZone` + `DropHint` | anywhere an image can be dropped. Empty zones always show `DropHint`. |
 | `FileButton` | button that opens the file chooser. |

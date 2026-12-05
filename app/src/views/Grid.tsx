@@ -53,7 +53,7 @@ export function Grid() {
   useSortable(grid, {
     items: '.tile',
     canSort: () => board.value.settings.sortBy === 'manual',
-    dropTargets: '.group-tab',
+    dropTargets: '.group-tab[data-id]',
     accepts: (target) => target.dataset.id !== currentGroupId.value,
     onSort: (_id, order) => sortDials(order),
     onDropOnTarget: (id, target) => moveDial(id, target.dataset.id!),
