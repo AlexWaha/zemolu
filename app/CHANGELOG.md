@@ -2,6 +2,11 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). The version in `public/manifest.json` is the source of truth; every release gets a git tag `vX.Y.Z`.
 
+## 0.8.5 - 2026-12-05
+
+### Fixed
+- "Show site address" now also hides the address on tiles still waiting for their first screenshot.
+
 ## 0.8.4 - 2026-12-05
 
 ### Added

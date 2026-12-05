@@ -15,7 +15,7 @@ export function Thumb({ dial: d }: { dial: Dial }) {
   return (
     <div class="thumb fallback">
       <img src={faviconUrl(d.url)} alt="" draggable={false} />
-      <span>{hostOf(d.url)}</span>
+      {host}
     </div>
   );
 }

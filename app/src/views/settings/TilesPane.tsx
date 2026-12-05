@@ -15,7 +15,7 @@ export const TilesPane = () => (
     </Section>
     <Section title="Titles">
       <SwitchRow k="showTitles" label="Show titles" />
-      <SwitchRow k="showHost" label="Show site address" hint="Under icon and emoji tiles" />
+      <SwitchRow k="showHost" label="Show site address" hint="On tiles without a screenshot" />
       <SegRow k="titleAlign" label="Alignment" options={[{ value: 'left', label: 'Left' }, { value: 'center', label: 'Center' }, { value: 'right', label: 'Right' }]} />
     </Section>
     <Section title="Behavior">

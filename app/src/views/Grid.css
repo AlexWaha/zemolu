@@ -99,8 +99,7 @@ body.hide-titles .tile-title { display: none; }
   transition: transform 0.3s var(--ease);
 }
 
-.thumb .host,
-.thumb.fallback span {
+.thumb .host {
   max-width: 90%;
   overflow: hidden;
   font-size: 12px;
