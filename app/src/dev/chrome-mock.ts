@@ -1,5 +1,5 @@
 // Minimal chrome.* stand-in so the new tab page runs under `npm run dev` in a normal browser tab.
-// Imported first by app.ts; the whole body is dropped from production builds.
+// Imported first by main.tsx and dev/ui-bible.tsx; the whole body is dropped from production builds.
 import { fetchOgImage } from '../site.ts';
 
 if (import.meta.env.DEV && !(globalThis as any).chrome?.storage) {

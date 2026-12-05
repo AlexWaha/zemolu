@@ -1,6 +1,6 @@
 {
   "name": "zemolu",
-  "version": "0.7.3",
+  "version": "0.8.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -17,5 +17,9 @@
     "emojibase-data": "^18.0.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.1"
+  },
+  "dependencies": {
+    "@preact/signals": "^2.11.4",
+    "preact": "^11.3.0"
   }
 }

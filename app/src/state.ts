@@ -1,0 +1,105 @@
+// App state for the new tab page, held in signals. chrome.storage.local stays the source of truth:
+// the page, the service worker, browser sync and other open tabs all write there, and every change
+// comes back through storage.onChanged into these signals. Components read `.value` and redraw
+// on their own when what they read changes.
+import { batch, computed, signal } from '@preact/signals';
+import type { CloudFile } from './drive.ts';
+import { type Dial, emptyState, type Group, normalizeState, type RawState, type Settings, type State, type Thumbs } from './format.ts';
+import { dragging } from './sortable.ts';
+import * as store from './store.ts';
+
+export type SyncMeta = { last?: number; bytes?: number; error?: string | null };
+export type Kind = 'light' | 'dark';
+
+export const board = signal<State>(emptyState());
+export const thumbs = signal<Thumbs>({});
+export const bgData = signal<string | null>(null);
+export const backupMeta = signal<store.BackupMeta>({});
+export const syncMeta = signal<SyncMeta>({});
+export const cloudList = signal<CloudFile[] | null>(null);
+
+// page-only UI state
+export const settingsOpen = signal(false);
+/** In Auto mode, the theme kind last touched in settings is shown until the panel closes. */
+export const previewKind = signal<Kind | null>(null);
+export const dialEditor = signal<{ dial: Dial | null } | null>(null);
+export const groupEditor = signal<{ group: Group | null } | null>(null);
+
+const darkQuery = matchMedia('(prefers-color-scheme: dark)');
+export const systemDark = signal(darkQuery.matches);
+darkQuery.addEventListener('change', (e) => (systemDark.value = e.matches));
+
+export const settings = computed(() => board.value.settings);
+export const currentGroupId = computed(() => {
+  const { groups, settings } = board.value;
+  return groups.some((g) => g.id === settings.lastGroup) ? settings.lastGroup! : groups[0].id;
+});
+
+/** The one way to change the board: edit a copy, publish it, save it. */
+export function update(edit: (draft: State) => void) {
+  const next = structuredClone(board.value);
+  edit(next);
+  board.value = next;
+  return store.saveState(next);
+}
+
+export const setSetting = <K extends keyof Settings>(key: K, value: Settings[K]) =>
+  update((s) => {
+    s.settings[key] = value;
+  });
+
+export async function setThumb(id: string, data: string | null | undefined) {
+  const next = { ...thumbs.value };
+  if (data) next[id] = data;
+  else delete next[id];
+  thumbs.value = next;
+  await (data ? store.setThumb(id, data) : store.removeThumb(id));
+}
+
+export async function setBg(data: string | null) {
+  bgData.value = data;
+  await store.setBg(data);
+}
+
+export async function loadAll() {
+  const state = await store.loadState();
+  const [t, bg, meta, { syncMeta: sm }] = await Promise.all([
+    store.loadThumbs(state.dials.map((d) => d.id)),
+    store.loadBg(),
+    store.loadMeta(),
+    chrome.storage.local.get<{ syncMeta?: SyncMeta }>('syncMeta'),
+  ]);
+  batch(() => {
+    board.value = state;
+    thumbs.value = t;
+    bgData.value = bg;
+    backupMeta.value = meta;
+    syncMeta.value = sm || {};
+  });
+}
+
+/** Follow writes made by the service worker, browser sync and other tabs. */
+export function followStorage() {
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'local') return;
+    const apply = () => {
+      // a redraw in the middle of a drag would fight the pointer; try again when it ends
+      if (dragging) return void setTimeout(apply, 200);
+      batch(() => {
+        for (const [key, { newValue }] of Object.entries(changes)) {
+          if (key === 'state') board.value = normalizeState(newValue as RawState);
+          else if (key === 'bg') bgData.value = (newValue as string) || null;
+          else if (key === 'backupMeta') backupMeta.value = (newValue as store.BackupMeta) || {};
+          else if (key === 'syncMeta') syncMeta.value = (newValue as SyncMeta) || {};
+          else if (key.startsWith('t:')) {
+            const next = { ...thumbs.value };
+            if (newValue) next[key.slice(2)] = newValue as string;
+            else delete next[key.slice(2)];
+            thumbs.value = next;
+          }
+        }
+      });
+    };
+    apply();
+  });
+}

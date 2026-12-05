@@ -1,0 +1,81 @@
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
+import { groupDials, moveDial, sortDials } from '../actions.ts';
+import { useSortable } from '../sortable.ts';
+import { board, currentGroupId } from '../state.ts';
+import './Grid.css';
+import { Tile } from './Tile.tsx';
+
+const MIN_TILE = 110;
+
+/** "Fit to screen": pick columns and tile width so the whole group fits the window, tiles not narrower than MIN_TILE. */
+function fitGrid(grid: HTMLElement) {
+  grid.style.removeProperty('--cols');
+  grid.style.removeProperty('max-width');
+  const s = board.value.settings;
+  const n = grid.querySelectorAll('.tile').length;
+  if (!s.fitScreen || !n) return;
+
+  const board_ = getComputedStyle(grid.parentElement!);
+  const banner = document.getElementById('banner');
+  const availW = grid.clientWidth;
+  const availH = innerHeight - document.querySelector<HTMLElement>('.top')!.offsetHeight - (banner ? banner.offsetHeight + 8 : 0)
+    - parseFloat(board_.paddingTop) - parseFloat(board_.paddingBottom);
+  const [rw, rh] = s.ratio.split('/').map(Number);
+  const title = s.showTitles ? 26 : 0;
+  const g = s.gap;
+  for (let c = s.columns; c <= 12; c++) {
+    const rows = Math.ceil(n / c);
+    const byWidth = (availW - (c - 1) * g) / c;
+    const byHeight = ((availH - (rows - 1) * g) / rows - title) * (rw / rh);
+    const w = Math.min(byWidth, byHeight);
+    // done when it fits, or when more columns would only make tiles too narrow
+    if (w >= MIN_TILE || byWidth < MIN_TILE * 1.2 || c === 12) {
+      const tile = Math.max(w, Math.min(MIN_TILE, byWidth));
+      grid.style.setProperty('--cols', String(c));
+      grid.style.maxWidth = c * tile + (c - 1) * g + 'px';
+      return;
+    }
+  }
+}
+
+/** Tiles of the current group. Drag to reorder, or onto a group tab to move. */
+export function Grid() {
+  const grid = useRef<HTMLDivElement>(null);
+  const shownGroup = useRef<string | null>(null);
+  const groupId = currentGroupId.value;
+  const s = board.value.settings;
+  const dials = groupDials(groupId);
+  // animate tiles in only when switching groups, not on every save
+  const enter = shownGroup.current !== groupId;
+  shownGroup.current = groupId;
+
+  useSortable(grid, {
+    items: '.tile',
+    canSort: () => board.value.settings.sortBy === 'manual',
+    dropTargets: '.group-tab',
+    accepts: (target) => target.dataset.id !== currentGroupId.value,
+    onSort: (_id, order) => sortDials(order),
+    onDropOnTarget: (id, target) => moveDial(id, target.dataset.id!),
+  });
+
+  useLayoutEffect(() => fitGrid(grid.current!));
+  useEffect(() => {
+    let frame = 0;
+    const onResize = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => fitGrid(grid.current!));
+    };
+    addEventListener('resize', onResize);
+    return () => removeEventListener('resize', onResize);
+  }, []);
+
+  return (
+    <main id="board" class={s.centered ? 'board centered' : 'board'}>
+      <div id="grid" class={enter ? 'grid enter' : 'grid'} ref={grid}>
+        {dials.length
+          ? dials.map((d, i) => <Tile key={d.id} dial={d} index={i} newTab={s.openInNewTab} />)
+          : <div class="empty">No tiles yet. Press + or right-click any page and choose "Add page to Zemolu".</div>}
+      </div>
+    </main>
+  );
+}

@@ -1,0 +1,46 @@
+import { countVisit, deleteDial, faviconUrl, isAuto, refreshIcon, refreshPreview } from '../actions.ts';
+import { type Dial, hostOf } from '../format.ts';
+import { dialEditor, thumbs } from '../state.ts';
+import { showMenu } from '../ui/Menu.tsx';
+import { cssUrl } from '../ui/util.ts';
+
+/** The picture part of a tile: screenshot or image, site icon, emoji, or the site's favicon as a fallback. */
+export function Thumb({ dial: d }: { dial: Dial }) {
+  const data = thumbs.value[d.id];
+  const host = <span class="host">{hostOf(d.url)}</span>;
+  if (d.thumb === 'emoji' && d.emoji) return <div class="thumb emoji"><span>{d.emoji}</span>{host}</div>;
+  if (d.thumb === 'icon') return <div class="thumb icon"><img src={data || faviconUrl(d.url)} alt="" draggable={false} />{host}</div>;
+  const src = data || d.image;
+  if (src) return <div class="thumb" style={{ backgroundImage: cssUrl(src) }} />;
+  return (
+    <div class="thumb fallback">
+      <img src={faviconUrl(d.url)} alt="" draggable={false} />
+      <span>{hostOf(d.url)}</span>
+    </div>
+  );
+}
+
+/** A link to a site. Counts visits; right click opens the tile menu. */
+export function Tile({ dial: d, index, newTab }: { dial: Dial; index: number; newTab: boolean }) {
+  return (
+    <a class="tile" href={d.url} target={newTab ? '_blank' : undefined} draggable={false} data-id={d.id} title={d.url}
+      style={{ '--i': Math.min(index, 20) }}
+      onClick={async (e) => {
+        if (newTab || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return void countVisit(d.id);
+        e.preventDefault();
+        await countVisit(d.id);
+        location.href = d.url;
+      }}
+      onAuxClick={(e) => e.button === 1 && countVisit(d.id)}
+      onContextMenu={(e) => showMenu(e, [
+        ['Open in new tab', () => chrome.tabs.create({ url: d.url, active: false })],
+        ['Edit', () => (dialEditor.value = { dial: d })],
+        isAuto(d) ? ['Refresh preview', () => refreshPreview(d)] : null,
+        d.thumb === 'icon' ? ['Refresh icon', () => refreshIcon(d)] : null,
+        ['Delete', () => deleteDial(d), 'danger'],
+      ])}>
+      <Thumb dial={d} />
+      <div class="tile-title">{d.title}</div>
+    </a>
+  );
+}

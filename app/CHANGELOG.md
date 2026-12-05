@@ -2,6 +2,16 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). The version in `public/manifest.json` is the source of truth; every release gets a git tag `vX.Y.Z`.
 
+## 0.8.0 - 2026-12-05
+
+### Changed
+- The new tab page is rewritten on Preact 11 with @preact/signals: reusable components in `src/ui/`, screens in `src/views/`, state in `src/state.ts` (chrome.storage.local stays the source of truth), a CSS file per component. Behavior is unchanged.
+- The round "+" add button now has the same glass look as the groups bar buttons.
+- Export hint says what the file holds: tiles, groups and settings.
+
+### Added
+- UI bible: rules in `docs/ui-bible.md`, every component in every state at `ui.html` under `npm run dev`.
+
 ## 0.7.3 - 2026-12-05
 
 ### Changed
