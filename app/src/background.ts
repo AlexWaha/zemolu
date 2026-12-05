@@ -1,5 +1,5 @@
 import { runBackup } from './backup.ts';
-import { type Dial, hostOf, uid, urlMatches } from './format.ts';
+import { type Dial, hostOf, isInterstitial, uid, urlMatches } from './format.ts';
 import { fetchOgImage, PREVIEW_WIDTH, resizeImage } from './site.ts';
 import { loadState, loadThumbs, saveState, setThumb } from './store.ts';
 import * as browserSync from './sync.ts';
@@ -60,13 +60,33 @@ async function capture(windowId: number): Promise<string> {
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const originOf = (url = '') => {
+
+const SETTLE_QUIET = 1500; // the tab must stay loaded this long before the shot
+const SETTLE_MAX = 30_000; // bot checks and preloaders may take a while, but the wait is bounded
+
+/**
+ * Wait until the tab has really settled: loaded, on a real page (not a bot check) and not navigating
+ * for SETTLE_QUIET. A reload or redirect after the first "complete" restarts the wait.
+ * Returns the tab as it finally is, or null on timeout or a closed tab.
+ */
+async function settled(tabId: number): Promise<chrome.tabs.Tab | null> {
+  let quietSince = Date.now();
+  const restart = (id: number, info: chrome.tabs.OnUpdatedInfo) => {
+    if (id === tabId && info.status === 'loading') quietSince = Date.now();
+  };
+  chrome.tabs.onUpdated.addListener(restart);
   try {
-    return new URL(url).origin;
-  } catch {
-    return undefined;
+    for (const end = Date.now() + SETTLE_MAX; Date.now() < end; await sleep(250)) {
+      const tab = await chrome.tabs.get(tabId).catch(() => null);
+      if (!tab) return null;
+      if (tab.status !== 'complete' || !/^https?:/.test(tab.url || '') || isInterstitial(tab.title, tab.url)) quietSince = Date.now();
+      else if (Date.now() - quietSince >= SETTLE_QUIET) return tab;
+    }
+    return null;
+  } finally {
+    chrome.tabs.onUpdated.removeListener(restart);
   }
-};
+}
 
 async function savePreview(dialIds: string[], image: string, kind: 'capture' | 'og') {
   const state = await loadState();
@@ -80,21 +100,28 @@ async function savePreview(dialIds: string[], image: string, kind: 'capture' | '
   await saveState(state);
 }
 
+const capturing = new Set<number>();
+
 /**
- * Screenshot the tab for the given dials if it still shows the same site.
- * Sites often rewrite the URL right after loading, so only the origin has to match.
+ * Screenshot the user's tab for the given dials once it has settled, if it still shows the same site.
+ * Sites redirect after loading (site.com -> www.site.com), so the host is compared where the tab ended up.
  */
 async function captureFor(tab: chrome.tabs.Tab, dialIds: string[]): Promise<boolean> {
-  await sleep(1200); // let late content paint
-  const now = await chrome.tabs.get(tab.id!).catch(() => null);
-  if (!now?.active || originOf(now.url) !== originOf(tab.url)) return false;
-  await savePreview(dialIds, await capture(tab.windowId), 'capture');
-  return true;
+  if (capturing.has(tab.id!)) return false;
+  capturing.add(tab.id!);
+  try {
+    const now = await settled(tab.id!);
+    if (!now?.active || hostOf(now.url!) !== hostOf(tab.url!)) return false;
+    await savePreview(dialIds, await capture(now.windowId), 'capture');
+    return true;
+  } finally {
+    capturing.delete(tab.id!);
+  }
 }
 
 // Visiting a dial's site refreshes its preview when it is missing, an og:image or old.
 chrome.tabs.onUpdated.addListener(async (tabId, info, tab) => {
-  if (info.status !== 'complete' || !tab.active || !/^https?:/.test(tab.url || '')) return;
+  if (info.status !== 'complete' || !tab.active || !/^https?:/.test(tab.url || '') || isInterstitial(tab.title, tab.url)) return;
   if (pendingRefresh.has(tabId)) return;
   const state = await loadState();
   const thumbs = await loadThumbs(state.dials.map((d) => d.id));
@@ -116,7 +143,7 @@ const pendingRefresh = new Set<number>();
 async function refreshPreview(dialId: string): Promise<boolean> {
   const state = await loadState();
   const dial = state.dials.find((d) => d.id === dialId);
-  if (!dial) return false;
+  if (!dial || !/^https?:/.test(dial.url)) return false;
   if (!isAuto(dial)) {
     dial.thumb = undefined;
     await saveState(state);
@@ -126,20 +153,13 @@ async function refreshPreview(dialId: string): Promise<boolean> {
   pendingRefresh.add(tab.id!);
   let ok = false;
   try {
-    await new Promise<void>((resolve) => {
-      const done = (id: number, info: chrome.tabs.OnUpdatedInfo) => {
-        if (id === tab.id && info.status === 'complete') {
-          chrome.tabs.onUpdated.removeListener(done);
-          resolve();
-        }
-      };
-      chrome.tabs.onUpdated.addListener(done);
-      setTimeout(resolve, 20_000);
-    });
-    ok = await captureFor(await chrome.tabs.get(tab.id!), [dialId]).catch((e) => {
-      console.warn('Capture failed:', e.message);
-      return false;
-    });
+    // The window is ours, so wherever the site finally settles is what gets captured.
+    if (await settled(tab.id!)) {
+      await savePreview([dialId], await capture(win.id!), 'capture');
+      ok = true;
+    }
+  } catch (e) {
+    console.warn('Capture failed:', (e as Error).message);
   } finally {
     pendingRefresh.delete(tab.id!);
     await chrome.windows.remove(win.id!).catch(() => {});

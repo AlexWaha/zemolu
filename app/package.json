@@ -2,7 +2,7 @@
   "name": "zemolu",
   "author": "Alex Vakhovski",
   "homepage": "https://zemolu.alexwaha.com",
-  "version": "0.9.3",
+  "version": "0.9.4",
   "private": true,
   "license": "GPL-3.0-only",
   "type": "module",

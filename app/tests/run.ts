@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  buildBackup, chunksSize, compactForSync, DARK_THEMES, emptyState, fromSpeedDial2, LIGHT_THEMES, normalizeState, parseImport, planRotation, SYNC_QUOTA, toChunks, urlMatches,
+  buildBackup, chunksSize, compactForSync, DARK_THEMES, emptyState, fromSpeedDial2, isInterstitial, LIGHT_THEMES, normalizeState, parseImport, planRotation, SYNC_QUOTA, toChunks, urlMatches,
 } from '../src/format.ts';
 
 const sd2 = {
@@ -152,6 +152,30 @@ const sd2 = {
   assert.equal(nav({ navPosition: 'bottom' }), 'bottom/center');
   assert.equal(nav({ navPosition: 'bottom', navAlign: 'right' }), 'bottom/right');
   assert.equal(nav({}), 'top/left');
+}
+
+// Bot-check pages are never captured
+{
+  assert.ok(isInterstitial('Just a moment...', 'https://site.com/'));
+  assert.ok(isInterstitial('Attention Required! | Cloudflare', 'https://site.com/'));
+  assert.ok(isInterstitial('Checking your browser before accessing site.com', 'https://site.com/'));
+  assert.ok(isInterstitial('DDoS-Guard', 'https://site.com/'));
+  assert.ok(isInterstitial('site.com', 'https://site.com/cdn-cgi/challenge-platform/h/b/orchestrate'));
+  assert.ok(!isInterstitial('GitHub', 'https://github.com/'));
+  assert.ok(!isInterstitial(undefined, undefined));
+  // other spellings and URL-only detection
+  assert.ok(isInterstitial('JUST A MOMENT...', 'https://site.com/'));
+  assert.ok(isInterstitial('Checking if the site connection is secure', 'https://site.com/'));
+  assert.ok(isInterstitial('site.com', 'https://site.com/cdn-cgi/l/chk_captcha'));
+  assert.ok(isInterstitial('site.com', 'https://site.com/.well-known/ddos-guard/js-challenge/index.html'));
+  assert.ok(isInterstitial('Just a moment…', 'https://site.com/'));
+  // ordinary pages, including other cdn-cgi paths, are not bot checks
+  assert.ok(!isInterstitial('Just a moment of silence', 'https://peace.example/'));
+  assert.ok(!isInterstitial('The attention required for focus | Blog', 'https://blog.example/'));
+  assert.ok(!isInterstitial('DDoS-Guard - protection for your site', 'https://ddos-guard.net/'));
+  assert.ok(!isInterstitial('', ''));
+  assert.ok(!isInterstitial('Cloudflare', 'https://www.cloudflare.com/'));
+  assert.ok(!isInterstitial('site.com', 'https://site.com/cdn-cgi/trace'));
 }
 
 // Optional smoke test with a real export
