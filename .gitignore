@@ -1,2 +1,17 @@
 node_modules/
 dist/
+
+# Codegraph index - per-machine artifact built by the codegraph CLI.
+.codegraph/
+
+# Agentry: per-machine pipeline state and the memory store (only the README is tracked).
+.agentry/state/
+.agentry/memory/*
+!.agentry/memory/README.md
+
+# Personal Claude Code settings (carries the local plugin enablement).
+.claude/settings.local.json
+
+# Scratch space and Python bytecode from hook/tool runs.
+/tmp/
+__pycache__/
