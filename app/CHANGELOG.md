@@ -2,6 +2,11 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). The version in `public/manifest.json` is the source of truth; every release gets a git tag `vX.Y.Z`.
 
+## 0.6.3 - 2026-12-04
+
+### Changed
+- Tagline "Your sites, in orbit" in the settings footer and on the store graphics (marquee 1400x560, promo 440x280 in `design/`).
+
 ## 0.6.2 - 2026-12-04
 
 ### Fixed
