@@ -20,6 +20,29 @@ export type Dial = {
   createdAt: number;
 };
 
+/** A color theme: everything else (muted text, lines, panels) is mixed from these in CSS. */
+export type Palette = {
+  bg: string;
+  surface: string;
+  text: string;
+  accent: string;
+  navBg: string;
+  navText: string;
+  navActive: string;
+};
+
+export const LIGHT_THEMES = {
+  zemolu: { bg: '#e9eef3', surface: '#fdfdfe', text: '#10243a', accent: '#287487', navBg: '#fdfdfe', navText: '#5b6f80', navActive: '#287487' },
+  sand: { bg: '#efe8dc', surface: '#fffcf6', text: '#2e241a', accent: '#b4621c', navBg: '#fffcf6', navText: '#76634f', navActive: '#b4621c' },
+  paper: { bg: '#f2f2f0', surface: '#ffffff', text: '#1d1d22', accent: '#4f5bd5', navBg: '#ffffff', navText: '#64646e', navActive: '#1d1d22' },
+} satisfies Record<string, Palette>;
+
+export const DARK_THEMES = {
+  zemolu: { bg: '#10243a', surface: '#17314c', text: '#e9eef3', accent: '#69b8ba', navBg: '#10243a', navText: '#9fb3c4', navActive: '#69b8ba' },
+  graphite: { bg: '#18191c', surface: '#25272b', text: '#e7e8eb', accent: '#ffc961', navBg: '#202226', navText: '#a3a7ae', navActive: '#ffc961' },
+  forest: { bg: '#0f211b', surface: '#183329', text: '#e2efe8', accent: '#7fd1a4', navBg: '#13291f', navText: '#9cbcad', navActive: '#7fd1a4' },
+} satisfies Record<string, Palette>;
+
 export type Settings = {
   columns: number;
   /** % of the window width */
@@ -40,8 +63,10 @@ export type Settings = {
   navSize: 's' | 'm' | 'l';
   sortBy: 'manual' | 'name' | 'visits';
   theme: 'auto' | 'light' | 'dark';
-  bgColorLight: string;
-  bgColorDark: string;
+  lightTheme: keyof typeof LIGHT_THEMES | 'custom';
+  darkTheme: keyof typeof DARK_THEMES | 'custom';
+  customLight: Palette;
+  customDark: Palette;
   bgImageUrl: string;
   bgDim: number;
   lastGroup: string | null;
@@ -75,8 +100,10 @@ export const DEFAULT_SETTINGS: Settings = {
   navSize: 'm',
   sortBy: 'manual',
   theme: 'auto',
-  bgColorLight: '#e9eef3',
-  bgColorDark: '#10243a',
+  lightTheme: 'zemolu',
+  darkTheme: 'zemolu',
+  customLight: LIGHT_THEMES.zemolu,
+  customDark: DARK_THEMES.zemolu,
   bgImageUrl: '',
   bgDim: 0.2,
   lastGroup: null,
@@ -92,9 +119,20 @@ export function emptyState(): State {
 export function normalizeState(state: RawState | null | undefined): State {
   if (!state || !Array.isArray(state.groups) || !state.groups.length) return emptyState();
   const settings: Settings = { ...DEFAULT_SETTINGS, ...state.settings };
-  // 0.1.0 defaults were never picked by the user: move them to the 0.2.0 palette.
-  if (settings.bgColorLight === '#eef1f5') settings.bgColorLight = DEFAULT_SETTINGS.bgColorLight;
-  if (settings.bgColorDark === '#16181c') settings.bgColorDark = DEFAULT_SETTINGS.bgColorDark;
+  // Up to 0.5.x a theme was one background color. A color the user picked becomes a custom theme;
+  // the defaults of 0.1.0 (#eef1f5, #16181c) and later were never picked, so they stay on the preset.
+  const old = settings as Settings & { bgColorLight?: string; bgColorDark?: string };
+  if (old.bgColorLight && !['#eef1f5', '#e9eef3'].includes(old.bgColorLight)) {
+    Object.assign(settings, { lightTheme: 'custom', customLight: { ...LIGHT_THEMES.zemolu, bg: old.bgColorLight } });
+  }
+  if (old.bgColorDark && !['#16181c', '#10243a'].includes(old.bgColorDark)) {
+    Object.assign(settings, { darkTheme: 'custom', customDark: { ...DARK_THEMES.zemolu, bg: old.bgColorDark } });
+  }
+  delete old.bgColorLight;
+  delete old.bgColorDark;
+  // own copies, filled up: the defaults point at the preset objects
+  settings.customLight = { ...LIGHT_THEMES.zemolu, ...settings.customLight };
+  settings.customDark = { ...DARK_THEMES.zemolu, ...settings.customDark };
   // Up to 0.3.0 max width was in px.
   if (settings.maxWidth > 100) settings.maxWidth = DEFAULT_SETTINGS.maxWidth;
   // Up to 0.5.1 navPosition was 'left' | 'center' | 'bottom' (top left, top center, bottom centered).

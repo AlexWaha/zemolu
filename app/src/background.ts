@@ -150,6 +150,9 @@ chrome.runtime.onMessage.addListener((msg: Message, _sender, reply) => {
   return true;
 });
 
+// Toolbar button: open Zemolu in a new tab.
+chrome.action.onClicked.addListener(() => chrome.tabs.create({}));
+
 // ---------- context menu ----------
 
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
