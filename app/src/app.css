@@ -318,6 +318,7 @@ body.hide-titles .tile-title { display: none; }
   transition: transform 0.3s var(--ease);
 }
 
+.thumb .host,
 .thumb.fallback span {
   max-width: 90%;
   overflow: hidden;
@@ -328,11 +329,12 @@ body.hide-titles .tile-title { display: none; }
 }
 
 .thumb.icon img { width: 38%; max-width: 96px; aspect-ratio: 1; object-fit: contain; transition: transform 0.3s var(--ease); }
-.thumb.emoji span { font-size: clamp(28px, 4.5vw, 64px); line-height: 1; transition: transform 0.3s var(--ease); }
+body.hide-hosts .thumb .host { display: none; }
+.thumb.emoji span:not(.host) { font-size: clamp(28px, 4.5vw, 64px); line-height: 1; transition: transform 0.3s var(--ease); }
 
 .tile:hover .thumb.fallback img,
 .tile:hover .thumb.icon img,
-.tile:hover .thumb.emoji span { transform: scale(1.08); }
+.tile:hover .thumb.emoji span:not(.host) { transform: scale(1.08); }
 
 .empty {
   grid-column: 1 / -1;

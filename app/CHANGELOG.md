@@ -2,6 +2,16 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). The version in `public/manifest.json` is the source of truth; every release gets a git tag `vX.Y.Z`.
 
+## 0.7.0 - 2026-12-04
+
+### Added
+- Adding a tile: as soon as the URL is typed (any format), the title is filled in and the look is picked: the site's share image (Image) if it has one, otherwise its icon with an offer to take a screenshot. A look the user picks is never overridden.
+- A new tile set to Screenshot is captured right after saving, in its own window.
+- Icon and emoji tiles show the site address under the picture; Settings > Tiles > "Show site address" turns it off.
+
+### Changed
+- Look tabs order: Image, Screenshot, Site icon, Emoji.
+
 ## 0.6.10 - 2026-12-04
 
 ### Fixed
