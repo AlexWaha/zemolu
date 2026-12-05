@@ -65,7 +65,7 @@ export function SettingsPanel() {
           <img class="logo" src="/logo.svg" alt="" />
           <div class="about">
             <b>Zemolu <span id="appVersion">{chrome.runtime.getManifest().version}</span></b>
-            <small>Your sites, in orbit. By <a href="https://alexwaha.com" target="_blank" rel="noopener">AlexWaha</a></small>
+            <small>Your sites, in orbit. By <a href="https://zemolu.alexwaha.com" target="_blank" rel="noopener">Alex Vakhovski</a></small>
           </div>
           <Button id="resetSettings" small onClick={resetSettings}>Reset settings</Button>
         </footer>
