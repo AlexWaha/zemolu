@@ -138,12 +138,11 @@ a, img { -webkit-user-drag: none; }
   font-size: calc(14px * var(--nav-scale));
 }
 
-body.nav-center .top,
-body.nav-bottom .top { justify-content: center; }
+body.nav-center .top { justify-content: center; }
+body.nav-right .top { justify-content: flex-end; }
 body.nav-center .spacer,
-body.nav-bottom .spacer { display: none; }
-body.nav-center #openSettings,
-body.nav-bottom #openSettings { position: absolute; right: 20px; }
+body.nav-right .spacer { display: none; }
+body.nav-center #openSettings { position: absolute; right: 20px; }
 
 body.nav-bottom .top { position: fixed; top: auto; right: 0; bottom: 0; left: 0; }
 body.nav-bottom .board { padding-top: 24px; padding-bottom: calc(80px * var(--nav-scale) + 24px); }

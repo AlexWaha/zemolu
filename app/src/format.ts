@@ -35,7 +35,8 @@ export type Settings = {
   titleAlign: 'left' | 'center' | 'right';
   openInNewTab: boolean;
   showAddTile: boolean;
-  navPosition: 'left' | 'center' | 'bottom';
+  navPosition: 'top' | 'bottom';
+  navAlign: 'left' | 'center' | 'right';
   navSize: 's' | 'm' | 'l';
   sortBy: 'manual' | 'name' | 'visits';
   theme: 'auto' | 'light' | 'dark';
@@ -69,7 +70,8 @@ export const DEFAULT_SETTINGS: Settings = {
   titleAlign: 'center',
   openInNewTab: false,
   showAddTile: true,
-  navPosition: 'left',
+  navPosition: 'top',
+  navAlign: 'left',
   navSize: 'm',
   sortBy: 'manual',
   theme: 'auto',
@@ -95,6 +97,10 @@ export function normalizeState(state: RawState | null | undefined): State {
   if (settings.bgColorDark === '#16181c') settings.bgColorDark = DEFAULT_SETTINGS.bgColorDark;
   // Up to 0.3.0 max width was in px.
   if (settings.maxWidth > 100) settings.maxWidth = DEFAULT_SETTINGS.maxWidth;
+  // Up to 0.5.1 navPosition was 'left' | 'center' | 'bottom' (top left, top center, bottom centered).
+  const pos = settings.navPosition as string;
+  if (pos === 'left' || pos === 'center') Object.assign(settings, { navPosition: 'top', navAlign: pos });
+  else if (pos === 'bottom' && !state.settings?.navAlign) settings.navAlign = 'center';
   return {
     groups: state.groups,
     dials: Array.isArray(state.dials) ? state.dials : [],
