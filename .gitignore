@@ -21,3 +21,6 @@ __pycache__/
 /.agentry/
 /CLAUDE.md
 /.mcp.json
+
+# Session notes: local only, not part of the public repository.
+/docs/memory/
