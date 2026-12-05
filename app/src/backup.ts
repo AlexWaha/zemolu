@@ -1,7 +1,7 @@
 // Weekly Google Drive backup, keeps the 2 newest. Shared by the background worker and the page.
-import * as drive from './drive.js';
-import { buildBackup, planRotation } from './format.js';
-import { collectAll, loadMeta, patchMeta } from './store.js';
+import * as drive from './drive.ts';
+import { buildBackup, planRotation } from './format.ts';
+import { collectAll, loadMeta, patchMeta } from './store.ts';
 
 export const WEEK = 7 * 24 * 3600 * 1000;
 const KEEP = 2;
@@ -26,7 +26,7 @@ export async function runBackup({ force = false } = {}) {
       warning: suspicious ? 'Last backup has far fewer tiles than the previous one. Older backups were kept.' : null,
     });
   } catch (e) {
-    await patchMeta({ error: e.message, needsAuth: e instanceof drive.AuthError });
+    await patchMeta({ error: (e as Error).message, needsAuth: e instanceof drive.AuthError });
     throw e;
   }
 }

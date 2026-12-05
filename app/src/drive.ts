@@ -1,5 +1,5 @@
 // Google Drive via REST. Only files created by this extension are visible to it (drive.file scope).
-import { GOOGLE_CLIENT_ID } from './config.js';
+import { GOOGLE_CLIENT_ID } from './config.ts';
 
 const SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const FOLDER_NAME = 'Zemolu Backups';
@@ -7,10 +7,13 @@ const API = 'https://www.googleapis.com/drive/v3';
 
 export class AuthError extends Error {}
 
+type Token = { token: string; exp: number };
+export type CloudFile = { id: string; name: string; size: number; createdTime: string; dials: number };
+
 export const isConfigured = () => !!GOOGLE_CLIENT_ID;
 
-async function getToken(interactive) {
-  const { driveToken } = await chrome.storage.local.get('driveToken');
+async function getToken(interactive: boolean): Promise<string> {
+  const { driveToken } = await chrome.storage.local.get<{ driveToken?: Token }>('driveToken');
   if (driveToken && driveToken.exp > Date.now() + 60_000) return driveToken.token;
 
   const url = new URL('https://accounts.google.com/o/oauth2/v2/auth');
@@ -20,21 +23,22 @@ async function getToken(interactive) {
     redirect_uri: chrome.identity.getRedirectURL(),
     scope: SCOPE,
     ...(interactive ? { prompt: 'select_account' } : { prompt: 'none' }),
-  });
-  let res;
+  }).toString();
+  let res: string | undefined;
   try {
     res = await chrome.identity.launchWebAuthFlow({ url: url.href, interactive });
   } catch (e) {
-    throw new AuthError(e.message);
+    throw new AuthError((e as Error).message);
   }
+  if (!res) throw new AuthError('Sign-in was cancelled');
   const p = new URLSearchParams(new URL(res).hash.slice(1));
   if (!p.get('access_token')) throw new AuthError(p.get('error') || 'No access token');
-  const token = { token: p.get('access_token'), exp: Date.now() + Number(p.get('expires_in')) * 1000 };
+  const token: Token = { token: p.get('access_token')!, exp: Date.now() + Number(p.get('expires_in')) * 1000 };
   await chrome.storage.local.set({ driveToken: token });
   return token.token;
 }
 
-async function api(url, opts = {}, retry = true) {
+async function api(url: string, opts: RequestInit = {}, retry = true): Promise<Response> {
   const token = await getToken(false);
   const res = await fetch(url, { ...opts, headers: { ...opts.headers, Authorization: 'Bearer ' + token } });
   if (res.status === 401 && retry) {
@@ -51,41 +55,42 @@ export async function connect() {
 }
 
 export async function disconnect() {
-  const { driveToken } = await chrome.storage.local.get('driveToken');
+  const { driveToken } = await chrome.storage.local.get<{ driveToken?: Token }>('driveToken');
   await chrome.storage.local.remove(['driveToken', 'driveFolderId']);
   if (driveToken) fetch('https://oauth2.googleapis.com/revoke?token=' + driveToken.token, { method: 'POST' }).catch(() => {});
 }
 
-async function folderId() {
-  const { driveFolderId } = await chrome.storage.local.get('driveFolderId');
+async function folderId(): Promise<string> {
+  const { driveFolderId } = await chrome.storage.local.get<{ driveFolderId?: string }>('driveFolderId');
   if (driveFolderId) {
     const r = await api(`${API}/files/${driveFolderId}?fields=id,trashed`).catch(() => null);
     if (r && !(await r.json()).trashed) return driveFolderId;
   }
   const q = `name='${FOLDER_NAME}' and mimeType='application/vnd.google-apps.folder' and trashed=false`;
   const found = await (await api(`${API}/files?q=${encodeURIComponent(q)}&fields=files(id)`)).json();
-  let id = found.files[0]?.id;
+  let id: string = found.files[0]?.id;
   if (!id) {
     const created = await api(`${API}/files?fields=id`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name: FOLDER_NAME, mimeType: 'application/vnd.google-apps.folder' }),
     });
-    id = (await created.json()).id;
+    id = (await created.json()).id as string;
   }
   await chrome.storage.local.set({ driveFolderId: id });
   return id;
 }
 
 /** Newest first: [{ id, name, size, createdTime, dials }] */
-export async function list() {
+export async function list(): Promise<CloudFile[]> {
   const q = `'${await folderId()}' in parents and trashed=false`;
   const fields = 'files(id,name,size,createdTime,appProperties)';
   const res = await (await api(`${API}/files?q=${encodeURIComponent(q)}&orderBy=createdTime desc&fields=${fields}`)).json();
-  return res.files.map((f) => ({ ...f, size: Number(f.size), dials: Number(f.appProperties?.dials ?? 0) }));
+  // Drive returns size and appProperties as strings
+  return res.files.map((f: { id: string; name: string; size: string; createdTime: string; appProperties?: { dials?: string } }) => ({ ...f, size: Number(f.size), dials: Number(f.appProperties?.dials ?? 0) }));
 }
 
-export async function upload(name, json, dials) {
+export async function upload(name: string, json: string, dials: number) {
   const meta = { name, parents: [await folderId()], mimeType: 'application/json', appProperties: { dials: String(dials) } };
   const body = new FormData();
   body.append('metadata', new Blob([JSON.stringify(meta)], { type: 'application/json' }));
@@ -93,8 +98,8 @@ export async function upload(name, json, dials) {
   return (await api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', { method: 'POST', body })).json();
 }
 
-export async function download(id) {
+export async function download(id: string): Promise<unknown> {
   return (await api(`${API}/files/${id}?alt=media`)).json();
 }
 
-export const remove = (id) => api(`${API}/files/${id}`, { method: 'DELETE' });
+export const remove = (id: string) => api(`${API}/files/${id}`, { method: 'DELETE' });

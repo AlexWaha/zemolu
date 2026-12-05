@@ -1,0 +1,19 @@
+{
+  "name": "zemolu",
+  "version": "0.4.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "watch": "vite build --watch",
+    "typecheck": "tsc",
+    "test": "node tests/run.ts && node tests/sync.ts"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.3.9",
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  }
+}

@@ -1,9 +1,9 @@
-// node tests/run.mjs [path-to-real-speed-dial-2-export.json]
+// node tests/run.ts [path-to-real-speed-dial-2-export.json]
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   buildBackup, chunksSize, compactForSync, emptyState, fromSpeedDial2, normalizeState, parseImport, planRotation, SYNC_QUOTA, toChunks, urlMatches,
-} from '../js/format.js';
+} from '../src/format.ts';
 
 const sd2 = {
   groups: [
@@ -28,15 +28,16 @@ const sd2 = {
 {
   const s = fromSpeedDial2(sd2);
   assert.deepEqual(s.groups.map((g) => g.title), ['Home', 'Work', 'Job Seek', 'Hawk Ridge']);
-  const byGroup = (t) => s.dials.filter((d) => d.groupId === s.groups.find((g) => g.title === t).id).map((d) => d.title);
+  const byGroup = (t: string) => s.dials.filter((d) => d.groupId === s.groups.find((g) => g.title === t)!.id).map((d) => d.title);
+  const dial = (title: string) => s.dials.find((d) => d.title === title)!;
   assert.deepEqual(byGroup('Home'), ['Facebook', 'Orphan', 'Google', 'Dead', 'Clearbit'], 'order by position then id, orphan falls back to first group');
   assert.deepEqual(byGroup('Work'), ['github.com', 'Trello'], 'empty title becomes host, ties keep id order');
   assert.equal(s.dials.length, 7, 'dial without url dropped');
-  assert.equal(s.dials.find((d) => d.title === 'Google').image, 'https://cdn.example.com/g.png');
-  assert.equal(s.dials.find((d) => d.title === 'Dead').image, undefined, 'imgur thumbnails dropped');
-  assert.equal(s.dials.find((d) => d.title === 'Clearbit').image, undefined, 'clearbit thumbnails dropped');
-  assert.equal(s.dials.find((d) => d.title === 'Trello').image, undefined);
-  assert.equal(s.dials.find((d) => d.title === 'Facebook').createdAt, 1496399407000);
+  assert.equal(dial('Google').image, 'https://cdn.example.com/g.png');
+  assert.equal(dial('Dead').image, undefined, 'imgur thumbnails dropped');
+  assert.equal(dial('Clearbit').image, undefined, 'clearbit thumbnails dropped');
+  assert.equal(dial('Trello').image, undefined);
+  assert.equal(dial('Facebook').createdAt, 1496399407000);
   assert.equal(s.settings.columns, 4);
   assert.equal(s.settings.gap, 16);
   assert.equal(s.settings.radius, 8);
@@ -65,7 +66,7 @@ const sd2 = {
 
 // Rotation: keep 2 newest, but keep everything if the new backup lost more than half of the dials
 {
-  const f = (id, dials) => ({ id, dials });
+  const f = (id: string, dials: number) => ({ id, dials });
   assert.deepEqual(planRotation([f('n', 80)]), { remove: [], suspicious: false });
   assert.deepEqual(planRotation([f('n', 80), f('a', 80)]).remove, []);
   assert.deepEqual(planRotation([f('n', 80), f('a', 80), f('b', 70), f('c', 60)]).remove.map((x) => x.id), ['b', 'c']);
@@ -97,7 +98,7 @@ const sd2 = {
   assert.equal(c.dials[0].image, undefined, 'data URLs are not synced');
   assert.equal(c.dials[0].thumb, undefined, 'custom flag without a syncable image is dropped');
   assert.equal(c.dials[1].thumb, undefined);
-  assert.equal(c.dials[1].thumbAt, undefined);
+  assert.equal('thumbAt' in c.dials[1], false);
 
   const big = JSON.stringify({ text: 'quote " backslash \\ юникод 😀 '.repeat(3000) });
   const chunks = toChunks(big);
@@ -118,11 +119,22 @@ const sd2 = {
   assert.equal(normalizeState({ groups: g, settings: { bgColorDark: '#123456' } }).settings.bgColorDark, '#123456');
 }
 
+// 0.3.0 px max width becomes the % default; emoji tiles sync with their emoji
+{
+  const g = [{ id: 'g', title: 'Home' }];
+  assert.equal(normalizeState({ groups: g, settings: { maxWidth: 1400 } }).settings.maxWidth, 80);
+  assert.equal(normalizeState({ groups: g, settings: { maxWidth: 65 } }).settings.maxWidth, 65);
+  const st = normalizeState({ groups: g, dials: [{ id: 'd', groupId: 'g', title: 'x', url: 'https://x.example', thumb: 'emoji', emoji: '🚀', visits: 0, createdAt: 1 }] });
+  const c = compactForSync(st);
+  assert.equal(c.dials[0].thumb, 'emoji');
+  assert.equal(c.dials[0].emoji, '🚀');
+}
+
 // Optional smoke test with a real export
 if (process.argv[2]) {
   const real = JSON.parse(readFileSync(process.argv[2], 'utf8'));
   const s = parseImport(real).state;
-  assert.equal(s.dials.length, real.dials.filter((d) => d.url).length);
+  assert.equal(s.dials.length, real.dials.filter((d: { url?: string }) => d.url).length);
   const size = chunksSize(toChunks(JSON.stringify(compactForSync(s))));
   assert.ok(size < SYNC_QUOTA * 0.9, 'real board fits browser sync');
   console.log(`real export: ${s.groups.length} groups, ${s.dials.length} dials, sync size ${(size / 1024).toFixed(1)} KB`);

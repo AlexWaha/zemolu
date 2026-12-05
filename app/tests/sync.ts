@@ -1,32 +1,39 @@
-// node tests/sync.mjs - browser sync between two simulated devices sharing one chrome.storage.sync
+// node tests/sync.ts - browser sync between two simulated devices sharing one chrome.storage.sync
 import assert from 'node:assert/strict';
 
+type Data = Record<string, any>;
+type Keys = string | string[] | null;
+
 function area() {
-  let data = {};
+  let data: Data = {};
   return {
     data: () => data,
     reset: () => (data = {}),
-    async get(keys) {
+    async get(keys: Keys) {
       if (keys == null) return structuredClone(data);
       const list = typeof keys === 'string' ? [keys] : keys;
       return Object.fromEntries(list.filter((k) => k in data).map((k) => [k, structuredClone(data[k])]));
     },
-    async set(items) { Object.assign(data, structuredClone(items)); },
-    async remove(keys) { for (const k of typeof keys === 'string' ? [keys] : keys) delete data[k]; },
+    async set(items: Data) { Object.assign(data, structuredClone(items)); },
+    async remove(keys: string | string[]) { for (const k of typeof keys === 'string' ? [keys] : keys) delete data[k]; },
   };
 }
 
 const devices = { a: area(), b: area() };
-let current = 'a';
-const use = (d) => (current = d);
+let current: 'a' | 'b' = 'a';
+const use = (d: 'a' | 'b') => (current = d);
 // store.js and sync.js grab chrome.storage.local once, so route it to the active device.
-const local = Object.fromEntries(['get', 'set', 'remove'].map((m) => [m, (...args) => devices[current][m](...args)]));
+const local = {
+  get: (keys: Keys) => devices[current].get(keys),
+  set: (items: Data) => devices[current].set(items),
+  remove: (keys: string | string[]) => devices[current].remove(keys),
+};
 const syncArea = area();
-globalThis.chrome = { storage: { local, sync: syncArea } };
+(globalThis as any).chrome = { storage: { local, sync: syncArea } };
 
-const { emptyState, uid } = await import('../js/format.js');
-const store = await import('../js/store.js');
-const sync = await import('../js/sync.js');
+const { emptyState, uid } = await import('../src/format.ts');
+const store = await import('../src/store.ts');
+const sync = await import('../src/sync.ts');
 
 // Device A builds a board and pushes it
 use('a');

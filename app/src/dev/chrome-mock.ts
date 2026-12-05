@@ -1,0 +1,65 @@
+// Minimal chrome.* stand-in so the new tab page runs under `npm run dev` in a normal browser tab.
+// Imported first by app.ts; the whole body is dropped from production builds.
+if (import.meta.env.DEV && !(globalThis as any).chrome?.storage) {
+  type Data = Record<string, any>;
+  type Listener = (changes: Data, area: string) => void;
+  const listeners: Listener[] = [];
+  const clone = (v: unknown) => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
+
+  const makeArea = (name: string, key: string) => {
+    const read = (): Data => JSON.parse(localStorage.getItem(key) || '{}');
+    const write = (data: Data, changes: Data) => {
+      localStorage.setItem(key, JSON.stringify(data));
+      if (Object.keys(changes).length) listeners.forEach((fn) => fn(changes, name));
+    };
+    return {
+      async get(keys: string | string[] | null) {
+        const all = read();
+        if (keys == null) return all;
+        const list = typeof keys === 'string' ? [keys] : keys;
+        return Object.fromEntries(list.filter((k) => k in all).map((k) => [k, all[k]]));
+      },
+      async set(items: Data) {
+        const all = read();
+        const changes: Data = {};
+        for (const [k, v] of Object.entries(items)) {
+          changes[k] = { oldValue: all[k], newValue: clone(v) };
+          all[k] = clone(v);
+        }
+        write(all, changes);
+      },
+      async remove(keys: string | string[]) {
+        const all = read();
+        const changes: Data = {};
+        for (const k of typeof keys === 'string' ? [keys] : keys) {
+          if (k in all) changes[k] = { oldValue: all[k] };
+          delete all[k];
+        }
+        write(all, changes);
+      },
+    };
+  };
+
+  (globalThis as any).chrome = {
+    storage: {
+      local: makeArea('local', 'chrome-mock-storage'),
+      sync: makeArea('sync', 'chrome-mock-sync'),
+      onChanged: { addListener: (fn: Listener) => listeners.push(fn) },
+    },
+    runtime: {
+      // The real /_favicon/ endpoint only exists inside the extension.
+      getURL: (p: string) => (p.startsWith('/_favicon/') ? '/icons/48.png' : p),
+      getManifest: () => ({ version: 'dev' }),
+      sendMessage: async () => false,
+    },
+    tabs: { create: ({ url }: { url: string }) => void window.open(url, '_blank') },
+    identity: {
+      getRedirectURL: () => 'https://example.chromiumapp.org/',
+      launchWebAuthFlow: async () => {
+        throw new Error('Not available in dev');
+      },
+    },
+  };
+}
+
+export {};

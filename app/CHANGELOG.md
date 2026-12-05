@@ -1,0 +1,52 @@
+# Changelog
+
+Versions follow [Semantic Versioning](https://semver.org/). The version in `public/manifest.json` is the source of truth; every release gets a git tag `vX.Y.Z`.
+
+## 0.4.0 - 2026-12-04
+
+### Build
+- Repository split into `app/` (extension), `design/` (logo, store graphics), `docs/`.
+- Extension rewritten in TypeScript, built with Vite into `app/dist` (load unpacked from there). Dev server with a `chrome.*` mock: `npm run dev`. Tests run on Node directly: `npm test`.
+
+### Added
+- Tile look picker: screenshot, site icon, emoji or own image. Emoji tiles sync between browsers.
+- Screenshot previews fall back to the page's og:image when the page cannot be captured; new tiles show it right away.
+- "Refresh icon" for icon tiles, icon fetched from the site's own declared icons.
+- Images can be dropped on the background and tile preview fields.
+- "Fit to screen": tiles shrink (not below 110 px) so a group fits the window without scrolling.
+- Groups bar position (top left, top center, bottom) and size (S, M, L).
+- Title alignment: right.
+- Round "+" add button that is always visible; replaces the add tile at the end of the grid.
+- Close buttons on all dialogs; clicking outside a dialog closes it.
+- Reset settings to defaults.
+- Logo, version and author in the settings panel. Extension icons from the new logo.
+
+### Changed
+- Width setting is in % of the window (40-100, step 5) instead of px.
+- Light and dark themes share one palette of logo colors; amber second accent on small details (slider knobs, active tab mark, drag and drop).
+- Tile titles and the empty-group text pick light or dark text from the background color, so custom background colors stay readable. Groups bar is more opaque for the same reason.
+- Drag and drop rewritten: hand cursor, tiles and groups move aside live while dragging, tiles can be dropped on a group tab.
+- Group dropdown in the tile editor has its own chevron with proper padding.
+
+### Fixed
+- "null" shown in the Browser sync and Google Drive cards.
+- Layout and settings panel jumping when the scrollbar appears or disappears (e.g. switching 3 and 4 columns).
+- "Refresh preview" silently did nothing when the site changed its URL right after loading.
+
+## 0.3.0 - 2026-12-04
+
+### Changed
+- Default background is a soft gradient built from the theme background color: light to teal tint in the light theme, navy to deep navy in the dark theme. Custom colors get the same gradient.
+- Active group tab is filled with the accent color.
+- Tiles without a preview use the neutral surface color instead of a per-site color, with a shadow by default and an accent ring on hover.
+
+## 0.2.0 - 2026-12-04
+
+### Changed
+- Light and dark themes use the Zemolu logo palette: navy text and outlines, teal accent, amber warnings.
+- Default background colors: light `#e9eef3`, dark `#10243a`. Saved 0.1.0 default colors migrate automatically, custom colors stay.
+- Primary buttons and menu hover use `--on-accent` so text stays readable on the teal accent in the dark theme.
+
+## 0.1.0 - 2026-12-04
+
+- Initial version: groups and tiles, drag and drop, site previews, light/dark/auto theme, Speed Dial 2 import, JSON export/import, browser sync, Google Drive backup.

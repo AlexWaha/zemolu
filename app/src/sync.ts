@@ -1,27 +1,31 @@
 // Mirror of the board (no images) in chrome.storage.sync: survives reinstall, follows the browser account.
 // Layout in sync: 'sd:meta' = { chunks, length, device, at }, 'sd:0'..'sd:N' = pieces of the JSON.
 // Local 'syncMeta' = { lastJson, last, bytes, error }.
-import { chunksSize, compactForSync, normalizeState, SYNC_QUOTA, toChunks, uid } from './format.js';
-import { loadState, loadThumbs, saveState, thumbKey } from './store.js';
+import { chunksSize, compactForSync, normalizeState, type RawState, SYNC_QUOTA, toChunks, uid } from './format.ts';
+import { loadState, loadThumbs, saveState, thumbKey } from './store.ts';
+
+type SyncMeta = { lastJson?: string; last?: number; bytes?: number; error?: string | null };
+type RemoteMeta = { chunks: number; length: number; device: string; at: number };
 
 const local = chrome.storage.local;
 const sync = chrome.storage.sync;
+const parseState = (json: string) => normalizeState(JSON.parse(json) as RawState);
 
-async function deviceId() {
-  let { deviceId } = await local.get('deviceId');
+async function deviceId(): Promise<string> {
+  let { deviceId } = await local.get<{ deviceId?: string }>('deviceId');
   if (!deviceId) await local.set({ deviceId: (deviceId = uid()) });
   return deviceId;
 }
 
-async function syncMeta() {
-  return (await local.get('syncMeta')).syncMeta || {};
+async function syncMeta(): Promise<SyncMeta> {
+  return (await local.get<{ syncMeta?: SyncMeta }>('syncMeta')).syncMeta || {};
 }
 
-const setSyncMeta = async (patch) => local.set({ syncMeta: { ...(await syncMeta()), ...patch } });
+const setSyncMeta = async (patch: SyncMeta) => local.set({ syncMeta: { ...(await syncMeta()), ...patch } });
 
 async function readRemote() {
   const all = await sync.get(null);
-  const meta = all['sd:meta'];
+  const meta = all['sd:meta'] as RemoteMeta | undefined;
   if (!meta) return null;
   let json = '';
   for (let i = 0; i < meta.chunks; i++) {
@@ -40,8 +44,8 @@ export async function push() {
   if (bytes > SYNC_QUOTA * 0.95) {
     return setSyncMeta({ error: `Too many tiles for browser sync (${Math.round(bytes / 1024)} KB of 100 KB)` });
   }
-  const old = (await sync.get('sd:meta'))['sd:meta'];
-  const items = { 'sd:meta': { chunks: chunks.length, length: json.length, device: await deviceId(), at: Date.now() } };
+  const old = (await sync.get<{ 'sd:meta'?: RemoteMeta }>('sd:meta'))['sd:meta'];
+  const items: Record<string, unknown> = { 'sd:meta': { chunks: chunks.length, length: json.length, device: await deviceId(), at: Date.now() } };
   chunks.forEach((c, i) => (items['sd:' + i] = c));
   try {
     await sync.set(items);
@@ -49,7 +53,7 @@ export async function push() {
     for (let i = chunks.length; i < (old?.chunks || 0); i++) stale.push('sd:' + i);
     if (stale.length) await sync.remove(stale);
   } catch (e) {
-    return setSyncMeta({ error: e.message });
+    return setSyncMeta({ error: (e as Error).message });
   }
   await setSyncMeta({ lastJson: json, last: Date.now(), bytes, error: null });
 }
@@ -59,13 +63,13 @@ export async function pull() {
   const remote = await readRemote();
   if (!remote || remote.meta.device === (await deviceId()) || remote.json === (await syncMeta()).lastJson) return;
 
-  const incoming = normalizeState(JSON.parse(remote.json));
+  const incoming = parseState(remote.json);
   const current = await loadState();
   const thumbs = await loadThumbs(current.dials.map((d) => d.id));
   const before = new Map(current.dials.map((d) => [d.id, d]));
   for (const d of incoming.dials) {
     const old = before.get(d.id);
-    if (old && thumbs[d.id] && old.thumb !== 'custom') Object.assign(d, { thumb: old.thumb, thumbAt: old.thumbAt });
+    if (old && thumbs[d.id] && !d.thumb && old.thumb !== 'custom') Object.assign(d, { thumb: old.thumb, thumbAt: old.thumbAt });
     else if (old && thumbs[d.id] && old.thumb === 'custom' && !d.image) d.thumb = 'custom';
   }
   incoming.settings.lastGroup = current.settings.lastGroup;
@@ -83,6 +87,6 @@ export async function restoreIfEmpty() {
   const remote = await readRemote();
   if (!remote) return false;
   await setSyncMeta({ lastJson: remote.json, last: Date.now(), error: null });
-  await saveState(normalizeState(JSON.parse(remote.json)));
+  await saveState(parseState(remote.json));
   return true;
 }
