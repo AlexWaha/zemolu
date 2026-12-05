@@ -36,6 +36,7 @@ export function icon(paths: string): SVGSVGElement {
 
 export const ICONS = {
   plus: '<path d="M12 5v14M5 12h14"/>',
+  image: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="16" cy="10" r="1.5"/><path d="M3 16l5-4 4 3 3-2 6 4"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
   cloud: '<path d="M7 18a5 5 0 1 1 .9-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 8z"/>',
   sync: '<path d="M21 12a9 9 0 0 1-15.5 6.2M3 12a9 9 0 0 1 15.5-6.2"/><path d="M18 2v4h-4M6 22v-4h4"/>',
