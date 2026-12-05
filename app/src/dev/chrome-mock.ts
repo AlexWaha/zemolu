@@ -1,5 +1,7 @@
 // Minimal chrome.* stand-in so the new tab page runs under `npm run dev` in a normal browser tab.
 // Imported first by app.ts; the whole body is dropped from production builds.
+import { fetchOgImage } from '../site.ts';
+
 if (import.meta.env.DEV && !(globalThis as any).chrome?.storage) {
   type Data = Record<string, any>;
   type Listener = (changes: Data, area: string) => void;
@@ -50,7 +52,24 @@ if (import.meta.env.DEV && !(globalThis as any).chrome?.storage) {
       // The real /_favicon/ endpoint only exists inside the extension.
       getURL: (p: string) => (p.startsWith('/_favicon/') ? '/icons/48.png' : p),
       getManifest: () => ({ version: 'dev' }),
-      sendMessage: async () => false,
+      // No tabs to screenshot here: "refresh preview" and new tiles both get the page's og:image.
+      sendMessage: async (msg: { type: string; dialId: string }) => {
+        if (msg.type !== 'ogPreview' && msg.type !== 'refreshPreview') return false;
+        const area = (globalThis as any).chrome.storage.local;
+        const find = async () => {
+          const { state } = await area.get('state');
+          return { state, dial: state?.dials.find((d: { id: string }) => d.id === msg.dialId) };
+        };
+        const first = (await find()).dial;
+        const image = first && (await fetchOgImage(first.url));
+        if (!image) return false;
+        // Re-read: the page may have saved changes (e.g. the fetched title) while the image was loading.
+        const { state, dial } = await find();
+        if (!dial) return false;
+        Object.assign(dial, { thumb: 'og', thumbAt: Date.now() });
+        await area.set({ ['t:' + dial.id]: image, state });
+        return true;
+      },
     },
     tabs: { create: ({ url }: { url: string }) => void window.open(url, '_blank') },
     identity: {

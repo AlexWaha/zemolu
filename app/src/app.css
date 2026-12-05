@@ -470,7 +470,7 @@ body.nav-bottom .fab { bottom: calc(80px * var(--nav-scale) + 12px); }
 .ghost-btn:hover { color: var(--text); background: var(--line); }
 .ghost-btn:active { transform: scale(0.88); }
 
-input[type='text'], select {
+input[type='text'], input[type='search'], select {
   width: 100%;
   padding: 9px 12px;
   border: 0;
@@ -493,8 +493,8 @@ select {
   cursor: pointer;
 }
 
-input[type='text']:hover, select:hover { box-shadow: inset 0 0 0 1px var(--line-strong); }
-input[type='text']:focus, select:focus { box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 4px var(--accent-soft); }
+input[type='text']:hover, input[type='search']:hover, select:hover { box-shadow: inset 0 0 0 1px var(--line-strong); }
+input[type='text']:focus, input[type='search']:focus, select:focus { box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 4px var(--accent-soft); }
 
 /* ---------- dialogs ---------- */
 
@@ -543,7 +543,16 @@ input[type='text']:focus, select:focus { box-shadow: inset 0 0 0 2px var(--accen
 
 .drop-hover { box-shadow: inset 0 0 0 2px var(--accent-2), 0 0 0 4px rgba(255, 201, 97, 0.3) !important; }
 
-.emoji-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; max-height: 118px; overflow-y: auto; }
+.emoji-search { width: 100%; margin-bottom: 6px; }
+
+.emoji-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 2px; height: 200px; overflow: hidden auto; align-content: start; }
+
+.emoji-cat { grid-column: 1 / -1; padding: 8px 4px 2px; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.emoji-cat[hidden], .emoji-grid button[hidden] { display: none; }
+
+.group-icon-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.group-icon-preview { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; font-size: 22px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); }
+.group-emoji { margin-right: 6px; }
 
 .emoji-grid button {
   padding: 4px 0;

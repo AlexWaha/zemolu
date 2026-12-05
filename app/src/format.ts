@@ -3,7 +3,7 @@
 export const APP_ID = 'zemolu';
 export const FORMAT_VERSION = 1;
 
-export type Group = { id: string; title: string };
+export type Group = { id: string; title: string; emoji?: string };
 
 export type Dial = {
   id: string;
@@ -182,7 +182,7 @@ const SYNC_ITEM_MAX = 8192 - 64; // room for the key name
 /** Board without images and per-device fields, small enough for browser sync. */
 export function compactForSync(state: State) {
   return {
-    groups: state.groups.map(({ id, title }) => ({ id, title })),
+    groups: state.groups.map(({ id, title, emoji }) => ({ id, title, emoji })),
     dials: state.dials.map((d) => ({
       id: d.id,
       groupId: d.groupId,

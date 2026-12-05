@@ -60,7 +60,7 @@
             <button type="button" id="fetchIcon" class="btn">Refresh icon</button>
           </div>
           <div class="look-pane" data-look="emoji">
-            <div id="emojiGrid" class="emoji-grid"></div>
+            <div id="tileEmojiPicker" class="emoji-picker"></div>
             <input name="emoji" type="text" placeholder="Or paste any emoji" autocomplete="off" maxlength="16">
           </div>
           <div class="look-pane" data-look="custom">
@@ -88,6 +88,16 @@
         <button type="button" class="ghost-btn" data-close title="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
       <label class="field">Name <input name="title" type="text" required autocomplete="off"></label>
+      <div class="field">Icon
+        <div class="group-icon-row">
+          <span id="groupIconPreview" class="group-icon-preview"></span>
+          <span class="hint">Shown before the group name</span>
+          <span class="spacer"></span>
+          <button type="button" id="groupIconClear" class="btn small">No icon</button>
+        </div>
+        <div id="groupEmojiPicker" class="emoji-picker"></div>
+        <input name="emoji" type="hidden">
+      </div>
       <div class="actions">
         <button type="button" id="groupDelete" class="btn danger">Delete</button>
         <span class="spacer"></span>

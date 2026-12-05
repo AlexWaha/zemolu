@@ -128,6 +128,7 @@ const sd2 = {
   const c = compactForSync(st);
   assert.equal(c.dials[0].thumb, 'emoji');
   assert.equal(c.dials[0].emoji, '🚀');
+  assert.equal(compactForSync(normalizeState({ groups: [{ id: 'g', title: 'G', emoji: '🏠' }] })).groups[0].emoji, '🏠');
 }
 
 // Optional smoke test with a real export

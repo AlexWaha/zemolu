@@ -3,6 +3,7 @@ import './dev/chrome-mock.ts';
 import { runBackup } from './backup.ts';
 import { $, closeOnBackdrop, fill, h, icon, ICONS, imageDropZone, readFile, shrinkImage, toast } from './dom.ts';
 import * as drive from './drive.ts';
+import { emojiPicker } from './emoji-picker.ts';
 import { buildBackup, DEFAULT_SETTINGS, type Dial, type Group, hostOf, normalizeState, parseImport, type RawState, type Settings, type State, type Thumbs, uid } from './format.ts';
 import { fetchIcon, fetchSiteMeta } from './site.ts';
 import { dragging, sortable } from './sortable.ts';
@@ -127,11 +128,11 @@ function renderGroups() {
         oncontextmenu: (e: MouseEvent) => {
           e.preventDefault();
           showMenu(e.clientX, e.clientY, [
-            ['Rename', () => openGroupEditor(g)],
+            ['Edit', () => openGroupEditor(g)],
             ['Delete', () => deleteGroup(g), 'danger'],
           ]);
         },
-      }, g.title)),
+      }, g.emoji ? h('span', { class: 'group-emoji' }, g.emoji) : null, g.title)),
   );
 }
 
@@ -319,13 +320,6 @@ addEventListener('keydown', (e) => {
 
 type Look = 'auto' | 'icon' | 'emoji' | 'custom';
 
-const EMOJI = [
-  '🏠', '💼', '📧', '📅', '📁', '📝', '📊', '💬', '🎵', '🎬', '📺', '🎮',
-  '🛒', '💳', '🏦', '📈', '🔍', '🌐', '📰', '📚', '🎓', '✈️', '🗺️', '🍔',
-  '☕', '🏋️', '❤️', '⭐', '🔥', '💡', '🛠️', '⚙️', '🔒', '☁️', '📷', '🎨',
-  '🧩', '🚀', '🤖', '🧾', '🏥', '🚗', '🐶', '🌿', '⚽', '🎧', '🧠', '🎁',
-];
-
 const dialForm = $<HTMLFormElement>('#dialForm');
 // `form.title` is the form's own title attribute, so that field is looked up by name.
 const dialTitle = dialForm.elements.namedItem('title') as HTMLInputElement;
@@ -333,7 +327,10 @@ let editing: { dial: Dial | null; look: Look; upload?: string; icon?: string } =
 
 const lookOf = (d: Dial | null): Look => (d?.thumb === 'icon' || d?.thumb === 'emoji' || d?.thumb === 'custom' ? d.thumb : 'auto');
 
-$('#emojiGrid').append(...EMOJI.map((e) => h('button', { type: 'button', dataset: { emoji: e } }, e)));
+const tilePicker = emojiPicker($('#tileEmojiPicker'), (e) => {
+  dialForm.emoji.value = e;
+  renderLook();
+});
 
 function renderLook() {
   const { dial, look } = editing;
@@ -341,7 +338,7 @@ function renderLook() {
   $('#lookSeg').querySelectorAll<HTMLElement>('button').forEach((b) => b.classList.toggle('active', b.dataset.value === look));
   document.querySelectorAll<HTMLElement>('.look-pane').forEach((p) => (p.hidden = p.dataset.look !== look));
   const emoji = dialForm.emoji.value.trim();
-  $('#emojiGrid').querySelectorAll<HTMLElement>('button').forEach((b) => b.classList.toggle('active', b.dataset.emoji === emoji));
+  tilePicker.select(emoji);
   $<HTMLButtonElement>('#takeShot').disabled = !dial;
 
   const box = $('#previewBox');
@@ -375,7 +372,8 @@ function openDialEditor(dial: Dial | null) {
   dialTitle.value = dial?.title || '';
   dialForm.imageUrl.value = dial?.thumb === 'custom' && !thumbs[dial.id] ? dial.image || '' : '';
   dialForm.emoji.value = dial?.emoji || '';
-  dialForm.group.replaceChildren(...state.groups.map((g) => h('option', { value: g.id }, g.title)));
+  tilePicker.reset(dialForm.emoji.value);
+  dialForm.group.replaceChildren(...state.groups.map((g) => h('option', { value: g.id }, (g.emoji ? g.emoji + ' ' : '') + g.title)));
   dialForm.group.value = dial?.groupId || currentGroupId();
   $('#dialDelete').hidden = !dial;
   renderLook();
@@ -401,12 +399,6 @@ $('#lookSeg').addEventListener('click', (e) => {
   editing.look = b.dataset.value as Look;
   renderLook();
   if (editing.look === 'icon' && !editing.icon && editing.dial?.thumb !== 'icon' && dialForm.url.value.trim()) loadIcon();
-});
-$('#emojiGrid').addEventListener('click', (e) => {
-  const b = (e.target as Element).closest<HTMLElement>('button');
-  if (!b) return;
-  dialForm.emoji.value = b.dataset.emoji;
-  renderLook();
 });
 dialForm.emoji.addEventListener('input', renderLook);
 dialForm.url.addEventListener('input', () => {
@@ -501,16 +493,19 @@ dialForm.addEventListener('submit', async (e) => {
   $<HTMLDialogElement>('#dialEditor').close();
   await commit();
 
-  // until the site is visited, show its share image
-  if (editing.look === 'auto' && !thumbs[dial.id] && !dial.image) {
-    chrome.runtime.sendMessage({ type: 'ogPreview', dialId: dial.id }).catch(() => {});
-  }
+  // Title first, preview second: both rewrite the saved state, so they must not overlap.
+  // Look the dial up again: a storage change replaces `state` while the page is fetched.
   if (isNew && !dialTitle.value.trim()) {
     const title = (await fetchSiteMeta(url))?.title;
-    if (title) {
-      dial.title = title;
-      commit();
+    const cur = state.dials.find((d) => d.id === dial.id);
+    if (title && cur) {
+      cur.title = title;
+      await commit();
     }
+  }
+  // until the site is visited, show its share image
+  if (isAuto(dial) && !thumbs[dial.id] && !dial.image) {
+    chrome.runtime.sendMessage({ type: 'ogPreview', dialId: dial.id }).catch(() => {});
   }
 });
 
@@ -541,10 +536,21 @@ const groupForm = $<HTMLFormElement>('#groupForm');
 const groupTitle = groupForm.elements.namedItem('title') as HTMLInputElement;
 let editingGroup: Group | null = null;
 
+function setGroupEmoji(emoji: string) {
+  groupForm.emoji.value = emoji;
+  $('#groupIconPreview').textContent = emoji;
+  $<HTMLButtonElement>('#groupIconClear').disabled = !emoji;
+  groupPicker.select(emoji);
+}
+const groupPicker = emojiPicker($('#groupEmojiPicker'), setGroupEmoji);
+$('#groupIconClear').onclick = () => setGroupEmoji('');
+
 function openGroupEditor(g: Group | null) {
   editingGroup = g;
-  $('#groupEditorTitle').textContent = g ? 'Rename group' : 'Add group';
+  $('#groupEditorTitle').textContent = g ? 'Edit group' : 'Add group';
   groupTitle.value = g?.title || '';
+  groupPicker.reset(g?.emoji || '');
+  setGroupEmoji(g?.emoji || '');
   $('#groupDelete').hidden = !g || state.groups.length < 2;
   $<HTMLDialogElement>('#groupEditor').showModal();
   groupTitle.select();
@@ -556,9 +562,10 @@ $('#addTile').onclick = () => openDialEditor(null);
 groupForm.addEventListener('submit', (e) => {
   e.preventDefault();
   const title = groupTitle.value.trim();
-  if (editingGroup) editingGroup.title = title;
+  const emoji = groupForm.emoji.value || undefined;
+  if (editingGroup) Object.assign(editingGroup, { title, emoji });
   else {
-    const g = { id: uid(), title };
+    const g = { id: uid(), title, emoji };
     state.groups.push(g);
     state.settings.lastGroup = g.id;
   }

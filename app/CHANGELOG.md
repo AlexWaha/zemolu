@@ -2,6 +2,19 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). The version in `public/manifest.json` is the source of truth; every release gets a git tag `vX.Y.Z`.
 
+## 0.5.0 - 2026-12-04
+
+### Added
+- Full emoji set (Unicode 15, ~1900 emoji) with search and categories, shared by tiles and groups. Loaded on demand as a separate file. Generated from emojibase-data: `npm run emoji`.
+- Groups can have an emoji shown before the name; it syncs between browsers.
+
+### Fixed
+- Emoji grid scrolled sideways.
+- A new tile could lose its fetched page title when its share image arrived at the same time.
+
+### Dev
+- `npm run dev` fetches site icons and share images through the dev server, so "Refresh icon", new tile previews and "Refresh preview" (share image only, screenshots need the extension) work in the demo.
+
 ## 0.4.0 - 2026-12-04
 
 ### Build
