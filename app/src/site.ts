@@ -76,13 +76,22 @@ export function toBase64(buf: ArrayBuffer): string {
 export const blobToDataUrl = async (blob: Blob) => `data:${blob.type};base64,${toBase64(await blob.arrayBuffer())}`;
 
 /** Draw an image no wider than maxWidth and encode it. */
+/**
+ * Width of stored tile pictures (screenshots, share images, uploads). The capture window is 1280 px wide;
+ * a tile is at most ~600 CSS px, so this stays sharp on 2x screens.
+ */
+export const PREVIEW_WIDTH = 1280;
+
 export async function resizeImage(blob: Blob, maxWidth: number, type: 'image/jpeg' | 'image/png'): Promise<string> {
   const bmp = await createImageBitmap(blob);
   const w = Math.min(maxWidth, bmp.width);
   const h = Math.round((bmp.height * w) / bmp.width);
   const canvas = new OffscreenCanvas(w, h);
-  canvas.getContext('2d')!.drawImage(bmp, 0, 0, w, h);
-  return blobToDataUrl(await canvas.convertToBlob({ type, quality: 0.85 }));
+  const ctx = canvas.getContext('2d')!;
+  // the default (low) smoothing turns small text into noise when shrinking a screenshot
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(bmp, 0, 0, w, h);
+  return blobToDataUrl(await canvas.convertToBlob({ type, quality: 0.9 }));
 }
 
 /** Download an image and return it as a data URL, resized; SVG and other undecodable images are kept as they are. */
@@ -111,5 +120,5 @@ export async function fetchIcon(pageUrl: string): Promise<string | null> {
 /** The page's og:image (or twitter:image) as a preview. */
 export async function fetchOgImage(pageUrl: string): Promise<string | null> {
   const image = (await fetchSiteMeta(pageUrl))?.image;
-  return image ? imageDataUrl(image, 480, 'image/jpeg') : null;
+  return image ? imageDataUrl(image, PREVIEW_WIDTH, 'image/jpeg') : null;
 }
