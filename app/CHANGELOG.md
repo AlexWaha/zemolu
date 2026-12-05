@@ -2,6 +2,11 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). The version in `public/manifest.json` is the source of truth; every release gets a git tag `vX.Y.Z`.
 
+## 0.6.6 - 2026-12-04
+
+### Added
+- Tile editor, Image look: "Use share image" sets the site's og:image as the tile picture. Screenshots never replace it.
+
 ## 0.6.5 - 2026-12-04
 
 ### Changed
