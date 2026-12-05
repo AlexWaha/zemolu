@@ -78,8 +78,11 @@
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
-/* keep the scrollbar slot so the layout does not jump when it appears */
-html { height: 100%; scrollbar-gutter: stable; }
+html { height: 100%; }
+
+/* thin scrollbars in the theme's colors (scrollbar-color is inherited, scrollbar-width is not) */
+:root { scrollbar-color: color-mix(in srgb, var(--text) 30%, transparent) transparent; }
+* { scrollbar-width: thin; }
 body { min-height: 100%; }
 
 body {

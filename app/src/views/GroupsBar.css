@@ -5,7 +5,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 14px 20px;
+  --pad: 20px;
+  padding: 14px var(--pad);
   font-size: calc(14px * var(--nav-scale));
 }
 
@@ -13,7 +14,9 @@ body.nav-center .top { justify-content: center; }
 body.nav-right .top { justify-content: flex-end; }
 body.nav-center .top .spacer,
 body.nav-right .top .spacer { display: none; }
-body.nav-center #openSettings { position: absolute; right: 20px; }
+/* settings sit in the corner; equal room on both sides keeps the tabs centered and clear of the gear */
+body.nav-center .top { padding-inline: calc(var(--pad) + 38px * var(--nav-scale) + 8px); }
+body.nav-center #openSettings { position: absolute; right: var(--pad); }
 
 body.nav-bottom .top { position: fixed; top: auto; right: 0; bottom: 0; left: 0; }
 
@@ -60,5 +63,5 @@ body.nav-bottom .top { position: fixed; top: auto; right: 0; bottom: 0; left: 0;
 #addGroup:hover svg { transform: rotate(90deg); }
 
 @media (max-width: 760px) {
-  .top { gap: 6px; padding: 10px 12px; }
+  .top { gap: 6px; --pad: 12px; padding-block: 10px; }
 }

@@ -2,6 +2,14 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). The version in `public/manifest.json` is the source of truth; every release gets a git tag `vX.Y.Z`.
 
+## 0.8.3 - 2026-12-05
+
+### Fixed
+- A dark strip along the right edge of the page: the space reserved for the scrollbar is no longer kept when the page does not scroll.
+- With centered group tabs on a narrow window, the tabs and the add group button slid under the settings button.
+- On narrow windows the settings sheet now spans the full width (it was shifted to the left).
+- Scrollbars are thin and follow the theme colors.
+
 ## 0.8.2 - 2026-12-05
 
 ### Added
