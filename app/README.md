@@ -1,4 +1,4 @@
-# Zemolu - New Tab Shortcuts
+# Zemolu - Speed Dial & Visual Bookmarks
 
 Speed dial new tab page for Chromium browsers (Chrome, Edge, Brave, Vivaldi, Opera).
 
