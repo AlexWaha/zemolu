@@ -2,6 +2,17 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). The version in `public/manifest.json` is the source of truth; every release gets a git tag `vX.Y.Z`.
 
+## 0.6.0 - 2026-12-04
+
+### Added
+- Themes: three light (Zemolu, Sand, Paper) and three dark (Zemolu, Graphite, Forest), plus a custom light and a custom dark theme. A theme is seven colors: background, tiles and panels, text, accent, groups bar, groups bar text, active group; the rest is mixed from them. Text on the accent and on the active group turns light or dark by itself.
+- Groups bar: position (top, bottom) and alignment (left, center, right) are separate settings.
+- Toolbar button: the icon is no longer grey, a click opens a new Zemolu tab.
+
+### Changed
+- A background color picked in 0.5.x becomes the custom theme with that background; untouched defaults stay on the Zemolu theme.
+- Old groups bar positions migrate: top left, top center, bottom (centered).
+
 ## 0.5.1 - 2026-12-04
 
 ### Changed

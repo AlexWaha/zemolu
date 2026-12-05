@@ -23,19 +23,26 @@
   --radius: 12px;
   --dim: 0.2;
   --nav-scale: 1;
-  --bg-color: var(--mist-200);
 
-  --text: var(--navy-800);
-  --muted: var(--slate-500);
+  /* theme base colors, set from the active palette by applySettings() */
+  --bg-color: var(--mist-200);
   --surface: var(--mist-50);
-  --surface-2: var(--mist-100);
-  --line: rgba(11, 38, 57, 0.08);
-  --line-strong: rgba(11, 38, 57, 0.14);
-  --glass: rgba(253, 253, 254, 0.88);
-  --panel: rgba(247, 250, 252, 0.9);
+  --text: var(--navy-800);
   --accent: var(--teal-600);
-  --accent-soft: rgba(40, 116, 135, 0.12);
   --on-accent: var(--mist-50);
+  --nav-bg: var(--mist-50);
+  --nav-text: var(--slate-500);
+  --nav-active: var(--teal-600);
+  --on-nav-active: var(--mist-50);
+
+  /* mixed from the base colors */
+  --muted: color-mix(in srgb, var(--text) 62%, var(--surface));
+  --surface-2: color-mix(in srgb, var(--surface) 93%, var(--text));
+  --line: color-mix(in srgb, var(--text) 9%, transparent);
+  --line-strong: color-mix(in srgb, var(--text) 16%, transparent);
+  --glass: color-mix(in srgb, var(--nav-bg) 88%, transparent);
+  --panel: color-mix(in srgb, var(--surface) 92%, transparent);
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
   --accent-2: var(--amber-600);
   --danger: #dc2626;
   --warn-bg: #fff7e6;
@@ -44,24 +51,13 @@
   --tile-shadow-hover: 0 4px 8px rgba(11, 38, 57, 0.08), 0 16px 36px rgba(11, 38, 57, 0.16);
   --pop-shadow: 0 12px 40px rgba(11, 38, 57, 0.22), 0 0 0 1px var(--line);
   --bg-from: color-mix(in srgb, var(--bg-color) 35%, #ffffff);
-  --bg-to: color-mix(in srgb, var(--bg-color) 82%, var(--teal-300));
+  --bg-to: color-mix(in srgb, var(--bg-color) 82%, var(--accent));
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b6f80' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   color-scheme: light;
 }
 
 :root[data-theme='dark'] {
-  --text: var(--mist-200);
-  --muted: var(--slate-300);
-  --surface: var(--navy-700);
-  --surface-2: var(--navy-600);
-  --line: rgba(233, 238, 243, 0.08);
-  --line-strong: rgba(233, 238, 243, 0.16);
-  --glass: rgba(16, 36, 58, 0.88);
-  --panel: rgba(18, 40, 64, 0.92);
-  --accent: var(--teal-300);
-  --accent-soft: rgba(105, 184, 186, 0.16);
-  --on-accent: var(--navy-800);
   --accent-2: var(--amber-300);
   --danger: #f87171;
   --warn-bg: #2e2614;
@@ -69,7 +65,7 @@
   --tile-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 14px rgba(0, 0, 0, 0.3);
   --tile-shadow-hover: 0 4px 10px rgba(0, 0, 0, 0.35), 0 18px 40px rgba(0, 0, 0, 0.5);
   --pop-shadow: 0 12px 40px rgba(0, 0, 0, 0.5), 0 0 0 1px var(--line);
-  --bg-from: color-mix(in srgb, var(--bg-color) 78%, var(--teal-600));
+  --bg-from: color-mix(in srgb, var(--bg-color) 82%, var(--accent));
   --bg-to: color-mix(in srgb, var(--bg-color) 55%, #000000);
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239fb3c4' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
   color-scheme: dark;
@@ -168,16 +164,16 @@ body.nav-bottom .board { padding-top: 24px; padding-bottom: calc(80px * var(--na
   padding: 0.5em 1em;
   font: inherit;
   font-weight: 500;
-  color: var(--muted);
+  color: var(--nav-text);
   background: transparent;
   white-space: nowrap;
   cursor: pointer;
   transition: background 0.2s var(--ease), color 0.2s, transform 0.12s var(--ease), box-shadow 0.2s;
 }
 
-.group-tab:hover { color: var(--text); background: var(--line); }
+.group-tab:hover { color: var(--nav-text); background: color-mix(in srgb, var(--nav-text) 12%, transparent); }
 .group-tab:active { transform: scale(0.95); }
-.group-tab.active { color: var(--on-accent); background: var(--accent); box-shadow: 0 2px 8px var(--accent-soft); }
+.group-tab.active { color: var(--on-nav-active); background: var(--nav-active); box-shadow: 0 2px 8px color-mix(in srgb, var(--nav-active) 25%, transparent); }
 .group-tab.drop-into { color: var(--navy-800); background: var(--amber-300); box-shadow: 0 0 0 2px var(--accent-2); transform: scale(1.06); }
 
 .icon-btn {
@@ -188,7 +184,7 @@ body.nav-bottom .board { padding-top: 24px; padding-bottom: calc(80px * var(--na
   height: calc(38px * var(--nav-scale));
   border: 0;
   border-radius: 12px;
-  color: var(--text);
+  color: var(--nav-text);
   background: var(--glass);
   backdrop-filter: blur(16px) saturate(1.4);
   cursor: pointer;
@@ -196,7 +192,7 @@ body.nav-bottom .board { padding-top: 24px; padding-bottom: calc(80px * var(--na
   transition: background 0.2s, transform 0.12s var(--ease);
 }
 
-.icon-btn:hover { background: var(--surface); }
+.icon-btn:hover { background: color-mix(in srgb, var(--nav-bg) 88%, var(--nav-text)); }
 .icon-btn:active { transform: scale(0.9); }
 .icon-btn svg { transition: transform 0.4s var(--ease); }
 #openSettings:hover svg { transform: rotate(60deg); }
@@ -367,7 +363,7 @@ body.is-dragging * { cursor: grabbing !important; user-select: none; }
 }
 
 .drag-ghost .thumb { box-shadow: 0 0 0 2px var(--accent-2), 0 18px 40px rgba(0, 0, 0, 0.3); transform: rotate(-2deg) scale(1.04); }
-.drag-ghost.group-tab { color: var(--on-accent); background: var(--accent); box-shadow: 0 0 0 2px var(--accent-2), 0 10px 24px rgba(0, 0, 0, 0.25); transform-origin: center; }
+.drag-ghost.group-tab { color: var(--on-nav-active); background: var(--nav-active); box-shadow: 0 0 0 2px var(--accent-2), 0 10px 24px rgba(0, 0, 0, 0.25); transform-origin: center; }
 
 /* ---------- add button ---------- */
 
@@ -828,6 +824,44 @@ input[type='range']:active::-webkit-slider-thumb { transform: scale(1.2); box-sh
 .swatch:hover { transform: scale(1.1); }
 .swatch::-webkit-color-swatch-wrapper { padding: 0; }
 .swatch::-webkit-color-swatch { border: 0; border-radius: 50%; }
+
+/* theme picks: a tiny page in the theme's colors */
+.theme-picks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; width: 100%; }
+
+.theme-pick {
+  display: grid;
+  gap: 6px;
+  padding: 6px 6px 7px;
+  border: 0;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.theme-pick:hover { color: var(--text); background: var(--surface-2); }
+.theme-pick.active { color: var(--text); box-shadow: inset 0 0 0 2px var(--accent); }
+
+.theme-swatch {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  border-radius: 8px;
+  background: var(--p-bg);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+/* groups bar pill and a tile with an accent dot */
+.theme-swatch i { position: absolute; border-radius: 4px; }
+.theme-swatch i:first-child { top: 14%; left: 12%; width: 34%; height: 14%; border-radius: 99px; background: var(--p-nav); }
+.theme-swatch i:last-child { top: 40%; left: 12%; width: 50%; height: 44%; background: var(--p-surface); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18); }
+.theme-swatch::after { content: ''; position: absolute; top: 50%; right: 14%; width: 16%; aspect-ratio: 1; border-radius: 50%; background: var(--p-accent); }
+
+.palette-editor { border-top: 1px solid var(--line); }
+.palette-editor .row { min-height: 44px; }
 
 .bg-preview {
   display: grid;

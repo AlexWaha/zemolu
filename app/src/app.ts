@@ -4,7 +4,7 @@ import { runBackup } from './backup.ts';
 import { $, closeOnBackdrop, fill, h, icon, ICONS, imageDropZone, readFile, shrinkImage, toast } from './dom.ts';
 import * as drive from './drive.ts';
 import { emojiPicker } from './emoji-picker.ts';
-import { buildBackup, DEFAULT_SETTINGS, type Dial, type Group, hostOf, normalizeState, parseImport, type RawState, type Settings, type State, type Thumbs, uid } from './format.ts';
+import { buildBackup, DARK_THEMES, DEFAULT_SETTINGS, type Dial, type Group, hostOf, LIGHT_THEMES, normalizeState, type Palette, parseImport, type RawState, type Settings, type State, type Thumbs, uid } from './format.ts';
 import { fetchIcon, fetchSiteMeta } from './site.ts';
 import { dragging, sortable } from './sortable.ts';
 import * as store from './store.ts';
@@ -84,9 +84,16 @@ function applySettings() {
   css.setProperty('--nav-scale', String(NAV_SCALE[s.navSize] ?? 1));
 
   const dark = s.theme === 'dark' || (s.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
-  root.dataset.theme = dark ? 'dark' : 'light';
-  const bg = dark ? s.bgColorDark : s.bgColorLight;
-  css.setProperty('--bg-color', bg);
+  const p = paletteOf(dark ? 'dark' : 'light');
+  const onColor = (c: string) => (isDarkColor(c) ? '#fdfdfe' : '#10243a');
+  const vars = {
+    'bg-color': p.bg, surface: p.surface, text: p.text, accent: p.accent, 'on-accent': onColor(p.accent),
+    'nav-bg': p.navBg, 'nav-text': p.navText, 'nav-active': p.navActive, 'on-nav-active': onColor(p.navActive),
+  };
+  for (const [k, v] of Object.entries(vars)) css.setProperty('--' + k, v);
+  // shadows, warnings and form controls follow how dark the theme actually is
+  root.dataset.theme = isDarkColor(p.surface) ? 'dark' : 'light';
+  const bg = p.bg;
 
   const image = bgData || s.bgImageUrl;
   // text drawn straight on the background follows the background, not the theme
@@ -593,6 +600,62 @@ async function deleteGroup(g: Group) {
 document.querySelectorAll<HTMLDialogElement>('dialog.modal').forEach(closeOnBackdrop);
 document.querySelectorAll<HTMLElement>('[data-close]').forEach((b) => (b.onclick = () => b.closest('dialog')!.close()));
 
+// ---------- themes ----------
+
+type Kind = 'light' | 'dark';
+const THEME_KEY = { light: 'lightTheme', dark: 'darkTheme' } as const;
+const CUSTOM_KEY = { light: 'customLight', dark: 'customDark' } as const;
+const PRESETS: Record<Kind, Record<string, Palette>> = { light: LIGHT_THEMES, dark: DARK_THEMES };
+const PALETTE_FIELDS: [keyof Palette, string][] = [
+  ['bg', 'Background'], ['surface', 'Tiles and panels'], ['text', 'Text'], ['accent', 'Accent'],
+  ['navBg', 'Groups bar'], ['navText', 'Groups bar text'], ['navActive', 'Active group'],
+];
+
+function paletteOf(kind: Kind): Palette {
+  const id = state.settings[THEME_KEY[kind]];
+  return id === 'custom' ? state.settings[CUSTOM_KEY[kind]] : PRESETS[kind][id] || PRESETS[kind].zemolu;
+}
+
+function renderThemes() {
+  for (const kind of ['light', 'dark'] as const) {
+    const current = state.settings[THEME_KEY[kind]];
+    const all: [string, Palette][] = [...Object.entries(PRESETS[kind]), ['custom', state.settings[CUSTOM_KEY[kind]]]];
+    fill($(`#${kind}Themes`), ...all.map(([id, p]) =>
+      h('button', {
+        type: 'button',
+        class: 'theme-pick' + (id === current ? ' active' : ''),
+        dataset: { id },
+        style: { '--p-bg': p.bg, '--p-surface': p.surface, '--p-text': p.text, '--p-accent': p.accent, '--p-nav': p.navActive },
+      }, h('span', { class: 'theme-swatch' }, h('i'), h('i')), id[0].toUpperCase() + id.slice(1))));
+
+    const editor = $(`#${kind}Custom`);
+    editor.hidden = current !== 'custom';
+    if (!editor.childElementCount) {
+      editor.append(...PALETTE_FIELDS.map(([field, label]) =>
+        h('label', { class: 'row' }, h('span', { class: 'row-label' }, label),
+          h('input', { type: 'color', class: 'swatch', dataset: { field } }))));
+    }
+    const custom = state.settings[CUSTOM_KEY[kind]];
+    for (const input of editor.querySelectorAll<HTMLInputElement>('input')) {
+      if (document.activeElement !== input) input.value = custom[input.dataset.field as keyof Palette];
+    }
+  }
+}
+
+for (const kind of ['light', 'dark'] as const) {
+  $(`#${kind}Themes`).addEventListener('click', (e) => {
+    const b = (e.target as Element).closest<HTMLElement>('.theme-pick');
+    if (!b) return;
+    // a fixed mode would hide the pick: show the theme that was just chosen
+    if (state.settings.theme !== 'auto') state.settings.theme = kind;
+    setSetting(THEME_KEY[kind], b.dataset.id);
+  });
+  $(`#${kind}Custom`).addEventListener('input', (e) => {
+    const input = e.target as HTMLInputElement;
+    setSetting(CUSTOM_KEY[kind], { ...state.settings[CUSTOM_KEY[kind]], [input.dataset.field!]: input.value });
+  });
+}
+
 // ---------- settings ----------
 
 const SUFFIX: Partial<Record<keyof Settings, string>> = { maxWidth: '%', gap: 'px', radius: 'px' };
@@ -614,6 +677,7 @@ function syncSettingsForm() {
     const v = s[k];
     out.textContent = k === 'bgDim' ? Math.round(Number(v) * 100) + '%' : v + (SUFFIX[k] || '');
   }
+  renderThemes();
   const image = bgData || state.settings.bgImageUrl;
   $('#bgPreview').style.backgroundImage = image ? cssUrl(image) : '';
   $('#bgPreview').classList.toggle('has-image', !!image);

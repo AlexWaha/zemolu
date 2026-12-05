@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  buildBackup, chunksSize, compactForSync, emptyState, fromSpeedDial2, normalizeState, parseImport, planRotation, SYNC_QUOTA, toChunks, urlMatches,
+  buildBackup, chunksSize, compactForSync, DARK_THEMES, emptyState, fromSpeedDial2, LIGHT_THEMES, normalizeState, parseImport, planRotation, SYNC_QUOTA, toChunks, urlMatches,
 } from '../src/format.ts';
 
 const sd2 = {
@@ -113,10 +113,18 @@ const sd2 = {
 // 0.1.0 default background colors migrate to the 0.2.0 palette, custom ones stay
 {
   const g = [{ id: 'g', title: 'Home' }];
-  const old = normalizeState({ groups: g, settings: { bgColorLight: '#eef1f5', bgColorDark: '#16181c' } }).settings;
-  assert.equal(old.bgColorLight, '#e9eef3');
-  assert.equal(old.bgColorDark, '#10243a');
-  assert.equal(normalizeState({ groups: g, settings: { bgColorDark: '#123456' } }).settings.bgColorDark, '#123456');
+  // up to 0.5.x: one background color per theme; only a color the user picked becomes a custom theme
+  const old = normalizeState({ groups: g, settings: { bgColorLight: '#eef1f5', bgColorDark: '#10243a' } as any }).settings;
+  assert.equal(old.lightTheme, 'zemolu');
+  assert.equal(old.darkTheme, 'zemolu');
+  assert.ok(!('bgColorLight' in old));
+  const picked = normalizeState({ groups: g, settings: { bgColorDark: '#123456' } as any }).settings;
+  assert.equal(picked.darkTheme, 'custom');
+  assert.equal(picked.customDark.bg, '#123456');
+  assert.equal(picked.customDark.accent, DARK_THEMES.zemolu.accent);
+  // editing the custom theme must not change the preset it started from
+  old.customLight.bg = '#000000';
+  assert.equal(LIGHT_THEMES.zemolu.bg, '#e9eef3');
 }
 
 // 0.3.0 px max width becomes the % default; emoji tiles sync with their emoji
