@@ -1,0 +1,14 @@
+.icon-btn.fab {
+  position: fixed;
+  right: 28px;
+  bottom: 28px;
+  z-index: 6;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--line), 0 6px 20px rgba(11, 38, 57, 0.18);
+}
+
+.fab svg { width: 24px; height: 24px; }
+.fab:hover svg { transform: rotate(90deg); }
+body.nav-bottom .fab { bottom: calc(80px * var(--nav-scale) + 12px); }

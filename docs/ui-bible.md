@@ -1,0 +1,93 @@
+# Zemolu UI bible
+
+How the new tab page is built and how to add to it without breaking its look.
+The living version of this page is `npm run dev` -> http://localhost:5179/ui.html: every component
+in every state, in the current theme (switch the theme in Settings > Look, or the system scheme).
+
+## Stack
+
+- **Preact 11** with JSX (`.tsx`), function components and hooks. No UI libraries.
+- **@preact/signals** for state (`src/state.ts`). Components read `signal.value` and redraw on their own.
+- **Plain CSS**, one file next to each component (`Button.tsx` + `Button.css`), imported by the component.
+  Global tokens, reset and animations live in `src/styles/base.css`.
+- Native platform features first: `<dialog>` for modals, `popover` for toasts, customizable `<select>`,
+  CSS `color-mix` for theme shades, `IntersectionObserver` for lazy lists.
+
+## Folders
+
+```
+src/
+  state.ts        signals: board (State), thumbs, bg, backup/sync meta, UI state; update(), setSetting()
+  actions.ts      what the user can do across components: delete, move, refresh previews, import, backup
+  ui/             reusable components, no knowledge of tiles or groups
+  views/          screens built from ui/ components: GroupsBar, Grid, Tile, TileEditor, GroupEditor, settings/
+  styles/base.css tokens, reset, shared keyframes
+```
+
+Rule: `ui/` never imports from `views/`, `state.ts` or `actions.ts`. `views/` may import anything.
+
+## State
+
+- `chrome.storage.local` is the source of truth. The page, the service worker, browser sync and other
+  tabs all write there; `followStorage()` copies every change into the signals.
+- Change the board only through `update((draft) => { ... })`: it edits a copy, publishes it and saves it.
+  Settings: `setSetting(key, value)`. Tile images: `setThumb(id, dataUrl | null)`.
+- Never keep a `Dial` or `Group` object across an `await` and write to it: look it up again by id
+  (the board is replaced by every storage change).
+- UI state that is not saved (editor open, theme preview, busy buttons) is a signal in `state.ts` when
+  several components need it, otherwise `useState` in the component.
+
+## Tokens (styles/base.css)
+
+| Token | Use |
+|---|---|
+| `--bg-color`, `--surface`, `--text`, `--accent` | theme base colors, set from the palette in `views/theme.ts` |
+| `--nav-bg`, `--nav-text`, `--nav-active` | groups bar and the glass buttons on the background |
+| `--on-accent`, `--on-nav-active` | text on accent fills, light or dark picked automatically |
+| `--muted`, `--surface-2`, `--line`, `--line-strong` | mixed from the base colors: secondary text, wells, hairlines |
+| `--glass`, `--panel` | translucent backgrounds for bars and floating panels |
+| `--accent-soft`, `--accent-2` | focus rings and selection; amber second accent from the logo |
+| `--danger`, `--warn`, `--warn-bg` | destructive actions, warnings |
+| `--tile-shadow`, `--pop-shadow` | resting tiles; menus, dialogs, panels |
+| `--on-bg`, `--on-bg-hover` | text drawn straight on the background (tile titles), follows the background tone |
+| `--ease` | the one easing curve for every transition |
+| `--radius`, `--gap`, `--ratio`, `--cols` | user layout settings |
+
+Never hardcode a color in a component: use a token or `color-mix` of tokens.
+Radii: 8-12 px for controls, 14-16 px for cards and menus, 20-22 px for dialogs and the settings panel.
+Font: system UI 14 px; labels 12 px semibold muted; titles 18-20 px bold.
+
+## Components (src/ui)
+
+| Component | When to use |
+|---|---|
+| `Button` (`variant="primary"`, `"danger"`, `small`) | text actions. One primary per dialog (Save). Danger only for delete, placed at the left of `Actions`. |
+| `IconButton` | round glass button on the background (groups bar, add tile). Always give `title`. |
+| `GhostButton` | borderless icon button inside panels and dialogs (close). |
+| `Field` + `TextInput` / `Select` | labeled form fields in dialogs. `Select` for lists that grow (groups), `Seg` for 2-4 fixed choices. |
+| `Seg` | one of 2-4 options, all visible. |
+| `Switch` | on/off; put it in `Row tag="label"` so the whole row toggles. |
+| `Slider` | numbers with a range; shows the formatted value. |
+| `ColorWell` | one color of a custom theme. |
+| `Section` + `Row` | settings cards: title above, rows inside, label left, control right (`stack` puts it below). |
+| `Modal` + `ModalHead` + `Actions` | dialogs. Mount to open, unmount to close; `onClose` fires on Esc, backdrop, `data-close`. |
+| `confirm(text, okLabel)` | yes/no question; render `ConfirmHost` once. Resolves true on OK. |
+| `showMenu(event, items)` | context menu at the pointer; render `MenuHost` once. Delete items get `'danger'`. |
+| `toast(text)` | short feedback after an action or an error. Shows above dialogs. |
+| `DropZone` + `DropHint` | anywhere an image can be dropped. Empty zones always show `DropHint`. |
+| `FileButton` | button that opens the file chooser. |
+| `EmojiPicker` | searchable emoji grid, renders 40 at a time. |
+| `Icon` | stroked 24x24 icons; add new paths to `PATHS` in `Icon.tsx`. |
+
+## Copy
+
+- English, sentence case: "Add tile", "Take screenshot now".
+- Buttons say what happens: "Delete", "Replace", "Refresh", not "OK" when the action is destructive.
+- Errors are toasts that say what failed and, if possible, what to do: "The site has no share image".
+- No em or en dashes anywhere; use a hyphen, a colon or a new sentence.
+
+## Adding a component
+
+1. `src/ui/Name.tsx` + `Name.css`, props typed, a one-line doc comment saying when to use it.
+2. Use tokens only. Hover, active and focus-visible states. Disabled state if it can be busy.
+3. Add it to `src/dev/ui-bible.tsx` with every state, and to the table above.

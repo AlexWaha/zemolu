@@ -1,0 +1,34 @@
+.seg {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 11px;
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.seg button {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.2s var(--ease), color 0.2s, box-shadow 0.2s, transform 0.12s var(--ease);
+}
+
+.seg button:hover { color: var(--text); }
+.seg button:active { transform: scale(0.94); }
+.seg button.active { color: var(--text); background: var(--surface); box-shadow: 0 1px 3px rgba(11, 38, 57, 0.15); }
+.seg button svg { width: 16px; height: 16px; }
+.seg.wide { flex: 1; }
+.seg.wide button { padding: 8px 10px; }

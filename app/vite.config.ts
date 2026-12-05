@@ -30,6 +30,7 @@ const devProxy = (): Plugin => ({
 // public/ (manifest, icons) is copied as is.
 export default defineConfig({
   plugins: [devProxy()],
+  oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
   build: {
     target: 'chrome120',
     modulePreload: false,

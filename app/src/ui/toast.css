@@ -1,0 +1,17 @@
+.toast {
+  position: fixed;
+  inset: auto auto 24px 50%;
+  margin: 0;
+  border: 0;
+  overflow: visible;
+  padding: 10px 16px;
+  border-radius: 12px;
+  color: var(--mist-50);
+  background: rgba(11, 38, 57, 0.94);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 0 0 1px rgba(255, 201, 97, 0.25), 0 8px 30px rgba(0, 0, 0, 0.25);
+  transform: translateX(-50%);
+  animation: toast-in 0.3s var(--ease);
+}
+
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 10px); } }

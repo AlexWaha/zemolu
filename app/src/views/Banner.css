@@ -1,0 +1,14 @@
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: fit-content;
+  max-width: calc(100% - 40px);
+  margin: 0 auto 8px;
+  padding: 8px 10px 8px 14px;
+  border-radius: 12px;
+  color: var(--warn);
+  background: var(--warn-bg);
+  box-shadow: var(--tile-shadow);
+  animation: pop-in 0.3s var(--ease);
+}

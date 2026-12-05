@@ -1,5 +1,8 @@
 // Pointer-based drag and drop with live reordering. Native HTML drag and drop is not used:
 // it cannot show a hand cursor or animate neighbours out of the way.
+// The dragged element is moved in the DOM while dragging and put back where it was on drop;
+// the new order is then drawn from state by Preact, which owns the DOM.
+import { useEffect, useRef } from 'preact/hooks';
 
 type Options = {
   container: HTMLElement;
@@ -35,7 +38,7 @@ function moveWithAnimation(items: HTMLElement[], move: () => void) {
 }
 
 export function sortable(o: Options) {
-  o.container.addEventListener('pointerdown', (down) => {
+  const onDown = (down: PointerEvent) => {
     if (down.button !== 0 || down.pointerType === 'touch') return;
     const item = (down.target as Element).closest<HTMLElement>(o.items);
     if (!item || !o.container.contains(item)) return;
@@ -46,6 +49,7 @@ export function sortable(o: Options) {
     let offset = { x: 0, y: 0 };
     const startOrder = () => [...o.container.querySelectorAll<HTMLElement>(o.items)].map((el) => el.dataset.id!);
     const initial = startOrder();
+    const home = item.nextSibling;
 
     const begin = () => {
       const r = item.getBoundingClientRect();
@@ -106,9 +110,10 @@ export function sortable(o: Options) {
       target?.classList.remove('drop-into');
       dragging = false;
 
-      if (e.type === 'pointercancel') return o.onSort(id, initial);
-      if (target && o.onDropOnTarget) return o.onDropOnTarget(id, target);
       const order = startOrder();
+      o.container.insertBefore(item, home);
+      if (e.type === 'pointercancel') return;
+      if (target && o.onDropOnTarget) return o.onDropOnTarget(id, target);
       if (order.join() !== initial.join()) o.onSort(id, order);
     };
     const swallow = (c: Event) => {
@@ -121,5 +126,22 @@ export function sortable(o: Options) {
     addEventListener('pointerup', end);
     addEventListener('pointercancel', end);
     addEventListener('keydown', esc);
-  });
+  };
+  o.container.addEventListener('pointerdown', onDown);
+  return () => o.container.removeEventListener('pointerdown', onDown);
+}
+
+/** sortable() on a component's element; the options are read fresh on every drag. */
+export function useSortable(ref: { current: HTMLElement | null }, options: Omit<Options, 'container'>) {
+  const latest = useRef(options);
+  latest.current = options;
+  useEffect(() => sortable({
+    container: ref.current!,
+    get items() { return latest.current.items; },
+    get dropTargets() { return latest.current.dropTargets; },
+    canSort: () => latest.current.canSort(),
+    accepts: (t, id) => latest.current.accepts?.(t, id) ?? true,
+    onSort: (id, order) => latest.current.onSort(id, order),
+    onDropOnTarget: (id, t) => latest.current.onDropOnTarget?.(id, t),
+  }), []);
 }
