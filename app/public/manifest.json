@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Zemolu - Speed Dial & Visual Bookmarks",
   "short_name": "Zemolu",
-  "version": "0.8.5",
+  "version": "0.9.0",
   "description": "New tab shortcuts with groups, site previews, browser sync and automatic Google Drive backup.",
   "key": "d3JpdGluZyBSU0Ega2V5DQowggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQC1zuFy5B9A/tOSh4BLOmFdzUIn651IudfaGX9NFLXTk3/VFyOOSeQQ1/kivE7fah3HJ3kFST44VHMaqi4L6AYy10jBV4DYCru3phFwMeTBz/Ub7WjxGOGmze2ZMDkp8lj10hUtg6NSjsp/huFsZzu8wORhfQufKzWdtcVPeL5Ku38FxeyYyqQ2Gm4YChTrM2n8TljOXN6XG6nf14T4RzOVSf4eRNfWbLGbU2dKa2ufLpAD6m8gecyCCDQDGkKiFUTjD5I5+2mPnGMJCQLqiZu6t1X3532jR8pj60BbD6h1ESe/2aWIyDfzBP/NkdQRPuiraYT5HajhcAoPL1uyoRV5AgMBAAE=",
   "chrome_url_overrides": {

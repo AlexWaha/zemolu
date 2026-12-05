@@ -2,8 +2,8 @@
 // Runs again by itself whenever a setting, the system scheme or the theme preview changes.
 import { effect } from '@preact/signals';
 import { bgImage } from '../actions.ts';
-import { DARK_THEMES, LIGHT_THEMES, type Palette, type Settings } from '../format.ts';
-import { board, type Kind, previewKind, systemDark } from '../state.ts';
+import { DARK_THEMES, type Group, LIGHT_THEMES, type Palette, type Settings } from '../format.ts';
+import { board, currentGroupId, groupEditor, groupPreview, type Kind, previewKind, systemDark } from '../state.ts';
 
 const NAV_SCALE: Record<Settings['navSize'], number> = { s: 0.88, m: 1, l: 1.18 };
 
@@ -14,6 +14,14 @@ export const PRESETS: Record<Kind, Record<string, Palette>> = { light: LIGHT_THE
 export function paletteOf(s: Settings, kind: Kind): Palette {
   const id = s[THEME_KEY[kind]];
   return id === 'custom' ? s[CUSTOM_KEY[kind]] : PRESETS[kind][id] || PRESETS[kind].zemolu;
+}
+
+/** A group's own theme, if it has one. */
+export function groupPalette(g: Group | undefined): Palette | undefined {
+  if (!g?.theme) return;
+  if (g.theme === 'custom') return g.palette;
+  const [kind, id] = g.theme.split(':') as [Kind, string];
+  return PRESETS[kind]?.[id];
 }
 
 /** Is the color dark enough that light text reads better on it? */
@@ -42,7 +50,9 @@ export const applyTheme = () =>
 
     const preview = previewKind.value;
     const dark = s.theme === 'dark' || (s.theme === 'auto' && (preview ? preview === 'dark' : systemDark.value));
-    const p = paletteOf(s, dark ? 'dark' : 'light');
+    // the group editor's pick shows only while the editor is open
+    const group = (groupEditor.value && groupPreview.value) || board.value.groups.find((g) => g.id === currentGroupId.value);
+    const p = groupPalette(group) || paletteOf(s, dark ? 'dark' : 'light');
     const onColor = (c: string) => (isDarkColor(c) ? '#fdfdfe' : '#10243a');
     const vars = {
       'bg-color': p.bg, surface: p.surface, text: p.text, accent: p.accent, 'on-accent': onColor(p.accent),

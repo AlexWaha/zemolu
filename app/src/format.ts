@@ -3,7 +3,16 @@
 export const APP_ID = 'zemolu';
 export const FORMAT_VERSION = 1;
 
-export type Group = { id: string; title: string; emoji?: string };
+export type Group = {
+  id: string;
+  title: string;
+  emoji?: string;
+  /** Own theme, shown whatever the light or dark mode: 'light:<preset>', 'dark:<preset>' or 'custom' (uses `palette`). */
+  theme?: string;
+  palette?: Palette;
+  /** Own background image URL; an uploaded one is stored as gb:<groupId>. */
+  bgImageUrl?: string;
+};
 
 export type Dial = {
   id: string;
@@ -235,7 +244,9 @@ const SYNC_ITEM_MAX = 8192 - 64; // room for the key name
 /** Board without images and per-device fields, small enough for browser sync. */
 export function compactForSync(state: State) {
   return {
-    groups: state.groups.map(({ id, title, emoji }) => ({ id, title, emoji })),
+    groups: state.groups.map(({ id, title, emoji, theme, palette, bgImageUrl }) => ({
+      id, title, emoji, theme, palette, bgImageUrl: bgImageUrl && bgImageUrl.length < 400 ? bgImageUrl : undefined,
+    })),
     dials: state.dials.map((d) => ({
       id: d.id,
       groupId: d.groupId,

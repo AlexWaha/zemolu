@@ -1,23 +1,19 @@
-import { bgImage, setBgImage } from '../../actions.ts';
+import { currentGroup, globalBgImage, setBgImage } from '../../actions.ts';
 import type { Palette } from '../../format.ts';
 import { readFile } from '../../image.ts';
 import { type Kind, previewKind, setSetting, settings } from '../../state.ts';
 import { Button } from '../../ui/Button.tsx';
-import { ColorWell } from '../../ui/Controls.tsx';
 import { DropHint, DropZone } from '../../ui/DropZone.tsx';
-import { TextInput } from '../../ui/Field.tsx';
+import { Hint, TextInput } from '../../ui/Field.tsx';
 import { FileButton } from '../../ui/FileButton.tsx';
 import { Icon } from '../../ui/Icon.tsx';
+import { PaletteEditor } from '../../ui/PaletteEditor.tsx';
 import { Row, Section } from '../../ui/List.tsx';
+import { ThemePicks } from '../../ui/ThemePicks.tsx';
 import { cssUrl, cx } from '../../ui/util.ts';
 import { CUSTOM_KEY, PRESETS, THEME_KEY } from '../theme.ts';
 import { SegRow, SliderRow } from './controls.tsx';
 import './LookPane.css';
-
-const PALETTE_FIELDS: [keyof Palette, string][] = [
-  ['bg', 'Background'], ['surface', 'Tiles and panels'], ['text', 'Text'], ['accent', 'Accent'],
-  ['navBg', 'Groups bar'], ['navText', 'Groups bar text'], ['navActive', 'Active group'],
-];
 
 /** Preset themes of one kind plus "Custom" with its seven colors. Touching it previews that kind in Auto mode. */
 function ThemeSection({ kind }: { kind: Kind }) {
@@ -29,31 +25,18 @@ function ThemeSection({ kind }: { kind: Kind }) {
     <div id={kind + 'Section'}>
       <Section title={kind === 'light' ? 'Light theme' : 'Dark theme'}>
         <Row>
-          <div id={kind + 'Themes'} class="theme-picks">
-            {all.map(([id, p]) => (
-              <button key={id} type="button" data-id={id} class={cx('theme-pick', id === current && 'active')}
-                style={{ '--p-bg': p.bg, '--p-surface': p.surface, '--p-text': p.text, '--p-accent': p.accent, '--p-nav': p.navActive }}
-                onClick={() => {
-                  previewKind.value = kind;
-                  setSetting(THEME_KEY[kind], id as never);
-                }}>
-                <span class="theme-swatch"><i /><i /></span>
-                {id[0].toUpperCase() + id.slice(1)}
-              </button>
-            ))}
-          </div>
+          <ThemePicks id={kind + 'Themes'} value={current}
+            options={all.map(([id, palette]) => ({ id, palette, label: id[0].toUpperCase() + id.slice(1) }))}
+            onPick={(id) => {
+              previewKind.value = kind;
+              setSetting(THEME_KEY[kind], id as never);
+            }} />
         </Row>
         {current === 'custom' && (
-          <div id={kind + 'Custom'} class="palette-editor">
-            {PALETTE_FIELDS.map(([field, label]) => (
-              <Row key={field} tag="label" label={label}>
-                <ColorWell field={field} value={custom[field]} onValue={(v) => {
-                  previewKind.value = kind;
-                  setSetting(CUSTOM_KEY[kind], { ...custom, [field]: v });
-                }} />
-              </Row>
-            ))}
-          </div>
+          <PaletteEditor id={kind + 'Custom'} value={custom} onValue={(p) => {
+            previewKind.value = kind;
+            setSetting(CUSTOM_KEY[kind], p);
+          }} />
         )}
       </Section>
     </div>
@@ -62,9 +45,10 @@ function ThemeSection({ kind }: { kind: Kind }) {
 
 export function LookPane() {
   const s = settings.value;
-  const image = bgImage();
+  const image = globalBgImage();
   return (
     <>
+      {currentGroup().theme && <Hint id="groupThemeHint">This group has its own theme. Change it in Edit group.</Hint>}
       <Section title="Theme">
         <SegRow k="theme" wide options={[
           { value: 'auto', label: <><Icon name="monitor" />Auto</> },

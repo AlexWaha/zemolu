@@ -74,9 +74,11 @@ Font: system UI 14 px; labels 12 px semibold muted; titles 18-20 px bold.
 | `confirm(text, okLabel)` | yes/no question; render `ConfirmHost` once. Resolves true on OK. |
 | `showMenu(event or element, items)` | context menu at the pointer, or under a button when given the element; render `MenuHost` once. Delete items get `'danger'`. |
 | `toast(text)` | short feedback after an action or an error. Shows above dialogs. |
-| `DropZone` + `DropHint` | anywhere an image can be dropped. Empty zones always show `DropHint`. |
+| `DropZone` + `DropHint` | anywhere an image can be dropped. Empty zones always show `DropHint`. Class `bg-preview` makes it an image preview (dashed while empty, add `has-image` when set). |
 | `FileButton` | button that opens the file chooser. |
 | `EmojiPicker` | searchable emoji grid, renders 40 at a time. |
+| `ThemePicks` | choose a theme; each option is drawn as a tiny page in its palette. |
+| `PaletteEditor` | the seven colors of a custom theme, one `ColorWell` row each. |
 | `Icon` | stroked 24x24 icons; add new paths to `PATHS` in `Icon.tsx`. |
 
 ## Copy

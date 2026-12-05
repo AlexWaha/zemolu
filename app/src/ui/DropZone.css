@@ -2,3 +2,20 @@
 .drop-hint svg { width: 28px; height: 28px; stroke-width: 1.6; }
 
 .drop-hover { box-shadow: inset 0 0 0 2px var(--accent-2), 0 0 0 4px rgba(255, 201, 97, 0.3) !important; }
+
+/* image preview that takes drops: dashed while empty */
+.bg-preview {
+  display: grid;
+  place-items: center;
+  height: 110px;
+  border-radius: 12px;
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--surface-2) center / cover no-repeat;
+  box-shadow: inset 0 0 0 1px var(--line);
+  border: 2px dashed var(--line-strong);
+  transition: box-shadow 0.15s;
+}
+
+.bg-preview.has-image { border-style: solid; border-color: transparent; }
+.bg-preview.has-image .drop-hint { display: none; }
