@@ -2,6 +2,11 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). The version in `public/manifest.json` is the source of truth; every release gets a git tag `vX.Y.Z`.
 
+## 0.9.3 - 2026-12-05
+
+### Fixed
+- The round add button in the corner no longer covers the last row of tiles: the grid keeps room for it at the bottom (also with the groups bar at the bottom).
+
 ## 0.9.2 - 2026-12-05
 
 ### Added
