@@ -950,9 +950,10 @@ input[type='range']:active::-webkit-slider-thumb { transform: scale(1.2); box-sh
 
 .toast {
   position: fixed;
-  bottom: 24px;
-  left: 50%;
-  z-index: 30;
+  inset: auto auto 24px 50%;
+  margin: 0;
+  border: 0;
+  overflow: visible;
   padding: 10px 16px;
   border-radius: 12px;
   color: var(--mist-50);

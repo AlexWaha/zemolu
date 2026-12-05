@@ -43,8 +43,10 @@ export const ICONS = {
 };
 
 export function toast(text: string) {
-  const el = h('div', { class: 'toast' }, text);
+  // a popover sits in the top layer, so the toast shows above open modal dialogs too
+  const el = h('div', { class: 'toast', popover: 'manual' }, text);
   document.body.append(el);
+  el.showPopover();
   setTimeout(() => el.remove(), 2600);
 }
 
