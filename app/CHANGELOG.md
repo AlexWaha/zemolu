@@ -2,6 +2,11 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). The version in `public/manifest.json` is the source of truth; every release gets a git tag `vX.Y.Z`.
 
+## 0.8.4 - 2026-12-05
+
+### Added
+- Group tabs that do not fit the groups bar go to a menu behind a "more" button at the end of the bar, on any screen width. The active group always stays visible.
+
 ## 0.8.3 - 2026-12-05
 
 ### Fixed
