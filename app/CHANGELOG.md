@@ -2,6 +2,11 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). The version in `public/manifest.json` is the source of truth; every release gets a git tag `vX.Y.Z`.
 
+## 0.8.2 - 2026-12-05
+
+### Added
+- Settings > Tiles > Add button: in the corner (round "+", as before), as the last tile of the grid (a light dashed slot), or hidden. "Show add button: off" from older versions becomes Hidden.
+
 ## 0.8.1 - 2026-12-05
 
 ### Fixed

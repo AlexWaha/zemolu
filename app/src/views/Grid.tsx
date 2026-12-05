@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { groupDials, moveDial, sortDials } from '../actions.ts';
 import { useSortable } from '../sortable.ts';
-import { board, currentGroupId } from '../state.ts';
+import { board, currentGroupId, dialEditor } from '../state.ts';
+import { Icon } from '../ui/Icon.tsx';
 import './Grid.css';
 import { Tile } from './Tile.tsx';
 
@@ -12,7 +13,7 @@ function fitGrid(grid: HTMLElement) {
   grid.style.removeProperty('--cols');
   grid.style.removeProperty('max-width');
   const s = board.value.settings;
-  const n = grid.querySelectorAll('.tile').length;
+  const n = grid.querySelectorAll('.tile, .add-tile').length;
   if (!s.fitScreen || !n) return;
 
   const board_ = getComputedStyle(grid.parentElement!);
@@ -72,9 +73,14 @@ export function Grid() {
   return (
     <main id="board" class={s.centered ? 'board centered' : 'board'}>
       <div id="grid" class={enter ? 'grid enter' : 'grid'} ref={grid}>
-        {dials.length
-          ? dials.map((d, i) => <Tile key={d.id} dial={d} index={i} newTab={s.openInNewTab} />)
-          : <div class="empty">No tiles yet. Press + or right-click any page and choose "Add page to Zemolu".</div>}
+        {dials.map((d, i) => <Tile key={d.id} dial={d} index={i} newTab={s.openInNewTab} />)}
+        {s.addTile === 'grid' ? (
+          <button type="button" id="addTile" class="add-tile" title="Add tile" onClick={() => (dialEditor.value = { dial: null })}>
+            <span class="thumb"><Icon name="plus" /></span>
+          </button>
+        ) : !dials.length && (
+          <div class="empty">No tiles yet. {s.addTile === 'corner' ? 'Press + or right-click' : 'Right-click'} any page and choose "Add page to Zemolu".</div>
+        )}
       </div>
     </main>
   );

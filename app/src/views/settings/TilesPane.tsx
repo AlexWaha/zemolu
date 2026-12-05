@@ -21,7 +21,7 @@ export const TilesPane = () => (
     <Section title="Behavior">
       <SegRow k="sortBy" label="Order" stack options={[{ value: 'manual', label: 'Manual' }, { value: 'name', label: 'Name' }, { value: 'visits', label: 'Most visited' }]} />
       <SwitchRow k="openInNewTab" label="Open in new tab" />
-      <SwitchRow k="showAddTile" label="Show add button" hint={'Round "+" in the corner of the screen'} />
+      <SegRow k="addTile" label="Add button" options={[{ value: 'corner', label: 'Corner' }, { value: 'grid', label: 'Last tile' }, { value: 'off', label: 'Hidden' }]} />
     </Section>
   </>
 );
