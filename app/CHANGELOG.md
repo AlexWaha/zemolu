@@ -2,6 +2,11 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). The version in `public/manifest.json` is the source of truth; every release gets a git tag `vX.Y.Z`.
 
+## 0.6.7 - 2026-12-04
+
+### Fixed
+- Auto mode: picking or editing a light or dark theme shows it right away while settings are open, even when the system uses the other scheme. Closing settings returns to the system scheme.
+
 ## 0.6.6 - 2026-12-04
 
 ### Added
