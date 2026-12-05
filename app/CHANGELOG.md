@@ -2,6 +2,12 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). The version in `public/manifest.json` is the source of truth; every release gets a git tag `vX.Y.Z`.
 
+## 0.6.8 - 2026-12-04
+
+### Changed
+- The Group dropdown in the tile editor is styled like the context menu (customizable select, Chrome 135+).
+- Empty image drop zones (tile Image look, background) show an image icon and "Drop an image here".
+
 ## 0.6.7 - 2026-12-04
 
 ### Fixed

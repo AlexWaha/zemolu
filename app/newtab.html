@@ -69,7 +69,7 @@
               <button type="button" id="uploadImage" class="btn">Upload</button>
               <button type="button" id="shareImage" class="btn">Use share image</button>
             </div>
-            <p class="hint">Or drop an image on the preview. The share image is the picture the site shows in link previews (og:image).</p>
+            <p class="hint">The share image is the picture the site shows in link previews (og:image).</p>
           </div>
         </div>
         <input id="imageFile" type="file" accept="image/*" hidden>
@@ -228,7 +228,7 @@
         <div class="group">
           <div class="row stack">
             <span class="row-label">Image</span>
-            <div id="bgPreview" class="bg-preview"><span>Drop an image here</span></div>
+            <div id="bgPreview" class="bg-preview"><span class="drop-hint"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="16" cy="10" r="1.5"/><path d="M3 16l5-4 4 3 3-2 6 4"/></svg>Drop an image here</span></div>
             <input type="text" placeholder="Paste image URL" data-setting="bgImageUrl" autocomplete="off">
             <div class="btn-row">
               <button type="button" id="bgUpload" class="btn">Upload</button>

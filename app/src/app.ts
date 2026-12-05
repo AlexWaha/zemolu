@@ -369,7 +369,8 @@ function renderLook() {
     src = thumbs[dial.id] || dial.image;
   }
   if (src) box.style.backgroundImage = cssUrl(src);
-  else if (look === 'auto' || look === 'custom') {
+  else if (look === 'custom') box.append(h('span', { class: 'drop-hint' }, icon(ICONS.image), 'Drop an image here'));
+  else if (look === 'auto') {
     box.classList.add('fallback');
     if (url) box.append(h('img', { src: faviconUrl(normalizeUrl(url)), alt: '' }));
   }
