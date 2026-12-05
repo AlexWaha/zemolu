@@ -171,6 +171,12 @@ export function hostOf(url: string): string {
   }
 }
 
+/** Is this a bot-check page (Cloudflare, DDoS-Guard) rather than the site itself? */
+export function isInterstitial(title = '', url = ''): boolean {
+  return /^(just a moment[.…]*$|attention required|checking (your browser|if the site connection)|ddos-guard$)/i.test(title.trim())
+    || /\/cdn-cgi\/(challenge-platform|l\/chk_)|\/\.well-known\/ddos-guard/i.test(url);
+}
+
 /** Board only, no images: previews come back on their own, the file stays a few KB. */
 export function buildBackup(state: State) {
   return { app: APP_ID, version: FORMAT_VERSION, createdAt: new Date().toISOString(), state };

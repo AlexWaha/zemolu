@@ -2,6 +2,11 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). The version in `public/manifest.json` is the source of truth; every release gets a git tag `vX.Y.Z`.
 
+## 0.9.4 - 2026-12-05
+
+### Fixed
+- Previews of sites behind a bot check (Cloudflare "Just a moment...", DDoS-Guard) or with a preloader: the screenshot now waits until the page has really settled (stays loaded for 1.5 s, redirects and reloads included, up to 30 s) instead of capturing the first page that loads. Known bot-check pages (English-titled Cloudflare and DDoS-Guard checks) are recognised and not saved as a preview, other interstitials are covered by the quiet period, and a redirect such as `site.com` to `www.site.com` no longer makes the capture fail.
+
 ## 0.9.3 - 2026-12-05
 
 ### Fixed
