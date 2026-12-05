@@ -5,7 +5,7 @@ import { $, closeOnBackdrop, fill, h, icon, ICONS, imageDropZone, readFile, shri
 import * as drive from './drive.ts';
 import { emojiPicker } from './emoji-picker.ts';
 import { buildBackup, DARK_THEMES, DEFAULT_SETTINGS, type Dial, type Group, hostOf, LIGHT_THEMES, normalizeState, type Palette, parseImport, type RawState, type Settings, type State, type Thumbs, uid } from './format.ts';
-import { fetchIcon, fetchSiteMeta } from './site.ts';
+import { fetchIcon, fetchOgImage, fetchSiteMeta } from './site.ts';
 import { dragging, sortable } from './sortable.ts';
 import * as store from './store.ts';
 import { restoreIfEmpty } from './sync.ts';
@@ -418,6 +418,18 @@ dialForm.imageUrl.addEventListener('input', () => {
   renderLook();
 });
 $('#fetchIcon').onclick = loadIcon;
+$('#shareImage').onclick = async () => {
+  const url = dialForm.url.value.trim();
+  if (!url) return toast('Enter the URL first');
+  const btn = $<HTMLButtonElement>('#shareImage');
+  btn.disabled = true;
+  const data = await fetchOgImage(normalizeUrl(url));
+  btn.disabled = false;
+  if (!data) return toast('The site has no share image');
+  editing.upload = data;
+  dialForm.imageUrl.value = '';
+  renderLook();
+};
 $('#takeShot').onclick = async () => {
   if (!editing.dial) return;
   const dial = editing.dial;

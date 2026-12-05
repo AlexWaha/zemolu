@@ -519,6 +519,7 @@ input[type='text']:focus, input[type='search']:focus, select:focus { box-shadow:
 .look-pane { display: grid; flex: 1; gap: 8px; align-content: start; min-width: 0; font-weight: 400; }
 .look-pane .hint { margin: 0; font-size: 12px; line-height: 1.4; color: var(--muted); }
 .look-pane .btn { justify-self: start; }
+.look-btns { display: flex; flex-wrap: wrap; gap: 8px; }
 
 .preview-box {
   flex: 0 0 150px;

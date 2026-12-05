@@ -65,8 +65,11 @@
           </div>
           <div class="look-pane" data-look="custom">
             <input name="imageUrl" type="text" placeholder="Image URL" autocomplete="off">
-            <button type="button" id="uploadImage" class="btn">Upload</button>
-            <p class="hint">Or drop an image on the preview.</p>
+            <div class="look-btns">
+              <button type="button" id="uploadImage" class="btn">Upload</button>
+              <button type="button" id="shareImage" class="btn">Use share image</button>
+            </div>
+            <p class="hint">Or drop an image on the preview. The share image is the picture the site shows in link previews (og:image).</p>
           </div>
         </div>
         <input id="imageFile" type="file" accept="image/*" hidden>
