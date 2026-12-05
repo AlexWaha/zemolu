@@ -48,18 +48,17 @@ export async function patchMeta(patch: BackupMeta): Promise<BackupMeta> {
   return meta;
 }
 
-/** Everything needed to rebuild the dial board. */
-export async function collectAll(): Promise<BackupData> {
-  const state = await loadState();
-  return { state, thumbs: await loadThumbs(state.dials.map((d) => d.id)), bg: await loadBg() };
-}
-
-/** Replace the current board with imported data. */
+/**
+ * Replace the current board with imported data. This device's previews are kept for tiles
+ * that come back with the same look; images in the file (older backups) win.
+ */
 export async function replaceAll({ state, thumbs, bg }: BackupData) {
+  const cur = new Map((await loadState()).dials.map((d) => [d.id, d.thumb]));
+  const keep = new Set(state.dials.filter((d) => cur.has(d.id) && cur.get(d.id) === d.thumb).map((d) => thumbKey(d.id)));
   const all = await local.get(null);
-  await local.remove(Object.keys(all).filter((k) => k.startsWith('t:')));
+  await local.remove(Object.keys(all).filter((k) => k.startsWith('t:') && !keep.has(k)));
   const items: Record<string, unknown> = { state };
   for (const [id, url] of Object.entries(thumbs || {})) items[thumbKey(id)] = url;
   await local.set(items);
-  await setBg(bg);
+  if (bg) await setBg(bg);
 }

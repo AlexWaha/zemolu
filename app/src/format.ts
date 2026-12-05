@@ -154,11 +154,12 @@ export function hostOf(url: string): string {
   }
 }
 
-export function buildBackup({ state, thumbs, bg }: BackupData) {
-  return { app: APP_ID, version: FORMAT_VERSION, createdAt: new Date().toISOString(), state, thumbs, bg };
+/** Board only, no images: previews come back on their own, the file stays a few KB. */
+export function buildBackup(state: State) {
+  return { app: APP_ID, version: FORMAT_VERSION, createdAt: new Date().toISOString(), state };
 }
 
-/** Accepts our own backup or a Speed Dial 2 export. Returns { state, thumbs, bg }. */
+/** Accepts our own backup (older ones also carry thumbs and bg) or a Speed Dial 2 export. */
 export function parseImport(json: any): BackupData {
   if (json && json.app === APP_ID && json.state) {
     return { state: normalizeState(json.state), thumbs: json.thumbs || {}, bg: json.bg || null };

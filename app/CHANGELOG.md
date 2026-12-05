@@ -2,6 +2,15 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). The version in `public/manifest.json` is the source of truth; every release gets a git tag `vX.Y.Z`.
 
+## 0.6.5 - 2026-12-04
+
+### Changed
+- Backups and exports hold the board only (tiles, groups, settings), no images: a few KB instead of megabytes. Older backups with images still restore them.
+- Restoring keeps this device's previews for tiles that come back unchanged, and the background image.
+
+### Added
+- After a restore, Zemolu offers to refresh missing previews: screenshots in their own window, icons fetched again, one tile at a time.
+
 ## 0.6.4 - 2026-12-04
 
 ### Changed

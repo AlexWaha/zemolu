@@ -55,9 +55,10 @@ const sd2 = {
 // parseImport: own format round trip, SD2 detection, garbage
 {
   const state = emptyState();
-  const own = parseImport(JSON.parse(JSON.stringify(buildBackup({ state, thumbs: { a: 'data:x' }, bg: null }))));
+  const own = parseImport(JSON.parse(JSON.stringify(buildBackup(state))));
   assert.deepEqual(own.state.groups, state.groups);
-  assert.equal(own.thumbs.a, 'data:x');
+  assert.deepEqual(own.thumbs, {}, 'backup carries no images');
+  assert.equal(parseImport({ app: 'zemolu', state, thumbs: { a: 'data:x' } }).thumbs.a, 'data:x', 'old backups still restore images');
   assert.equal(parseImport(sd2).state.groups.length, 4);
   assert.throws(() => parseImport({ hello: 1 }), /Unknown file format/);
   assert.equal(normalizeState(null).groups.length, 1);
