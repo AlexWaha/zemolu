@@ -86,7 +86,7 @@ export async function resizeImage(blob: Blob, maxWidth: number, type: 'image/jpe
 }
 
 /** Download an image and return it as a data URL, resized; SVG and other undecodable images are kept as they are. */
-async function imageDataUrl(src: string, maxWidth: number, type: 'image/jpeg' | 'image/png'): Promise<string | null> {
+export async function imageDataUrl(src: string, maxWidth: number, type: 'image/jpeg' | 'image/png'): Promise<string | null> {
   try {
     const { res } = await get(src, 8000);
     const blob = await res.blob();

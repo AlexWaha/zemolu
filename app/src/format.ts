@@ -55,6 +55,8 @@ export type Settings = {
   radius: number;
   shadow: boolean;
   showTitles: boolean;
+  /** Site address under icon and emoji tiles. */
+  showHost: boolean;
   titleAlign: 'left' | 'center' | 'right';
   openInNewTab: boolean;
   showAddTile: boolean;
@@ -92,6 +94,7 @@ export const DEFAULT_SETTINGS: Settings = {
   radius: 12,
   shadow: true,
   showTitles: true,
+  showHost: true,
   titleAlign: 'center',
   openInNewTab: false,
   showAddTile: true,

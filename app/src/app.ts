@@ -5,7 +5,7 @@ import { $, closeOnBackdrop, fill, h, icon, ICONS, imageDropZone, readFile, shri
 import * as drive from './drive.ts';
 import { emojiPicker } from './emoji-picker.ts';
 import { buildBackup, DARK_THEMES, DEFAULT_SETTINGS, type Dial, type Group, hostOf, LIGHT_THEMES, normalizeState, type Palette, parseImport, type RawState, type Settings, type State, type Thumbs, uid } from './format.ts';
-import { fetchIcon, fetchOgImage, fetchSiteMeta } from './site.ts';
+import { fetchIcon, fetchOgImage, fetchSiteMeta, imageDataUrl } from './site.ts';
 import { dragging, sortable } from './sortable.ts';
 import * as store from './store.ts';
 import { restoreIfEmpty } from './sync.ts';
@@ -106,6 +106,7 @@ function applySettings() {
   const cls = document.body.classList;
   cls.toggle('no-shadow', !s.shadow);
   cls.toggle('hide-titles', !s.showTitles);
+  cls.toggle('hide-hosts', !s.showHost);
   cls.toggle('title-left', s.titleAlign === 'left');
   cls.toggle('title-right', s.titleAlign === 'right');
   cls.toggle('nav-center', s.navAlign === 'center');
@@ -148,8 +149,9 @@ function renderGroups() {
 
 function thumbEl(d: Dial) {
   const data = thumbs[d.id];
-  if (d.thumb === 'emoji' && d.emoji) return h('div', { class: 'thumb emoji' }, h('span', {}, d.emoji));
-  if (d.thumb === 'icon') return h('div', { class: 'thumb icon' }, h('img', { src: data || faviconUrl(d.url), alt: '', draggable: 'false' }));
+  const host = h('span', { class: 'host' }, hostOf(d.url));
+  if (d.thumb === 'emoji' && d.emoji) return h('div', { class: 'thumb emoji' }, h('span', {}, d.emoji), host);
+  if (d.thumb === 'icon') return h('div', { class: 'thumb icon' }, h('img', { src: data || faviconUrl(d.url), alt: '', draggable: 'false' }), host);
   const src = data || d.image;
   if (src) return h('div', { class: 'thumb', style: { backgroundImage: cssUrl(src) } });
   return h('div', { class: 'thumb fallback' },
@@ -333,7 +335,9 @@ type Look = 'auto' | 'icon' | 'emoji' | 'custom';
 const dialForm = $<HTMLFormElement>('#dialForm');
 // `form.title` is the form's own title attribute, so that field is looked up by name.
 const dialTitle = dialForm.elements.namedItem('title') as HTMLInputElement;
-let editing: { dial: Dial | null; look: Look; upload?: string; icon?: string } = { dial: null, look: 'auto' };
+// touched: the user picked a look, so the automatic pick for a new tile stays out of the way.
+// noShare: the new tile's site has no share image. autoTitle: the title we filled in ourselves.
+let editing: { dial: Dial | null; look: Look; upload?: string; icon?: string; touched?: boolean; noShare?: boolean; autoTitle?: string } = { dial: null, look: 'auto' };
 
 const lookOf = (d: Dial | null): Look => (d?.thumb === 'icon' || d?.thumb === 'emoji' || d?.thumb === 'custom' ? d.thumb : 'auto');
 
@@ -349,7 +353,11 @@ function renderLook() {
   document.querySelectorAll<HTMLElement>('.look-pane').forEach((p) => (p.hidden = p.dataset.look !== look));
   const emoji = dialForm.emoji.value.trim();
   tilePicker.select(emoji);
-  $<HTMLButtonElement>('#takeShot').disabled = !dial;
+  $('#takeShot').hidden = !dial;
+  $('#shotHint').textContent = dial
+    ? 'Taken automatically when you open the site. If the page cannot be captured, its share image is used.'
+    : 'Taken right after you save: the site opens for a moment in its own window.';
+  $('#shotOffer').hidden = $('#useShot').hidden = !editing.noShare;
 
   const box = $('#previewBox');
   box.className = 'preview-box';
@@ -408,6 +416,7 @@ $('#lookSeg').addEventListener('click', (e) => {
   const b = (e.target as Element).closest<HTMLElement>('button');
   if (!b) return;
   editing.look = b.dataset.value as Look;
+  editing.touched = true;
   renderLook();
   if (editing.look === 'icon' && !editing.icon && editing.dial?.thumb !== 'icon' && dialForm.url.value.trim()) loadIcon();
 });
@@ -415,7 +424,36 @@ dialForm.emoji.addEventListener('input', renderLook);
 dialForm.url.addEventListener('input', () => {
   editing.icon = undefined;
   renderLook();
+  lookUpSite();
 });
+$('#useShot').onclick = () => {
+  editing.look = 'auto';
+  editing.touched = true;
+  renderLook();
+};
+
+// New tile: once the URL settles, fill in the title and pick the look:
+// the share image if the site has one, otherwise its icon with an offer to take a screenshot.
+let lookUpTimer: ReturnType<typeof setTimeout> | undefined;
+function lookUpSite() {
+  clearTimeout(lookUpTimer);
+  const raw = dialForm.url.value.trim();
+  if (editing.dial || !raw) return;
+  const current = () => !editing.dial && dialForm.url.value.trim() === raw;
+  lookUpTimer = setTimeout(async () => {
+    const meta = await fetchSiteMeta(normalizeUrl(raw));
+    if (!current()) return;
+    const title = dialTitle.value.trim();
+    if (meta?.title && (!title || title === editing.autoTitle)) dialTitle.value = editing.autoTitle = meta.title;
+    if (editing.touched) return;
+    const share = meta?.image ? await imageDataUrl(meta.image, 480, 'image/jpeg') : null;
+    if (!current() || editing.touched) return;
+    Object.assign(editing, { upload: share || undefined, noShare: !share, look: share ? 'custom' : 'icon' });
+    dialForm.imageUrl.value = '';
+    renderLook();
+    if (!share) loadIcon();
+  }, 500);
+}
 dialForm.imageUrl.addEventListener('input', () => {
   editing.upload = undefined;
   renderLook();
@@ -451,6 +489,7 @@ $<HTMLInputElement>('#imageFile').onchange = async (e) => {
 };
 imageDropZone($('#previewBox'), async ({ file, url }) => {
   editing.look = 'custom';
+  editing.touched = true;
   if (file) {
     editing.upload = await shrinkImage(file, 640);
     dialForm.imageUrl.value = '';
@@ -526,9 +565,9 @@ dialForm.addEventListener('submit', async (e) => {
       await commit();
     }
   }
-  // until the site is visited, show its share image
+  // a new tile set to Screenshot gets one right away; otherwise show the share image until the site is visited
   if (isAuto(dial) && !thumbs[dial.id] && !dial.image) {
-    chrome.runtime.sendMessage({ type: 'ogPreview', dialId: dial.id }).catch(() => {});
+    chrome.runtime.sendMessage({ type: isNew ? 'refreshPreview' : 'ogPreview', dialId: dial.id }).catch(() => {});
   }
 });
 

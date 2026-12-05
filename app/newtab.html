@@ -44,20 +44,22 @@
 
       <div class="field">Look
         <div class="seg" id="lookSeg">
+          <button type="button" data-value="custom">Image</button>
           <button type="button" data-value="auto">Screenshot</button>
           <button type="button" data-value="icon">Site icon</button>
           <button type="button" data-value="emoji">Emoji</button>
-          <button type="button" data-value="custom">Image</button>
         </div>
         <div class="look-row">
           <div id="previewBox" class="preview-box"></div>
           <div class="look-pane" data-look="auto">
-            <p class="hint">Taken automatically when you open the site. If the page cannot be captured, its share image is used.</p>
+            <p class="hint" id="shotHint"></p>
             <button type="button" id="takeShot" class="btn">Take screenshot now</button>
           </div>
           <div class="look-pane" data-look="icon">
             <p class="hint">The icon the site declares for itself.</p>
             <button type="button" id="fetchIcon" class="btn">Refresh icon</button>
+            <p class="hint" id="shotOffer" hidden>This site has no share image. A screenshot of its first screen may look better.</p>
+            <button type="button" id="useShot" class="btn" hidden>Take a screenshot instead</button>
           </div>
           <div class="look-pane" data-look="emoji">
             <div id="tileEmojiPicker" class="emoji-picker"></div>
@@ -184,6 +186,7 @@
         <p class="group-title">Titles</p>
         <div class="group">
           <label class="row"><span class="row-label">Show titles</span><input type="checkbox" class="switch" data-setting="showTitles"></label>
+          <label class="row"><span class="row-label">Show site address<small>Under icon and emoji tiles</small></span><input type="checkbox" class="switch" data-setting="showHost"></label>
           <div class="row"><span class="row-label">Alignment</span>
             <div class="seg" data-setting="titleAlign"><button data-value="left">Left</button><button data-value="center">Center</button><button data-value="right">Right</button></div></div>
         </div>
