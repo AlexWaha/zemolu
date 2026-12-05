@@ -618,6 +618,8 @@ function paletteOf(kind: Kind): Palette {
 
 function renderThemes() {
   for (const kind of ['light', 'dark'] as const) {
+    // a fixed mode only ever uses its own themes; Auto uses both
+    $(`#${kind}Section`).hidden = state.settings.theme !== 'auto' && state.settings.theme !== kind;
     const current = state.settings[THEME_KEY[kind]];
     const all: [string, Palette][] = [...Object.entries(PRESETS[kind]), ['custom', state.settings[CUSTOM_KEY[kind]]]];
     fill($(`#${kind}Themes`), ...all.map(([id, p]) =>
@@ -645,10 +647,7 @@ function renderThemes() {
 for (const kind of ['light', 'dark'] as const) {
   $(`#${kind}Themes`).addEventListener('click', (e) => {
     const b = (e.target as Element).closest<HTMLElement>('.theme-pick');
-    if (!b) return;
-    // a fixed mode would hide the pick: show the theme that was just chosen
-    if (state.settings.theme !== 'auto') state.settings.theme = kind;
-    setSetting(THEME_KEY[kind], b.dataset.id);
+    if (b) setSetting(THEME_KEY[kind], b.dataset.id);
   });
   $(`#${kind}Custom`).addEventListener('input', (e) => {
     const input = e.target as HTMLInputElement;
