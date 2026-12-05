@@ -2,6 +2,11 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). The version in `public/manifest.json` is the source of truth; every release gets a git tag `vX.Y.Z`.
 
+## 0.6.10 - 2026-12-04
+
+### Fixed
+- Messages (toasts) were hidden behind open dialogs, so errors like "The site has no share image" or "Choose an image" looked like nothing happened. Toasts are now popovers and show above dialogs.
+
 ## 0.6.9 - 2026-12-04
 
 ### Changed
