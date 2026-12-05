@@ -2,6 +2,11 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). The version in `public/manifest.json` is the source of truth; every release gets a git tag `vX.Y.Z`.
 
+## 0.9.2 - 2026-12-05
+
+### Added
+- BETA badge next to the name in the settings footer, switched by the `BETA` flag in `SettingsPanel.tsx` (turn it off for 1.0).
+
 ## 0.9.1 - 2026-12-05
 
 ### Changed

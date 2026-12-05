@@ -18,6 +18,9 @@ const TABS: { id: string; label: string; icon: IconName; Pane: () => JSX.Element
   { id: 'backup', label: 'Backup', icon: 'backup', Pane: BackupPane },
 ];
 
+/** Shows the BETA badge next to the name. Set to false for the 1.0 release. */
+const BETA = true;
+
 export const closeSettings = () => {
   settingsOpen.value = false;
   previewKind.value = null;
@@ -64,7 +67,7 @@ export function SettingsPanel() {
         <footer class="panel-foot">
           <img class="logo" src="/logo.svg" alt="" />
           <div class="about">
-            <b>Zemolu <span id="appVersion">{chrome.runtime.getManifest().version}</span></b>
+            <b>Zemolu {BETA && <span id="betaBadge" class="beta">Beta</span>} <span id="appVersion">{chrome.runtime.getManifest().version}</span></b>
             <small>Your sites, in orbit. By <a href="https://zemolu.alexwaha.com" target="_blank" rel="noopener">Alex Vakhovski</a></small>
           </div>
           <Button id="resetSettings" small onClick={resetSettings}>Reset settings</Button>
