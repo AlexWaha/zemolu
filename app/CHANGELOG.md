@@ -2,6 +2,11 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). The version in `public/manifest.json` is the source of truth; every release gets a git tag `vX.Y.Z`.
 
+## 0.6.2 - 2026-12-04
+
+### Fixed
+- Emoji picker was slow to open: it now shows 40 emoji (8 x 5) and adds 40 more as it scrolls, instead of building all ~1900 buttons.
+
 ## 0.6.1 - 2026-12-04
 
 ### Changed
