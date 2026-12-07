@@ -2,6 +2,17 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). The version in `public/manifest.json` is the source of truth; every release gets a git tag `vX.Y.Z`.
 
+## Unreleased
+
+### Added
+- Backup settings: choose how often the automatic Google Drive backup runs (Daily, Weekly, Monthly or Off; default Weekly) and how many of the newest backups are kept (2, 5 or 10; default 2) in Settings > Backup. Off stops only the automatic backup, "Back up now" still works. Both choices sync with the other settings and travel in backups; older backups and existing installs keep Weekly and 2. Restoring or importing a backup keeps this device's own choices.
+- Daily means every 24 hours: whether a backup is due is checked every 15 minutes and at browser start, so it comes within minutes of the interval, not hours after it. Only one backup runs at a time.
+- The backup file is read back the way import reads it before it is uploaded; a file that does not pass is never uploaded and the error shows in Settings > Backup.
+- Lowering Keep does not clear old backups at once: each new backup removes only the one copy it pushes out, and Settings > Backup offers "Delete them" or "Keep them" for any further older copies. "Delete them" checks Drive again, never deletes inside the newest Keep, and keeps the ones that failed so you can retry.
+- The automatic backup does not retry while Google sign-in is needed, and waits an hour after a failed attempt; "Back up now" ignores both.
+- If the backup is uploaded but removing older copies fails, it still counts as saved and Settings > Backup says the older copies could not be cleaned up. A network failure of the silent sign-in is an ordinary failure, not "sign-in expired".
+- Stronger wipe guard: an older backup with more than twice the tiles of the newest one is never deleted automatically, and Settings > Backup shows a warning once.
+
 ## 0.9.5 - 2026-12-05
 
 ### Added

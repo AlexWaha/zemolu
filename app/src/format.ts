@@ -52,6 +52,23 @@ export const DARK_THEMES = {
   forest: { bg: '#0f211b', surface: '#183329', text: '#e2efe8', accent: '#7fd1a4', navBg: '#13291f', navText: '#9cbcad', navActive: '#7fd1a4' },
 } satisfies Record<string, Palette>;
 
+export type BackupFrequency = 'daily' | 'weekly' | 'monthly' | 'off';
+
+export const BACKUP_KEEP_OPTIONS = [2, 5, 10] as const;
+export type BackupKeep = (typeof BACKUP_KEEP_OPTIONS)[number];
+
+/** Time between automatic backups in ms. Monthly is a fixed 30 days; off never comes due. */
+export const BACKUP_INTERVAL: Record<BackupFrequency, number> = {
+  daily: 24 * 3600 * 1000,
+  weekly: 7 * 24 * 3600 * 1000,
+  monthly: 30 * 24 * 3600 * 1000,
+  off: Infinity,
+};
+
+/** Is an automatic backup due? `last` is when the previous one finished (missing, 0 or in the future if the clock moved back: due). */
+export const isBackupDue = (frequency: BackupFrequency, last: number | undefined, now: number): boolean =>
+  frequency !== 'off' && (!last || last > now || now - last >= BACKUP_INTERVAL[frequency]);
+
 export type Settings = {
   columns: number;
   /** % of the window width */
@@ -82,6 +99,10 @@ export type Settings = {
   bgImageUrl: string;
   bgDim: number;
   lastGroup: string | null;
+  /** How often the automatic Google Drive backup runs; "Back up now" works in every case. */
+  backupFrequency: BackupFrequency;
+  /** How many of the newest Drive backups are kept. */
+  backupKeep: BackupKeep;
 };
 
 export type State = { groups: Group[]; dials: Dial[]; settings: Settings };
@@ -120,6 +141,8 @@ export const DEFAULT_SETTINGS: Settings = {
   bgImageUrl: '',
   bgDim: 0.2,
   lastGroup: null,
+  backupFrequency: 'weekly',
+  backupKeep: 2,
 };
 
 export const uid = (): string => crypto.randomUUID();
@@ -132,6 +155,9 @@ export function emptyState(): State {
 export function normalizeState(state: RawState | null | undefined): State {
   if (!state || !Array.isArray(state.groups) || !state.groups.length) return emptyState();
   const settings: Settings = { ...DEFAULT_SETTINGS, ...state.settings };
+  // A hand-edited file must not turn these into values that wipe every backup (a keep of 0 would).
+  if (!Object.hasOwn(BACKUP_INTERVAL, settings.backupFrequency)) settings.backupFrequency = DEFAULT_SETTINGS.backupFrequency;
+  if (!BACKUP_KEEP_OPTIONS.includes(settings.backupKeep)) settings.backupKeep = DEFAULT_SETTINGS.backupKeep;
   // Up to 0.5.x a theme was one background color. A color the user picked becomes a custom theme;
   // the defaults of 0.1.0 (#eef1f5, #16181c) and later were never picked, so they stay on the preset.
   const old = settings as Settings & { bgColorLight?: string; bgColorDark?: string };
@@ -180,6 +206,31 @@ export function isInterstitial(title = '', url = ''): boolean {
 /** Board only, no images: previews come back on their own, the file stays a few KB. */
 export function buildBackup(state: State) {
   return { app: APP_ID, version: FORMAT_VERSION, createdAt: new Date().toISOString(), state };
+}
+
+/**
+ * What is wrong with a board after the round trip through the backup file, or null. Tiles are named by position and id,
+ * never by title: the message reaches backupMeta.error and the console.
+ */
+function structureProblem(state: State, back: State): string | null {
+  if (!Array.isArray(state.groups) || !Array.isArray(state.dials)) return 'groups or tiles are not lists';
+  const problems: string[] = [];
+  for (const [i, g] of back.groups.entries()) if (typeof g?.id !== 'string') problems.push(`group ${i + 1}: id is not text`);
+  if (back.groups.length !== state.groups.length) problems.push(`group count changed (${state.groups.length} -> ${back.groups.length})`);
+  for (const [i, d] of back.dials.entries()) {
+    if (typeof d?.id !== 'string') problems.push(`tile ${i + 1}: id is not text`);
+    else if (typeof d.url !== 'string') problems.push(`tile ${i + 1} (id ${d.id}): url is not text`);
+  }
+  if (back.dials.length !== state.dials.length) problems.push(`tile count changed (${state.dials.length} -> ${back.dials.length})`);
+  return problems.length ? problems.join('; ') : null;
+}
+
+/** The backup file text, checked by reading it back the way import does. Throws, naming the problem, if the board did not survive. */
+export function serializeBackup(state: State): string {
+  const json = JSON.stringify(buildBackup(state));
+  const problem = structureProblem(state, parseImport(JSON.parse(json)).state);
+  if (problem) throw new Error(`The backup failed its structure check (${problem}) and was not uploaded.`);
+  return json;
 }
 
 /** Accepts our own backup (older ones also carry thumbs and bg) or a Speed Dial 2 export. */
@@ -288,12 +339,23 @@ export const chunksSize = (chunks: string[]) => chunks.reduce((n, c, i) => n + (
 
 /**
  * files: cloud backups newest first, including the one just uploaded, each { id, dials }.
- * Keeps `keep` newest. If the new backup has less than half the dials of the previous one,
- * deletes nothing: the data was probably wiped and older backups must survive.
+ * Keeps `keep` newest. Only the one copy this upload pushed out of the window is removed; any further
+ * old copies (the Keep limit was lowered) are never deleted automatically but returned as `surplus`, for
+ * the user to delete or to keep (`kept` ids are never removed or reported). Wipe guard: an old backup with
+ * more than twice the dials of the newest one is never removed (the data was probably wiped and that backup
+ * is the way back). `suspicious` is set only when the guard newly spares the file that has just left the
+ * window, so the warning shows once. If the newest has less than half the dials of the one before it,
+ * nothing is removed.
  */
-export function planRotation<F extends { dials: number }>(files: F[], keep = 2) {
-  if (files.length > 1 && files[0].dials < files[1].dials / 2) return { remove: [], suspicious: true };
-  return { remove: files.slice(keep), suspicious: false };
+export function planRotation<F extends { id: string; dials: number }>(files: F[], keep = 2, kept: string[] = []) {
+  if (files.length > 1 && files[0].dials < files[1].dials / 2) return { remove: [], surplus: [], suspicious: true };
+  const guarded = (f: F) => files[0].dials < f.dials / 2;
+  const [out, ...older] = files.slice(keep);
+  return {
+    remove: out && !guarded(out) && !kept.includes(out.id) ? [out] : [],
+    surplus: older.filter((f) => !guarded(f) && !kept.includes(f.id)),
+    suspicious: !!out && guarded(out),
+  };
 }
 
 /**

@@ -53,9 +53,16 @@ if (import.meta.env.DEV && !(globalThis as any).chrome?.storage) {
       getURL: (p: string) => (p.startsWith('/_favicon/') ? '/icons/48.png' : p),
       getManifest: () => ({ version: 'dev' }),
       // No tabs to screenshot here: "refresh preview" and new tiles both get the page's og:image.
-      sendMessage: async (msg: { type: string; dialId: string }) => {
-        if (msg.type !== 'ogPreview' && msg.type !== 'refreshPreview') return false;
+      sendMessage: async (msg: { type: string; dialId: string; patch?: Data }) => {
         const area = (globalThis as any).chrome.storage.local;
+        // There is no service worker here: backups and Drive changes cannot run, and the page must not claim they did.
+        if (msg.type === 'meta') {
+          const { backupMeta } = await area.get('backupMeta');
+          await area.set({ backupMeta: { ...backupMeta, ...msg.patch } });
+          return {};
+        }
+        if (['backup', 'keepSurplus', 'deleteSurplus', 'connected', 'disconnect'].includes(msg.type)) return { error: 'Not available in dev' };
+        if (msg.type !== 'ogPreview' && msg.type !== 'refreshPreview') return false;
         const find = async () => {
           const { state } = await area.get('state');
           return { state, dial: state?.dials.find((d: { id: string }) => d.id === msg.dialId) };

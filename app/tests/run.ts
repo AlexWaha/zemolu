@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  buildBackup, chunksSize, compactForSync, DARK_THEMES, emptyState, fromSpeedDial2, isInterstitial, LIGHT_THEMES, normalizeState, parseImport, planRotation, SYNC_QUOTA, toChunks, urlMatches,
+  buildBackup, chunksSize, compactForSync, DARK_THEMES, DEFAULT_SETTINGS, emptyState, fromSpeedDial2, isBackupDue, isInterstitial, LIGHT_THEMES, normalizeState, parseImport, planRotation, serializeBackup, SYNC_QUOTA, toChunks, urlMatches,
 } from '../src/format.ts';
 
 const sd2 = {
@@ -65,14 +65,164 @@ const sd2 = {
   assert.equal(normalizeState({ groups: [{ id: 'g', title: 'G' }], settings: { columns: 7 } }).settings.gap, 20, 'defaults merged');
 }
 
-// Rotation: keep 2 newest, but keep everything if the new backup lost more than half of the dials
+// serializeBackup: the text that gets uploaded is read back like an import; a board that does not survive is refused
+{
+  const state = emptyState();
+  state.dials.push({ id: 'd1', groupId: state.groups[0].id, title: 'A', url: 'https://a.example', visits: 0, createdAt: 1 });
+  const back = parseImport(JSON.parse(serializeBackup(state))).state;
+  assert.equal(back.dials.length, 1, 'a valid board is serialized whole');
+  assert.equal(back.groups.length, 1);
+  assert.throws(() => serializeBackup({ ...state, groups: [] }), /structure check/, 'no groups');
+  assert.throws(() => serializeBackup({ ...state, dials: {} as never }), /structure check/, 'dials are not a list');
+  assert.throws(() => serializeBackup({ ...state, dials: [{ ...state.dials[0], id: 5 as never }] }), /structure check/, 'a tile id is not a string');
+  assert.throws(() => serializeBackup({ ...state, dials: [{ ...state.dials[0], url: undefined as never }] }), /structure check/, 'a tile url is missing');
+  assert.throws(() => serializeBackup({ ...state, groups: [{ id: 7 as never, title: 'G' }] }), /structure check/, 'a group id is not a string');
+}
+
+// serializeBackup: a rich board passes (regression guard against a check that is too strict)
+{
+  const state = emptyState();
+  const [home] = state.groups;
+  const empty = { id: 'g-empty', title: 'Nothing here' };
+  const styled = { id: 'g-styled', title: 'Styled', emoji: '🎮', theme: 'custom', palette: { ...LIGHT_THEMES.zemolu, accent: '#ff0066' }, bgImageUrl: 'https://img.example/bg.jpg' };
+  state.groups.push(empty, styled);
+  const base = { visits: 0, createdAt: 1 };
+  state.dials.push(
+    { ...base, id: 'd1', groupId: home.id, title: 'Auto', url: 'https://a.example' },
+    { ...base, id: 'd2', groupId: styled.id, title: 'Emoji', url: 'https://b.example', thumb: 'emoji', emoji: '🔥' },
+    { ...base, id: 'd3', groupId: styled.id, title: 'Icon', url: 'https://c.example', thumb: 'icon' },
+    { ...base, id: 'd4', groupId: home.id, title: 'Custom', url: 'https://d.example', thumb: 'custom', image: 'https://img.example/d.png' },
+    { ...base, id: 'd5', groupId: 'missing-group', title: 'Orphan', url: 'https://e.example', thumb: 'capture', thumbAt: 5 },
+  );
+  const back = parseImport(JSON.parse(serializeBackup(state))).state;
+  assert.equal(back.groups.length, 3, 'empty and styled groups survive');
+  assert.equal(back.dials.length, 5, 'every tile kind survives, an orphan does not block the backup');
+}
+
+// The structure check of a backup names the tile or group and the field that is wrong
+{
+  const bad = emptyState();
+  bad.dials.push({ id: 5, groupId: bad.groups[0].id, title: 'Shop', url: 'https://a.test', visits: 0, createdAt: 0 } as any);
+  assert.throws(() => serializeBackup(bad), /structure check.*tile 1: id is not text/);
+  const noUrl = emptyState();
+  noUrl.dials.push({ id: 'd1', groupId: noUrl.groups[0].id, title: 'Docs', url: 7, visits: 0, createdAt: 0 } as any);
+  assert.throws(() => serializeBackup(noUrl), /structure check.*tile 1 \(id d1\): url is not text/);
+  // Groups and tiles are checked separately, so both problems are reported; titles never appear in the message
+  const both = emptyState();
+  both.groups = [];
+  both.dials.push({ id: 'd1', groupId: 'x', title: 'Secret bank', url: 7, visits: 0, createdAt: 0 } as any);
+  assert.throws(() => serializeBackup(both), (e: Error) => /group count changed \(0 -> 1\); tile count changed \(1 -> 0\)/.test(e.message) && !/Secret/.test(e.message));
+  const badGroup = emptyState();
+  (badGroup.groups[0] as any).id = 9;
+  assert.throws(() => serializeBackup(badGroup), /structure check.*group 1: id is not text/);
+}
+
+// Rotation: the upload pushes one old copy out; keep everything if the new backup lost more than half of the dials
 {
   const f = (id: string, dials: number) => ({ id, dials });
-  assert.deepEqual(planRotation([f('n', 80)]), { remove: [], suspicious: false });
+  assert.deepEqual(planRotation([f('n', 80)]), { remove: [], surplus: [], suspicious: false });
   assert.deepEqual(planRotation([f('n', 80), f('a', 80)]).remove, []);
-  assert.deepEqual(planRotation([f('n', 80), f('a', 80), f('b', 70), f('c', 60)]).remove.map((x) => x.id), ['b', 'c']);
-  assert.deepEqual(planRotation([f('n', 3), f('a', 80), f('b', 70)]), { remove: [], suspicious: true });
+  assert.deepEqual(planRotation([f('n', 80), f('a', 80), f('b', 70)]).remove.map((x) => x.id), ['b']);
+  assert.deepEqual(planRotation([f('n', 3), f('a', 80), f('b', 70)]), { remove: [], surplus: [], suspicious: true });
   assert.deepEqual(planRotation([f('n', 40), f('a', 80), f('b', 70)]).remove.map((x) => x.id), ['b'], 'exactly half is fine');
+}
+
+// Rotation with the Keep setting: 2, 5 or 10 newest, a lowered limit never deletes more than the one pushed out
+{
+  const f = (id: string, dials: number) => ({ id, dials });
+  const ids = (list: { id: string }[]) => list.map((x) => x.id);
+  const twelve = 'abcdefghijkl'.split('').map((id) => f(id, 80));
+  assert.deepEqual(ids(planRotation(twelve, 5).remove), ['f'], 'keep 5 removes the one pushed out');
+  assert.deepEqual(ids(planRotation(twelve, 5).surplus), ['g', 'h', 'i', 'j', 'k', 'l'], 'the older ones are surplus, not removed');
+  assert.deepEqual(ids(planRotation(twelve, 10).remove), ['k']);
+  assert.deepEqual(ids(planRotation(twelve, 10).surplus), ['l']);
+  assert.deepEqual(ids(planRotation(twelve, 2).remove), ['c'], 'keep 2: one removed');
+  assert.equal(planRotation(twelve.slice(0, 4), 10).remove.length, 0, 'fewer files than keep removes nothing');
+  assert.deepEqual(planRotation([f('n', 3), ...twelve.slice(0, 6).map((x) => f(x.id, 80))], 5), { remove: [], surplus: [], suspicious: true }, 'wipe guard with keep 5');
+  assert.equal(planRotation(twelve, 5).suspicious, false, 'a normal rotation is not suspicious');
+
+  // Keep lowered from 10 to 2: 11 files after the upload
+  const eleven = Array.from({ length: 11 }, (_, i) => f('f' + i, 80));
+  const lowered = planRotation(eleven, 2);
+  assert.deepEqual(ids(lowered.remove), ['f2'], 'only the copy this upload pushed out is removed');
+  assert.deepEqual(ids(lowered.surplus), ['f3', 'f4', 'f5', 'f6', 'f7', 'f8', 'f9', 'f10'], 'the rest is recorded as surplus');
+
+  // "Keep them": kept copies are never removed and no longer reported
+  const afterKeep = planRotation(eleven, 2, ['f2', 'f3', 'f4', 'f5', 'f6', 'f7', 'f8', 'f9', 'f10']);
+  assert.deepEqual([afterKeep.remove, afterKeep.surplus], [[], []], 'kept copies stay and the notice is gone');
+  const fresh = planRotation([f('new', 80), ...eleven], 2, ['f3', 'f4', 'f5', 'f6', 'f7', 'f8', 'f9', 'f10']);
+  assert.deepEqual(ids(fresh.remove), ['f1'], 'the normal rotation goes on');
+  assert.deepEqual(ids(fresh.surplus), ['f2'], 'a new surplus copy is reported again');
+}
+
+// Wipe guard: a backup with more than twice the dials of the newest one is never removed
+{
+  const f = (id: string, dials: number) => ({ id, dials });
+  const ids = (list: { id: string }[]) => list.map((x) => x.id);
+  assert.deepEqual(planRotation([f('W2', 3), f('W1', 3), f('G1', 80), f('G0', 80)], 2), { remove: [], surplus: [], suspicious: true }, 'two wiped backups do not push out the good ones');
+  const exactlyTwice = planRotation([f('n', 40), f('a', 80), f('b', 80), f('c', 79)], 2);
+  assert.deepEqual([ids(exactlyTwice.remove), ids(exactlyTwice.surplus)], [['b'], ['c']], 'exactly twice is not protected');
+  const spared = planRotation([f('n', 39), f('a', 40), f('b', 80), f('c', 30)], 2);
+  assert.deepEqual(spared.remove, [], 'the big old one is spared');
+  assert.deepEqual(ids(spared.surplus), ['c'], 'the guarded one is not reported as surplus');
+  assert.equal(spared.suspicious, true, 'sparing one is flagged');
+  // The same protected file on the next rotation is not flagged again: the warning shows once.
+  const second = planRotation([f('m', 39), f('n', 39), f('a', 40), f('b', 80)], 2);
+  assert.deepEqual(ids(second.remove), ['a'], 'the pushed out copy goes, the big old backup is still kept');
+  assert.deepEqual([spared.suspicious, second.suspicious], [true, false], 'only the first rotation is suspicious');
+}
+
+// Is an automatic backup due? Daily, weekly, monthly (30 days) and off
+{
+  const now = 1_800_000_000_000;
+  const H = 3600 * 1000;
+  const D = 24 * H;
+  assert.ok(!isBackupDue('daily', now - D + 1, now), 'daily: 1 ms early');
+  assert.ok(isBackupDue('daily', now - D, now), 'daily: exactly a day');
+  assert.ok(!isBackupDue('weekly', now - 7 * D + 1, now), 'weekly: 1 ms early');
+  assert.ok(isBackupDue('weekly', now - 7 * D, now), 'weekly: exactly 7 days');
+  assert.ok(!isBackupDue('weekly', now - 6 * D, now), 'weekly: 6 days');
+  assert.ok(!isBackupDue('monthly', now - 29 * D, now), 'monthly: 29 days');
+  assert.ok(isBackupDue('monthly', now - 30 * D, now), 'monthly: 30 days');
+  for (const frequency of ['daily', 'weekly', 'monthly'] as const) {
+    assert.ok(isBackupDue(frequency, undefined, now), frequency + ': no backup yet');
+    assert.ok(isBackupDue(frequency, 0, now), frequency + ': last is 0');
+  }
+  for (const last of [undefined, 0, now - 1000 * D, now, now + D]) assert.ok(!isBackupDue('off', last, now), 'off is never due');
+  for (const frequency of ['daily', 'weekly', 'monthly'] as const) {
+    assert.ok(isBackupDue(frequency, now + 1, now), frequency + ': a stored time in the future (clock moved back) is due');
+  }
+}
+
+// Backup settings: defaults for old data, stored values survive, junk falls back
+{
+  const groups = [{ id: 'g', title: 'G' }];
+  assert.equal(DEFAULT_SETTINGS.backupFrequency, 'weekly');
+  assert.equal(DEFAULT_SETTINGS.backupKeep, 2);
+  const old = normalizeState({ groups, settings: { columns: 7 } }).settings;
+  assert.equal(old.backupFrequency, 'weekly', 'old state reads as weekly');
+  assert.equal(old.backupKeep, 2, 'old state keeps 2');
+  const kept = normalizeState({ groups, settings: { backupFrequency: 'daily', backupKeep: 10 } }).settings;
+  assert.deepEqual([kept.backupFrequency, kept.backupKeep], ['daily', 10], 'stored values survive');
+  assert.equal(normalizeState({ groups, settings: { backupFrequency: 'off' } }).settings.backupFrequency, 'off');
+  for (const junk of [0, 3, '5', -1, null]) {
+    assert.equal(normalizeState({ groups, settings: { backupKeep: junk as never } }).settings.backupKeep, 2, 'keep ' + junk);
+  }
+  for (const junk of ['hourly', 'constructor', 'toString', '__proto__']) {
+    assert.equal(normalizeState({ groups, settings: { backupFrequency: junk as never } }).settings.backupFrequency, 'weekly', 'frequency ' + junk);
+  }
+
+  // backup and restore
+  const oldBackup = { app: 'zemolu', state: { groups, dials: [], settings: { columns: 7 } } };
+  const fromOld = parseImport(oldBackup).state.settings;
+  assert.deepEqual([fromOld.backupFrequency, fromOld.backupKeep], ['weekly', 2], 'old backup imports with defaults');
+  const mine = normalizeState({ groups, settings: { backupFrequency: 'monthly', backupKeep: 5 } });
+  const restored = parseImport(JSON.parse(JSON.stringify(buildBackup(mine)))).state.settings;
+  assert.deepEqual([restored.backupFrequency, restored.backupKeep], ['monthly', 5], 'new backup carries the values');
+
+  // browser sync
+  const synced = compactForSync(mine).settings;
+  assert.deepEqual([synced.backupFrequency, synced.backupKeep], ['monthly', 5], 'sync copy carries the values');
 }
 
 // URL matching for previews

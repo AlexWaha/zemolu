@@ -5,7 +5,19 @@ const SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const FOLDER_NAME = 'Zemolu Backups';
 const API = 'https://www.googleapis.com/drive/v3';
 
-export class AuthError extends Error {}
+/** A sign-in problem. `expired` is a real refusal (the user has to sign in again); otherwise it is an ordinary failure such as being offline. */
+export class AuthError extends Error {
+  expired: boolean;
+  constructor(message: string, expired = false) {
+    super(message);
+    this.expired = expired;
+  }
+}
+
+/** Does this failure mean the user has to sign in again? */
+export const needsSignIn = (e: unknown) => e instanceof AuthError && e.expired;
+
+const REFUSALS = ['interaction_required', 'login_required', 'consent_required', 'account_selection_required', 'access_denied'];
 
 type Token = { token: string; exp: number };
 export type CloudFile = { id: string; name: string; size: number; createdTime: string; dials: number };
@@ -28,11 +40,12 @@ async function getToken(interactive: boolean): Promise<string> {
   try {
     res = await chrome.identity.launchWebAuthFlow({ url: url.href, interactive });
   } catch (e) {
-    throw new AuthError((e as Error).message);
+    // Chrome throws this when the silent sign-in needs the user; any other message (page not loaded, offline) is not a refusal.
+    throw new AuthError((e as Error).message, /interaction required/i.test((e as Error).message));
   }
   if (!res) throw new AuthError('Sign-in was cancelled');
   const p = new URLSearchParams(new URL(res).hash.slice(1));
-  if (!p.get('access_token')) throw new AuthError(p.get('error') || 'No access token');
+  if (!p.get('access_token')) throw new AuthError(p.get('error') || 'No access token', REFUSALS.includes(p.get('error') ?? ''));
   const token: Token = { token: p.get('access_token')!, exp: Date.now() + Number(p.get('expires_in')) * 1000 };
   await chrome.storage.local.set({ driveToken: token });
   return token.token;
@@ -45,6 +58,7 @@ async function api(url: string, opts: RequestInit = {}, retry = true): Promise<R
     await chrome.storage.local.remove('driveToken');
     return api(url, opts, false);
   }
+  if (res.status === 401) throw new AuthError('Google Drive refused the sign-in (401)', true);
   if (!res.ok) throw new Error(`Google Drive ${res.status}: ${(await res.text()).slice(0, 200)}`);
   return res;
 }
