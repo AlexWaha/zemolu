@@ -95,13 +95,17 @@ async function folderId(): Promise<string> {
   return id;
 }
 
+/** Newest first by createdTime. A missing or invalid createdTime sorts last. Defensive: Drive already orders by createdTime desc, but rotation and the Latest marker rely on position, so do not trust the response order. */
+export const newestFirst = <F extends { createdTime: string }>(files: F[]): F[] =>
+  [...files].sort((a, b) => (Date.parse(b.createdTime) || 0) - (Date.parse(a.createdTime) || 0));
+
 /** Newest first: [{ id, name, size, createdTime, dials }] */
 export async function list(): Promise<CloudFile[]> {
   const q = `'${await folderId()}' in parents and trashed=false`;
   const fields = 'files(id,name,size,createdTime,appProperties)';
   const res = await (await api(`${API}/files?q=${encodeURIComponent(q)}&orderBy=createdTime desc&fields=${fields}`)).json();
   // Drive returns size and appProperties as strings
-  return res.files.map((f: { id: string; name: string; size: string; createdTime: string; appProperties?: { dials?: string } }) => ({ ...f, size: Number(f.size), dials: Number(f.appProperties?.dials ?? 0) }));
+  return newestFirst(res.files.map((f: { id: string; name: string; size: string; createdTime: string; appProperties?: { dials?: string } }) => ({ ...f, size: Number(f.size), dials: Number(f.appProperties?.dials ?? 0) })));
 }
 
 export async function upload(name: string, json: string, dials: number) {

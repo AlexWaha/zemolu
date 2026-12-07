@@ -15,6 +15,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The version in `publ
 
 ### Fixed
 - The page no longer shakes while you drag the Columns slider in Settings: the page scrollbar now has a reserved lane of its own over the background, so it appearing or disappearing as the column count changes no longer shifts the settings panel under the pointer or changes the page width.
+- Google Drive backup list: backups are sorted newest first on our side, so the order no longer depends on the Drive response (backup rotation relies on it too), and the newest one is marked with an accent dot and "Latest".
 
 ## 0.9.5 - 2026-12-05
 
