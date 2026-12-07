@@ -1,5 +1,5 @@
 import { connected, deleteSurplus, disconnect, keepSurplus, runBackup, updateMeta } from './backup.ts';
-import { type Dial, hostOf, isInterstitial, uid, urlMatches } from './format.ts';
+import { adoptPreview, type Dial, hasLook, hostOf, isAuto, isInterstitial, uid, urlMatches } from './format.ts';
 import { fetchOgImage, PREVIEW_WIDTH, resizeImage } from './site.ts';
 import { type BackupMeta, loadMeta, loadState, loadThumbs, saveState, setThumb } from './store.ts';
 import * as browserSync from './sync.ts';
@@ -60,9 +60,6 @@ chrome.storage.onChanged.addListener((changes, area) => {
 
 // ---------- previews ----------
 
-/** Tiles whose look the user picked themselves are never replaced by screenshots. */
-const isAuto = (d: Dial) => !d.thumb || d.thumb === 'capture' || d.thumb === 'og';
-
 async function capture(windowId: number): Promise<string> {
   const shot = await chrome.tabs.captureVisibleTab(windowId, { format: 'png' });
   return resizeImage(await (await fetch(shot)).blob(), PREVIEW_WIDTH, 'image/jpeg');
@@ -97,17 +94,30 @@ async function settled(tabId: number): Promise<chrome.tabs.Tab | null> {
   }
 }
 
-async function savePreview(dialIds: string[], image: string, kind: 'capture' | 'og') {
+/**
+ * Store a new preview. Tiles whose look the user picked themselves are skipped, unless the user asked
+ * for this very refresh (`force`).
+ */
+async function savePreview(dialIds: string[], image: string, kind: 'capture' | 'og', force = false) {
   const state = await loadState();
   for (const id of dialIds) {
     const d = state.dials.find((x) => x.id === id);
-    if (!d || !isAuto(d)) continue;
+    if (!d || !adoptPreview(d, kind, force)) continue;
     await setThumb(id, image);
-    d.thumb = kind;
-    d.thumbAt = Date.now();
   }
   await saveState(state);
 }
+
+/**
+ * Does the site answer at all? A tab on Chrome's error page (net::ERR_*) looks loaded and reports the site's own URL,
+ * so only a network-level request tells a real page from an error page. HTTP error statuses count as reachable:
+ * that page rendered. Known limitation: reachable by fetch but blocked in the tab.
+ */
+const reachable = (url: string) =>
+  fetch(new URL(url).origin, { credentials: 'omit', signal: AbortSignal.timeout(SETTLE_MAX) }).then(
+    (res) => (res.body?.cancel().catch(() => {}), true),
+    () => false,
+  );
 
 const capturing = new Set<number>();
 
@@ -119,7 +129,10 @@ async function captureFor(tab: chrome.tabs.Tab, dialIds: string[]): Promise<bool
   if (capturing.has(tab.id!)) return false;
   capturing.add(tab.id!);
   try {
-    const now = await settled(tab.id!);
+    const up = reachable(tab.url!);
+    const settledTab = await settled(tab.id!);
+    // the probe can outlast the settle wait: look at the tab again right before the shot
+    const now = settledTab && (await up) ? await chrome.tabs.get(tab.id!).catch(() => null) : null;
     if (!now?.active || hostOf(now.url!) !== hostOf(tab.url!)) return false;
     await savePreview(dialIds, await capture(now.windowId), 'capture');
     return true;
@@ -153,18 +166,17 @@ async function refreshPreview(dialId: string): Promise<boolean> {
   const state = await loadState();
   const dial = state.dials.find((d) => d.id === dialId);
   if (!dial || !/^https?:/.test(dial.url)) return false;
-  if (!isAuto(dial)) {
-    dial.thumb = undefined;
-    await saveState(state);
-  }
+  // an existing image or picked look is only replaced by a new screenshot: og:image is a fallback for a tile that has none
+  const had = hasLook(dial, (await loadThumbs([dialId]))[dialId]);
+  const up = reachable(dial.url);
   const win = (await chrome.windows.create({ url: dial.url, type: 'popup', width: 1280, height: 800, focused: true }))!;
   const tab = win.tabs![0];
   pendingRefresh.add(tab.id!);
   let ok = false;
   try {
     // The window is ours, so wherever the site finally settles is what gets captured.
-    if (await settled(tab.id!)) {
-      await savePreview([dialId], await capture(win.id!), 'capture');
+    if ((await settled(tab.id!)) && (await up)) {
+      await savePreview([dialId], await capture(win.id!), 'capture', true);
       ok = true;
     }
   } catch (e) {
@@ -173,7 +185,7 @@ async function refreshPreview(dialId: string): Promise<boolean> {
     pendingRefresh.delete(tab.id!);
     await chrome.windows.remove(win.id!).catch(() => {});
   }
-  return ok || ogPreview(dialId);
+  return ok || (!had && ogPreview(dialId));
 }
 
 async function ogPreview(dialId: string): Promise<boolean> {

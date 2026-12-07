@@ -16,6 +16,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The version in `publ
 ### Fixed
 - The page no longer shakes while you drag the Columns slider in Settings: the page scrollbar now has a reserved lane of its own over the background, so it appearing or disappearing as the column count changes no longer shifts the settings panel under the pointer or changes the page width.
 - Google Drive backup list: backups are sorted newest first on our side, so the order no longer depends on the Drive response (backup rotation relies on it too), and the newest one is marked with an accent dot and "Latest".
+- A failed refresh no longer deletes a tile's image. A screenshot, site icon or share image is replaced only when a new one was actually obtained: if the icon cannot be fetched, the screenshot cannot be taken (bot check, timeout, closed window, site unreachable) or the site has no share image, the current image stays as it was. Switching a tile to Screenshot keeps its old look until the capture succeeds, and "Take screenshot now" no longer changes the tile before the capture. Switching to Emoji and deleting a tile still remove the image.
 
 ## 0.9.5 - 2026-12-05
 

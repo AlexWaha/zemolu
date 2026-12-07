@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  buildBackup, chunksSize, compactForSync, DARK_THEMES, DEFAULT_SETTINGS, emptyState, fromSpeedDial2, isBackupDue, isInterstitial, LIGHT_THEMES, normalizeState, parseImport, planRotation, serializeBackup, SYNC_QUOTA, toChunks, urlMatches,
+  adoptPreview, applyLook, buildBackup, chunksSize, compactForSync, DARK_THEMES, DEFAULT_SETTINGS, type Dial, emptyState, fromSpeedDial2, isBackupDue, isInterstitial, LIGHT_THEMES, normalizeState, parseImport, planRotation, serializeBackup, SYNC_QUOTA, toChunks, urlMatches,
 } from '../src/format.ts';
 
 const sd2 = {
@@ -326,6 +326,83 @@ const sd2 = {
   assert.ok(!isInterstitial('', ''));
   assert.ok(!isInterstitial('Cloudflare', 'https://www.cloudflare.com/'));
   assert.ok(!isInterstitial('site.com', 'https://site.com/cdn-cgi/trace'));
+}
+
+// A failed refresh never removes the tile's current image
+{
+  const tile = (extra: Partial<Dial>): Dial => ({ id: 'a', groupId: 'g', title: 'A', url: 'https://a.example/', visits: 0, createdAt: 1, ...extra });
+  const rocket = '\u{1F680}';
+
+  // Site icon look, icon fetch failed
+  const shot = tile({ thumb: 'capture', thumbAt: 5 });
+  assert.equal(applyLook(shot, 'icon', { stored: 'data:shot', icon: null }), undefined, 'screenshot kept when no icon was found');
+  assert.equal(shot.thumb, 'capture');
+  assert.equal(shot.thumbAt, 5);
+  const imported = tile({ image: 'https://cdn.example/a.png' });
+  assert.equal(applyLook(imported, 'icon', { icon: null }), undefined);
+  assert.equal(imported.image, 'https://cdn.example/a.png', 'imported image URL kept when no icon was found');
+  const fresh = tile({ thumb: 'capture' });
+  assert.equal(applyLook(fresh, 'icon', { stored: 'data:shot', icon: 'data:icon' }), 'data:icon', 'a new icon replaces the screenshot');
+  assert.equal(fresh.thumb, 'icon');
+  const ico = tile({ thumb: 'icon' });
+  assert.equal(applyLook(ico, 'icon', { stored: 'data:ico', icon: null }), undefined, 'icon kept when refresh found nothing');
+  assert.equal(ico.thumb, 'icon');
+  const emoIcon = tile({ thumb: 'emoji', emoji: rocket });
+  assert.equal(applyLook(emoIcon, 'icon', { icon: null }), undefined, 'emoji kept when no icon was found');
+  assert.equal(emoIcon.thumb, 'emoji');
+  assert.equal(emoIcon.emoji, rocket);
+  const bare = tile({});
+  assert.equal(applyLook(bare, 'icon', { icon: null }), undefined, 'nothing to keep, nothing to store');
+  assert.equal(bare.thumb, 'icon');
+
+  // Screenshot look picked on a tile with another look: nothing changes until a capture succeeds
+  const ico2 = tile({ thumb: 'icon' });
+  assert.equal(applyLook(ico2, 'auto', { stored: 'data:ico' }), undefined);
+  assert.equal(ico2.thumb, 'icon');
+  const emo = tile({ thumb: 'emoji', emoji: rocket });
+  assert.equal(applyLook(emo, 'auto', {}), undefined);
+  assert.equal(emo.thumb, 'emoji');
+  assert.equal(emo.emoji, rocket, 'emoji kept until a screenshot replaces it');
+  const cus = tile({ thumb: 'custom', image: 'https://cdn.example/c.png' });
+  assert.equal(applyLook(cus, 'auto', {}), undefined);
+  assert.equal(cus.thumb, 'custom');
+  assert.equal(cus.image, 'https://cdn.example/c.png');
+
+  // Intentional removals and replacements still work
+  const toEmoji = tile({ thumb: 'capture' });
+  assert.equal(applyLook(toEmoji, 'emoji', { emoji: rocket }), null, 'switching to Emoji removes the stored image');
+  assert.equal(toEmoji.thumb, 'emoji');
+  assert.equal(toEmoji.emoji, rocket);
+  const toUpload = tile({ thumb: 'emoji', emoji: rocket });
+  assert.equal(applyLook(toUpload, 'custom', { upload: 'data:up' }), 'data:up');
+  assert.equal(toUpload.thumb, 'custom');
+  assert.equal(toUpload.emoji, undefined);
+  const toLink = tile({ thumb: 'capture' });
+  assert.equal(applyLook(toLink, 'custom', { img: 'https://cdn.example/l.png' }), null);
+  assert.equal(toLink.image, 'https://cdn.example/l.png');
+  const keepCustom = tile({ thumb: 'custom' });
+  assert.equal(applyLook(keepCustom, 'custom', {}), undefined, 'custom image untouched when the user gave no new one');
+  const sameAuto = tile({ thumb: 'capture' });
+  assert.equal(applyLook(sameAuto, 'auto', { stored: 'data:shot' }), undefined);
+  assert.equal(sameAuto.thumb, 'capture');
+
+  // Background preview: only auto tiles take one on their own, an explicit refresh may take over any tile
+  const picked = tile({ thumb: 'icon' });
+  assert.equal(adoptPreview(picked, 'capture', false), false, 'automatic capture leaves a picked look alone');
+  assert.equal(picked.thumb, 'icon');
+  const forced = tile({ thumb: 'emoji', emoji: rocket, image: 'https://cdn.example/c.png' });
+  assert.equal(adoptPreview(forced, 'capture', true), true, 'an explicit refresh takes over a picked look');
+  assert.equal(forced.thumb, 'capture');
+  assert.equal(forced.emoji, undefined);
+  assert.equal(forced.image, undefined);
+  assert.ok(forced.thumbAt);
+  const auto = tile({ thumb: 'og', image: 'https://cdn.example/i.png' });
+  assert.equal(adoptPreview(auto, 'capture', false), true);
+  assert.equal(auto.thumb, 'capture');
+  assert.equal(auto.image, 'https://cdn.example/i.png', 'a plain automatic capture keeps the imported image URL');
+  const autoForced = tile({ thumb: 'og', image: 'https://cdn.example/i.png' });
+  assert.equal(adoptPreview(autoForced, 'capture', true), true);
+  assert.equal(autoForced.image, 'https://cdn.example/i.png', 'an explicit refresh keeps the imported image URL of an auto tile');
 }
 
 // Optional smoke test with a real export
