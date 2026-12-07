@@ -3,6 +3,7 @@
 import './chrome-mock.ts';
 import { render } from 'preact';
 import { useState } from 'preact/hooks';
+import { followPageKeys } from '../pageKeys.ts';
 import { loadAll, setSetting, settings } from '../state.ts';
 import '../styles/base.css';
 import { Button, GhostButton, IconButton } from '../ui/Button.tsx';
@@ -139,4 +140,5 @@ function Bible() {
 
 await loadAll();
 applyTheme();
+followPageKeys();
 render(<Bible />, document.body);

@@ -57,6 +57,8 @@ Never hardcode a color in a component: use a token or `color-mix` of tokens.
 Radii: 8-12 px for controls, 14-16 px for cards and menus, 20-22 px for dialogs and the settings panel.
 Font: system UI 14 px; labels 12 px semibold muted; titles 18-20 px bold.
 
+The page scroller is `<body>`, not the window (so its scrollbar lane lies over the fixed background and never changes the page width): listen for scroll with capture (`addEventListener('scroll', fn, true)`) and use `document.body.scrollTo/scrollBy`, never `window.scroll*`.
+
 ## Components (src/ui)
 
 | Component | When to use |

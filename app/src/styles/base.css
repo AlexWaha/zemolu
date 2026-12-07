@@ -78,18 +78,20 @@
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
-html { height: 100%; }
+/* The body is the page scroller, so its scrollbar gutter lies on top of the fixed background and the window width never changes when the scrollbar appears or goes. */
+html { height: 100%; overflow: hidden; }
 
 /* thin scrollbars in the theme's colors (scrollbar-color is inherited, scrollbar-width is not) */
 :root { scrollbar-color: color-mix(in srgb, var(--text) 30%, transparent) transparent; }
 * { scrollbar-width: thin; }
-body { min-height: 100%; }
+body { height: 100%; }
 
 body {
   display: flex;
   flex-direction: column;
   margin: 0;
-  overflow-x: hidden;
+  overflow: hidden auto;
+  scrollbar-gutter: stable;
   font: 14px/1.45 system-ui, 'Segoe UI', -apple-system, sans-serif;
   color: var(--text);
   background: var(--bg-color);
