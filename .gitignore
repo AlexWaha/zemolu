@@ -1,5 +1,6 @@
 node_modules/
 dist/
+/app/release/
 
 # Codegraph index - per-machine artifact built by the codegraph CLI.
 .codegraph/

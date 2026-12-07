@@ -11,6 +11,7 @@
     "build": "tsc && vite build",
     "watch": "vite build --watch",
     "typecheck": "tsc",
+    "zip": "npm run build && node scripts/zip.ts",
     "emoji": "node scripts/emoji.ts",
     "test": "node tests/run.ts && node tests/sync.ts"
   },

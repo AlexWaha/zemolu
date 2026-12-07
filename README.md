@@ -125,7 +125,8 @@ npm run build      # typecheck and bundle into dist/
 Build details and the Google Drive setup for your own build: [app/README.md](app/README.md).
 
 **Releases**: the version lives in `app/public/manifest.json`. Every release gets a `CHANGELOG.md` entry and a tag
-`vX.Y.Z`; pushing the tag builds the Web Store zip and attaches it to a GitHub release.
+`vX.Y.Z`; pushing the tag builds the Web Store zip and attaches it to a GitHub release. To get an equivalent package locally,
+run `npm run zip` in `app/` (writes `app/release/zemolu-<version>.zip`).
 
 ## License
 
