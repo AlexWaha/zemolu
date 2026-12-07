@@ -97,9 +97,9 @@ function DriveCard() {
       {list && (
         <ul class="backup-list">
           {list.length
-            ? list.map((f) => (
+            ? list.map((f, i) => (
               <li key={f.id}>
-                <span>{fmtDate(f.createdTime)}<small>{f.dials} tiles, {fmtSize(f.size)}</small></span>
+                <span><span class="when">{fmtDate(f.createdTime)}{i === 0 && <small class="latest"><i class="dot accent" />Latest</small>}</span><small>{f.dials} tiles, {fmtSize(f.size)}</small></span>
                 <Button onClick={() => restoreCloud(f)}>Restore</Button>
               </li>
             ))

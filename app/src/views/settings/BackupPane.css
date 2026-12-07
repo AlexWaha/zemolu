@@ -25,6 +25,7 @@
 .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
 .dot.ok { background: #22c55e; box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.18); }
 .dot.bad { background: #ef4444; box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.18); }
+.dot.accent { background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 
 .drive-error { margin: 0 0 12px; padding: 8px 10px; border-radius: 10px; font-size: 12px; color: var(--danger); background: rgba(239, 68, 68, 0.08); }
 .drive-warn { margin: 0 0 12px; padding: 8px 10px; border-radius: 10px; font-size: 12px; color: var(--warn); background: var(--warn-bg); }
@@ -35,6 +36,8 @@
 .backup-list { margin: 0 0 12px; padding: 0; list-style: none; border-radius: 12px; background: var(--surface-2); }
 .backup-list li { display: flex; align-items: center; gap: 8px; padding: 9px 12px; font-size: 13px; }
 .backup-list li + li { border-top: 1px solid var(--line); }
-.backup-list li span { display: grid; flex: 1; }
+.backup-list li > span { display: grid; flex: 1; }
 .backup-list small { color: var(--muted); }
+.backup-list .when { display: flex; align-items: center; gap: 8px; }
+.backup-list .latest { display: flex; align-items: center; gap: 6px; font-weight: 600; color: var(--accent); }
 .backup-list .btn { padding: 5px 10px; font-size: 12px; }
