@@ -19,10 +19,16 @@ function fitGrid(grid: HTMLElement) {
   const board_ = getComputedStyle(grid.parentElement!);
   const banner = document.getElementById('banner');
   const availW = grid.clientWidth;
-  const availH = innerHeight - document.querySelector<HTMLElement>('.top')!.offsetHeight - (banner ? banner.offsetHeight + 8 : 0)
+  const bar = document.querySelector<HTMLElement>('.top')!.getBoundingClientRect().height; // in the page flow, top or bottom
+  const availH = innerHeight - bar - (banner ? banner.offsetHeight + 8 : 0)
     - parseFloat(board_.paddingTop) - parseFloat(board_.paddingBottom);
   const [rw, rh] = s.ratio.split('/').map(Number);
-  const title = s.showTitles ? 26 : 0;
+  // what a tile has below its picture: the gap and the title, measured (layout sizes, so the tiles' enter animation does not matter)
+  const first = grid.querySelector<HTMLElement>('.tile');
+  // shown or hidden comes from the setting; a tile with an empty title measures 0, so take the first label that has a line
+  const label = s.showTitles ? [...grid.querySelectorAll<HTMLElement>('.tile-title')].find((l) => l.offsetHeight) : undefined;
+  const lineHeight = label ? Math.ceil(parseFloat(getComputedStyle(label).lineHeight) || label.offsetHeight) : 0;
+  const title = first && s.showTitles ? lineHeight + parseFloat(getComputedStyle(first).rowGap) : 0;
   const g = s.gap;
   for (let c = s.columns; c <= 12; c++) {
     const rows = Math.ceil(n / c);

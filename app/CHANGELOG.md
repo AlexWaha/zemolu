@@ -13,6 +13,9 @@ Versions follow [Semantic Versioning](https://semver.org/). The version in `publ
 - If the backup is uploaded but removing older copies fails, it still counts as saved and Settings > Backup says the older copies could not be cleaned up. A network failure of the silent sign-in is an ordinary failure, not "sign-in expired".
 - Stronger wipe guard: an older backup with more than twice the tiles of the newest one is never deleted automatically, and Settings > Backup shows a warning once.
 
+### Fixed
+- The page no longer shakes while you drag the Columns slider in Settings: the page scrollbar now has a reserved lane of its own over the background, so it appearing or disappearing as the column count changes no longer shifts the settings panel under the pointer or changes the page width.
+
 ## 0.9.5 - 2026-12-05
 
 ### Added

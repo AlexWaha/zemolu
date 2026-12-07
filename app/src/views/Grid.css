@@ -4,7 +4,7 @@
 }
 
 .board.centered { display: flex; align-items: center; }
-body.nav-bottom .board { padding-top: 24px; padding-bottom: calc(80px * var(--nav-scale) + 24px); }
+body.nav-bottom .board { padding-top: 24px; padding-bottom: 24px; }
 
 .grid {
   display: grid;

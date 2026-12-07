@@ -13,4 +13,5 @@
 .fab:hover svg { transform: rotate(90deg); }
 body.nav-bottom .fab { bottom: calc(80px * var(--nav-scale) + 12px); }
 body:has(.fab) .board { padding-bottom: 100px; }
-body.nav-bottom:has(.fab) .board { padding-bottom: calc(80px * var(--nav-scale) + 100px); }
+/* s = --nav-scale: room under the tiles for the Fab above the bar (80s + 100) minus the bar, which is in the page flow and about 33s + 37 high: 47s + 63 */
+body.nav-bottom:has(.fab) .board { padding-bottom: calc(47px * var(--nav-scale) + 63px); }

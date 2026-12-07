@@ -69,8 +69,8 @@ export function sortable(o: Options) {
         begin();
       }
       ghost!.style.transform = `translate(${e.clientX - offset.x - parseFloat(ghost!.style.left)}px, ${e.clientY - offset.y - parseFloat(ghost!.style.top)}px)`;
-      if (e.clientY > innerHeight - EDGE) scrollBy(0, 12);
-      else if (e.clientY < EDGE) scrollBy(0, -12);
+      if (e.clientY > innerHeight - EDGE) document.body.scrollBy(0, 12);
+      else if (e.clientY < EDGE) document.body.scrollBy(0, -12);
 
       const under = document.elementFromPoint(e.clientX, e.clientY);
       const drop = o.dropTargets ? under?.closest<HTMLElement>(o.dropTargets) ?? null : null;

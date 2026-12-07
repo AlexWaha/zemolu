@@ -18,7 +18,8 @@ body.nav-right .top .spacer { display: none; }
 body.nav-center .top { padding-inline: calc(var(--pad) + 38px * var(--nav-scale) + 8px); }
 body.nav-center #openSettings { position: absolute; right: var(--pad); }
 
-body.nav-bottom .top { position: fixed; top: auto; right: 0; bottom: 0; left: 0; }
+/* last in the page and sticky to the window bottom, so the page scrollbar runs beside it, not under it */
+body.nav-bottom .top { top: auto; bottom: 0; order: 1; }
 
 .groups {
   display: flex;
