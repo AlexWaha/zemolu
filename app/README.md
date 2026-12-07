@@ -12,10 +12,13 @@ Vite + TypeScript, no runtime dependencies.
 npm install
 npm run build      # typecheck + bundle into dist/
 npm run watch      # rebuild dist/ on every change
+npm run zip        # build + Web Store package in release/
 ```
 
 1. Open `chrome://extensions`, enable Developer mode
 2. Load unpacked, select the `app/dist` folder
+
+`npm run zip` runs the build and writes `release/zemolu-<version>.zip` (git-ignored) with the contents of `dist/` at the archive root. Upload that file in the Chrome Web Store dashboard. The `key` field is removed from the zipped `manifest.json` only, `dist/` and `public/manifest.json` keep it.
 
 The `key` in `manifest.json` pins the extension ID to `kefacikchdfdnlfnnijgngkifladmcbj`.
 
