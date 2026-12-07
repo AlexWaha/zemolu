@@ -375,3 +375,57 @@ export function urlMatches(dialUrl: string, tabUrl: string, loose = false): bool
   if (host(a) !== host(b)) return false;
   return path(a) === path(b) || (loose && path(a) === '');
 }
+
+/** Tiles whose look the user did not pick: screenshot, og:image or imported image. */
+export const isAuto = (d: Dial) => !d.thumb || d.thumb === 'capture' || d.thumb === 'og';
+
+/** Does the tile already have an image or a look the user picked? Then the og:image fallback must leave it alone. */
+export const hasLook = (d: Dial, stored?: string) => !isAuto(d) || !!d.image || !!stored;
+
+export type Look = 'auto' | 'icon' | 'emoji' | 'custom';
+
+/**
+ * Apply the look picked in the tile editor to `d`. Returns what to do with the stored image `t:<id>`:
+ * a string stores it, null removes it, undefined leaves it as it is.
+ * An image is only ever replaced by a new one: when the new icon could not be fetched, or a screenshot
+ * is still to be taken, the current image and the fields that describe it stay.
+ */
+export function applyLook(
+  d: Dial,
+  look: Look,
+  o: { stored?: string; icon?: string | null; upload?: string; img?: string; emoji?: string },
+): string | null | undefined {
+  if (look === 'auto') return undefined;
+  if (look === 'icon') {
+    if (o.icon) {
+      Object.assign(d, { thumb: 'icon', image: undefined, emoji: undefined });
+      return o.icon;
+    }
+    if (!o.stored && !d.image && d.thumb !== 'emoji') Object.assign(d, { thumb: 'icon', emoji: undefined });
+    return undefined;
+  }
+  if (look === 'emoji') {
+    Object.assign(d, { thumb: 'emoji', emoji: o.emoji, image: undefined });
+    return null;
+  }
+  if (o.upload) {
+    Object.assign(d, { thumb: 'custom', image: undefined, emoji: undefined });
+    return o.upload;
+  }
+  if (o.img) {
+    Object.assign(d, { thumb: 'custom', image: o.img, emoji: undefined });
+    return null;
+  }
+  return undefined;
+}
+
+/** Take a new preview into `d`: only auto tiles, unless the user asked for it (`force`), which also drops the emoji and the image of a picked look. */
+export function adoptPreview(d: Dial, kind: 'capture' | 'og', force: boolean): boolean {
+  const auto = isAuto(d);
+  if (!force && !auto) return false;
+  d.thumb = kind;
+  d.thumbAt = Date.now();
+  // an imported image URL on an auto tile is part of its look and survives; a picked look's own image goes
+  if (force) Object.assign(d, { emoji: undefined, ...(!auto && { image: undefined }) });
+  return true;
+}

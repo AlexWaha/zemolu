@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { deleteDial, faviconUrl, isAuto, normalizeUrl, refreshPreview } from '../actions.ts';
-import { type Dial, hostOf, uid } from '../format.ts';
+import { deleteDial, faviconUrl, normalizeUrl, refreshPreview } from '../actions.ts';
+import { applyLook, type Dial, hostOf, isAuto, type Look, uid } from '../format.ts';
 import { readFile, shrinkImage } from '../image.ts';
 import { fetchIcon, fetchOgImage, fetchSiteMeta, imageDataUrl, PREVIEW_WIDTH } from '../site.ts';
 import { board, currentGroupId, setThumb, thumbs, update } from '../state.ts';
@@ -14,8 +14,6 @@ import { Seg } from '../ui/Seg.tsx';
 import { toast } from '../ui/toast.ts';
 import { cssUrl } from '../ui/util.ts';
 import './TileEditor.css';
-
-type Look = 'auto' | 'icon' | 'emoji' | 'custom';
 
 const LOOKS: { value: Look; label: string }[] = [
   { value: 'custom', label: 'Image' },
@@ -44,6 +42,8 @@ export function TileEditor({ dial, onClose }: { dial: Dial | null; onClose: () =
   const [busy, setBusy] = useState<'' | 'icon' | 'share'>('');
   /** the user picked a look, so the automatic pick stays out of the way */
   const touched = useRef(false);
+  /** the URL whose icon was already tried in this editor and not found: Save does not try (and toast) again */
+  const noIconFor = useRef('');
   /** the title we filled in ourselves, replaced again when the URL changes */
   const autoTitle = useRef('');
 
@@ -57,6 +57,7 @@ export function TileEditor({ dial, onClose }: { dial: Dial | null; onClose: () =
     setBusy('icon');
     const data = await fetchIcon(normalizeUrl(raw));
     setBusy('');
+    noIconFor.current = data ? '' : normalizeUrl(raw);
     if (!data) return toast('The site has no icon we can use');
     setIcon(data);
   }
@@ -106,8 +107,10 @@ export function TileEditor({ dial, onClose }: { dial: Dial | null; onClose: () =
     e.preventDefault();
     const u = normalizeUrl(url);
     const isNew = !dial;
-    const d: Dial = dial ? { ...dial } : { id: uid(), groupId: '', title: '', url: u, visits: 0, createdAt: Date.now() };
-    const wasAuto = isAuto(d);
+    // the tile as it is saved now: "Take screenshot now" may have changed it since the editor opened
+    const current = dial && (board.value.dials.find((x) => x.id === dial.id) || dial);
+    const d: Dial = current ? { ...current } : { id: uid(), groupId: '', title: '', url: u, visits: 0, createdAt: Date.now() };
+    const toScreenshot = !!current && look === 'auto' && !isAuto(current);
     const em = emoji.trim();
     const img = imageUrl.trim();
 
@@ -118,25 +121,13 @@ export function TileEditor({ dial, onClose }: { dial: Dial | null; onClose: () =
     d.groupId = groupId;
     d.title = title.trim() || d.title || hostOf(u);
 
-    if (look === 'auto') {
-      if (!wasAuto) {
-        await setThumb(d.id, null);
-        Object.assign(d, { thumb: undefined, image: undefined });
-      }
-    } else if (look === 'icon') {
-      await setThumb(d.id, icon || (d.thumb === 'icon' ? thumbs.value[d.id] : undefined) || (await fetchIcon(u)));
-      Object.assign(d, { thumb: 'icon', image: undefined });
-    } else if (look === 'emoji') {
-      await setThumb(d.id, null);
-      Object.assign(d, { thumb: 'emoji', emoji: em, image: undefined });
-    } else if (upload) {
-      await setThumb(d.id, upload);
-      Object.assign(d, { thumb: 'custom', image: undefined });
-    } else if (img) {
-      await setThumb(d.id, null);
-      Object.assign(d, { thumb: 'custom', image: img });
-    }
-    if (look !== 'emoji') d.emoji = undefined;
+    // a stored image changes only when a new one was obtained (or the user removed it on purpose)
+    const stored = thumbs.value[d.id];
+    const needIcon = look === 'icon' && !icon && !(d.thumb === 'icon' && stored) && noIconFor.current !== u;
+    const fetched = needIcon ? await fetchIcon(u) : null;
+    if (needIcon && !fetched) toast('The site has no icon we can use');
+    const image = applyLook(d, look, { stored, icon: icon || fetched, upload, img, emoji: em });
+    if (image !== undefined) await setThumb(d.id, image);
 
     onClose();
     await update((s) => {
@@ -150,8 +141,10 @@ export function TileEditor({ dial, onClose }: { dial: Dial | null; onClose: () =
       const t = (await fetchSiteMeta(u))?.title;
       if (t && board.value.dials.some((x) => x.id === d.id)) await update((s) => void (s.dials.find((x) => x.id === d.id)!.title = t));
     }
+    // Screenshot picked on another look: keep that look until the capture succeeds
+    if (toScreenshot) refreshPreview(d);
     // a new tile set to Screenshot gets one right away; otherwise show the share image until the site is visited
-    if (isAuto(d) && !thumbs.value[d.id] && !d.image) {
+    else if (isAuto(d) && !thumbs.value[d.id] && !d.image) {
       chrome.runtime.sendMessage({ type: isNew ? 'refreshPreview' : 'ogPreview', dialId: d.id }).catch(() => {});
     }
   }
@@ -195,7 +188,7 @@ export function TileEditor({ dial, onClose }: { dial: Dial | null; onClose: () =
 
             {look === 'auto' && (
               <div class="look-pane">
-                <Hint id="shotHint">{dial
+                <Hint id="shotHint">{dial && isAuto(dial)
                   ? 'Taken automatically when you open the site. If the page cannot be captured, its share image is used.'
                   : 'Taken right after you save: the site opens for a moment in its own window.'}</Hint>
                 {dial && <Button id="takeShot" onClick={() => refreshPreview(dial)}>Take screenshot now</Button>}

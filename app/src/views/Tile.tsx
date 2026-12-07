@@ -1,5 +1,5 @@
-import { countVisit, deleteDial, faviconUrl, isAuto, refreshIcon, refreshPreview } from '../actions.ts';
-import { type Dial, hostOf } from '../format.ts';
+import { countVisit, deleteDial, faviconUrl, refreshIcon, refreshPreview } from '../actions.ts';
+import { type Dial, hostOf, isAuto } from '../format.ts';
 import { dialEditor, thumbs } from '../state.ts';
 import { showMenu } from '../ui/Menu.tsx';
 import { cssUrl } from '../ui/util.ts';

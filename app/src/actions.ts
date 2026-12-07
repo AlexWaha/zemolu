@@ -1,16 +1,13 @@
 // Things the user can do that touch more than one component: tiles, groups, previews, backup.
 import { surplusFor } from './backup.ts';
 import * as drive from './drive.ts';
-import { buildBackup, DEFAULT_SETTINGS, type Dial, type Group, parseImport } from './format.ts';
+import { buildBackup, DEFAULT_SETTINGS, type Dial, type Group, isAuto, parseImport } from './format.ts';
 import { shrinkImage } from './image.ts';
 import { fetchIcon } from './site.ts';
 import { backupMeta, bgData, board, cloudList, currentGroupId, groupBgs, loadAll, setBg, setGroupBg, setThumb, thumbs, update } from './state.ts';
 import * as store from './store.ts';
 import { confirm } from './ui/Confirm.tsx';
 import { toast } from './ui/toast.ts';
-
-/** Tiles whose look the user did not pick: screenshot, og:image or imported image. */
-export const isAuto = (d: Dial) => !d.thumb || d.thumb === 'capture' || d.thumb === 'og';
 
 export const normalizeUrl = (raw: string) => {
   const s = raw.trim();
