@@ -4,7 +4,7 @@
 //               'custom' user image, 'icon' site icon. 'emoji' tiles keep dial.emoji and store no image.
 //   bg          uploaded background image (data URL)
 //   gb:<groupId> a group's own uploaded background image (data URL)
-//   backupMeta  { driveConnected, last, error, needsAuth, warning }
+//   backupMeta  { driveConnected, last, error, needsAuth, warning, surplus, surplusKeep, kept, lastFailure, cleanupFailed }
 import { type BackupData, normalizeState, type RawState, type State, type Thumbs } from './format.ts';
 
 export type BackupMeta = {
@@ -13,6 +13,16 @@ export type BackupMeta = {
   error?: string | null;
   needsAuth?: boolean;
   warning?: string | null;
+  /** Drive files beyond the Keep limit that rotation left alone, waiting for the user to delete or keep them. */
+  surplus?: string[];
+  /** The Keep value `surplus` was computed under: the notice is stale once the setting differs. */
+  surplusKeep?: number;
+  /** When the last failed backup attempt happened: automatic runs wait an hour after it. */
+  lastFailure?: number;
+  /** The backup was uploaded but removing old copies failed. */
+  cleanupFailed?: boolean;
+  /** Drive files the user chose to keep: rotation never removes them. */
+  kept?: string[];
 };
 
 const local = chrome.storage.local;
@@ -61,10 +71,14 @@ export async function patchMeta(patch: BackupMeta): Promise<BackupMeta> {
 
 /**
  * Replace the current board with imported data. This device's previews are kept for tiles
- * that come back with the same look; images in the file (older backups) win.
+ * that come back with the same look; images in the file (older backups) win. The backup schedule
+ * (frequency and number kept) stays what this device has: a restored file does not change it.
  */
-export async function replaceAll({ state, thumbs, bg }: BackupData) {
-  const cur = new Map((await loadState()).dials.map((d) => [d.id, d.thumb]));
+export async function replaceAll({ state: incoming, thumbs, bg }: BackupData) {
+  const current = await loadState();
+  const { backupFrequency, backupKeep } = current.settings;
+  const state = { ...incoming, settings: { ...incoming.settings, backupFrequency, backupKeep } };
+  const cur = new Map(current.dials.map((d) => [d.id, d.thumb]));
   const keep = new Set(state.dials.filter((d) => cur.has(d.id) && cur.get(d.id) === d.thumb).map((d) => thumbKey(d.id)));
   const all = await local.get(null);
   await local.remove(Object.keys(all).filter((k) => k.startsWith('t:') && !keep.has(k)));

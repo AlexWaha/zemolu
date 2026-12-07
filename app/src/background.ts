@@ -1,10 +1,14 @@
-import { runBackup } from './backup.ts';
+import { connected, deleteSurplus, disconnect, keepSurplus, runBackup, updateMeta } from './backup.ts';
 import { type Dial, hostOf, isInterstitial, uid, urlMatches } from './format.ts';
 import { fetchOgImage, PREVIEW_WIDTH, resizeImage } from './site.ts';
-import { loadState, loadThumbs, saveState, setThumb } from './store.ts';
+import { type BackupMeta, loadMeta, loadState, loadThumbs, saveState, setThumb } from './store.ts';
 import * as browserSync from './sync.ts';
 
 const REFRESH_AFTER = 14 * 24 * 3600 * 1000;
+
+// The due check is cheap (no Drive call unless a backup is due), so it runs often: a daily backup then
+// happens within minutes of the 24 h mark instead of hours after it.
+const BACKUP_CHECK_MINUTES = 15;
 
 const checkBackup = () => runBackup().catch((e) => console.warn('Backup failed:', e.message));
 const warn = (what: string) => (e: Error) => console.warn(what, e.message);
@@ -25,9 +29,14 @@ chrome.runtime.onInstalled.addListener(async ({ reason, previousVersion }) => {
     for (const d of state.dials) if (d.thumb === 'capture') d.thumbAt = 0;
     await saveState(state);
   }
-  chrome.alarms.create('backup', { periodInMinutes: 360 });
+  // 0.9.5 set needsAuth for every sign-in failure, offline included: clear it, a real expiry sets it again on the next silent sign-in.
+  if (reason === 'update' && (await loadMeta()).needsAuth) await updateMeta({ needsAuth: false });
   await browserSync.restoreIfEmpty().catch(warn('Sync restore failed:'));
   checkBackup();
+});
+// Chrome may drop alarms when the browser restarts, and installs from before this version have a 6 h one.
+chrome.alarms.get('backup').then((a) => {
+  if (a?.periodInMinutes !== BACKUP_CHECK_MINUTES) chrome.alarms.create('backup', { periodInMinutes: BACKUP_CHECK_MINUTES });
 });
 chrome.runtime.onStartup.addListener(() => {
   browserSync.pull().catch(warn('Sync pull failed:'));
@@ -175,11 +184,35 @@ async function ogPreview(dialId: string): Promise<boolean> {
   return true;
 }
 
-type Message = { type: 'refreshPreview' | 'ogPreview'; dialId: string };
+type Message =
+  | { type: 'refreshPreview' | 'ogPreview'; dialId: string }
+  | { type: 'backup'; force: boolean }
+  | { type: 'keepSurplus' | 'deleteSurplus'; ids: string[] }
+  | { type: 'connected' | 'disconnect' }
+  | { type: 'meta'; patch: BackupMeta };
 
 chrome.runtime.onMessage.addListener((msg: Message, _sender, reply) => {
-  const run = msg.type === 'refreshPreview' ? refreshPreview : msg.type === 'ogPreview' ? ogPreview : null;
-  if (!run) return;
+  // The page asks instead of touching Drive itself: backups, "Keep them" and "Delete them" then all go through
+  // the worker's one-at-a-time queue, and so does every other write to backupMeta.
+  const fail = (e: Error) => reply({ error: e.message });
+  if (msg.type === 'backup') {
+    runBackup({ force: msg.force }).then((r) => reply('skipped' in r ? { skipped: r.skipped } : {}), fail);
+    return true;
+  }
+  if (msg.type === 'keepSurplus') {
+    keepSurplus(msg.ids).then(() => reply({}), fail);
+    return true;
+  }
+  if (msg.type === 'connected' || msg.type === 'disconnect' || msg.type === 'meta') {
+    (msg.type === 'meta' ? updateMeta(msg.patch) : msg.type === 'connected' ? connected() : disconnect()).then(() => reply({}), fail);
+    return true;
+  }
+  if (msg.type === 'deleteSurplus') {
+    deleteSurplus(msg.ids).then((failed) => reply({ failed }), fail);
+    return true;
+  }
+  if (msg.type !== 'refreshPreview' && msg.type !== 'ogPreview') return;
+  const run = msg.type === 'refreshPreview' ? refreshPreview : ogPreview;
   run(msg.dialId).then(reply, () => reply(false));
   return true;
 });

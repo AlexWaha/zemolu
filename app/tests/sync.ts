@@ -100,4 +100,783 @@ delete syncArea.data()['sd:0'];
 await sync.pull();
 assert.equal((await store.loadState()).dials.length, 119, 'incomplete remote data not applied');
 
+// Automatic Drive backup: the due check decides before any Drive call; a due backup uploads a valid file
+{
+  use('a');
+  const calls: { method: string; url: string; body?: unknown }[] = [];
+  globalThis.fetch = (async (url: string, init: RequestInit = {}) => {
+    calls.push({ method: init.method || 'GET', url, body: init.body });
+    const json = (v: unknown) => new Response(JSON.stringify(v));
+    if (init.method === 'POST') return json({ id: 'new' });
+    return json(url.includes('fields=id,trashed') ? { trashed: false } : { files: [{ id: 'new', name: 'n', size: '1', createdTime: 'x', appProperties: { dials: '3' } }] });
+  }) as typeof fetch;
+  const { runBackup } = await import('../src/backup.ts');
+  const DAY = 24 * 3600 * 1000;
+  const connect = (last: number, frequency: 'daily' | 'off') =>
+    local.set({
+      driveToken: { token: 't', exp: Date.now() + DAY },
+      driveFolderId: 'f',
+      backupMeta: { driveConnected: true, last },
+      state: { ...emptyState(), settings: { ...emptyState().settings, backupFrequency: frequency } },
+    });
+
+  await connect(Date.now() - DAY + 60_000, 'daily');
+  assert.deepEqual(await runBackup(), { skipped: 'not due' });
+  assert.equal(calls.length, 0, 'not due: no Drive call at all');
+
+  await connect(Date.now() - DAY * 1000, 'off');
+  assert.deepEqual(await runBackup(), { skipped: 'not due' }, 'off never runs by itself');
+  assert.equal(calls.length, 0);
+
+  await connect(Date.now() - DAY - 1000, 'daily');
+  await runBackup();
+  const meta = await store.loadMeta();
+  const upload = calls.find((c) => c.method === 'POST');
+  assert.ok(upload, 'due: the backup is uploaded');
+  const file = await ((upload!.body as FormData).get('file') as Blob).text();
+  assert.equal(JSON.parse(file).app, 'zemolu', 'uploaded text is a backup file');
+  assert.ok(meta.last! > Date.now() - 5000 && meta.error === null, 'last is stamped, no error');
+}
+
+// One backup at a time: start-up, install and a past-due alarm all call runBackup together
+{
+  use('a');
+  const posts: string[] = [];
+  globalThis.fetch = (async (url: string, init: RequestInit = {}) => {
+    const json = (v: unknown) => new Response(JSON.stringify(v));
+    if (init.method === 'POST') {
+      posts.push(url);
+      await new Promise((r) => setTimeout(r, 20));
+      return json({ id: 'new' });
+    }
+    return json(url.includes('fields=id,trashed') ? { trashed: false } : { files: [{ id: 'new', name: 'n', size: '1', createdTime: 'x', appProperties: { dials: '0' } }] });
+  }) as typeof fetch;
+  const { runBackup } = await import('../src/backup.ts');
+  const DAY = 24 * 3600 * 1000;
+  const connect = () =>
+    local.set({
+      driveToken: { token: 't', exp: Date.now() + DAY },
+      driveFolderId: 'f',
+      backupMeta: { driveConnected: true, last: Date.now() - 2 * DAY },
+      state: { ...emptyState(), settings: { ...emptyState().settings, backupFrequency: 'daily' } },
+    });
+
+  await connect();
+  await Promise.all([runBackup(), runBackup()]);
+  assert.equal(posts.length, 1, 'two concurrent due checks upload once');
+
+  await connect();
+  const running = runBackup();
+  const forced = runBackup({ force: true });
+  assert.notEqual(forced, running, '"Back up now" does not take the result of a running check');
+  await Promise.all([running, forced]);
+  assert.equal(posts.length, 3, 'the forced run waits for the running one, then uploads itself');
+
+  await runBackup({ force: true });
+  assert.equal(posts.length, 4, 'the next call after it finished runs again');
+}
+
+// The upload worked but listing or removing old files failed: the backup counts as saved, the cleanup failure is recorded apart
+{
+  use('a');
+  let posts = 0;
+  globalThis.fetch = (async (url: string, init: RequestInit = {}) => {
+    if (init.method === 'POST') {
+      posts++;
+      return new Response(JSON.stringify({ id: 'new' }));
+    }
+    if (url.includes('fields=id,trashed')) return new Response(JSON.stringify({ trashed: false }));
+    return new Response('boom', { status: 500 });
+  }) as typeof fetch;
+  const { runBackup } = await import('../src/backup.ts');
+  const DAY = 24 * 3600 * 1000;
+  await local.set({
+    driveToken: { token: 't', exp: Date.now() + DAY },
+    driveFolderId: 'f',
+    backupMeta: { driveConnected: true, last: Date.now() - 2 * DAY },
+    state: { ...emptyState(), settings: { ...emptyState().settings, backupFrequency: 'daily' } },
+  });
+  await runBackup();
+  const meta = await store.loadMeta();
+  assert.ok(meta.last! > Date.now() - 5000, 'last is stamped right after the upload');
+  assert.equal(meta.error, null, 'no red error state: the backup is saved');
+  assert.ok(!meta.lastFailure, 'no failed attempt is recorded');
+  assert.equal(meta.cleanupFailed, true, 'the cleanup failure is recorded separately');
+  assert.deepEqual(await runBackup(), { skipped: 'not due' });
+  assert.equal(posts, 1, 'no second upload');
+}
+
+// A storage error while reading the board lands in backupMeta.error
+{
+  use('a');
+  const { runBackup } = await import('../src/backup.ts');
+  await local.set({ driveToken: { token: 't', exp: Date.now() + 1e9 }, driveFolderId: 'f', backupMeta: { driveConnected: true, last: 0 } });
+  const get = local.get;
+  local.get = (keys: Keys) => (keys === 'state' ? Promise.reject(new Error('disk gone')) : get(keys));
+  await assert.rejects(runBackup(), /disk gone/);
+  local.get = get;
+  assert.equal((await store.loadMeta()).error, 'disk gone');
+}
+
+// A tile with a non-string id gets through normalizeState: the structure check stops the upload
+{
+  use('a');
+  let posts = 0;
+  globalThis.fetch = (async (_url: string, init: RequestInit = {}) => {
+    if (init.method === 'POST') posts++;
+    return new Response(JSON.stringify({ id: 'new' }));
+  }) as typeof fetch;
+  const { runBackup } = await import('../src/backup.ts');
+  const base = emptyState();
+  const bad = { id: 5, groupId: base.groups[0].id, title: 'x', url: 'https://a.test', visits: 0, createdAt: 0 };
+  await local.set({
+    driveToken: { token: 't', exp: Date.now() + 1e9 },
+    driveFolderId: 'f',
+    backupMeta: { driveConnected: true, last: 123 },
+    state: { ...base, dials: [bad] },
+  });
+  await assert.rejects(runBackup({ force: true }), /structure check/);
+  const meta = await store.loadMeta();
+  assert.equal(posts, 0, 'a malformed backup is never uploaded');
+  assert.match(meta.error!, /structure check/, 'the error shows in the Backup pane');
+  assert.equal(meta.last, 123, 'last is not stamped');
+}
+
+// Rotation against Drive: one upload removes only the copy it pushed out, the rest is recorded and left alone
+{
+  use('a');
+  const { runBackup, deleteSurplus, keepSurplus } = await import('../src/backup.ts');
+  const deletes: string[] = [];
+  let count = 7;
+  globalThis.fetch = (async (url: string, init: RequestInit = {}) => {
+    const json = (v: unknown) => new Response(JSON.stringify(v));
+    if (init.method === 'POST') return json({ id: 'new' });
+    if (init.method === 'DELETE') {
+      deletes.push(url.split('/').pop()!);
+      return json({});
+    }
+    const files = Array.from({ length: count }, (_, i) => ({ id: 'f' + i, name: 'n', size: '1', createdTime: 'x', appProperties: { dials: '3' } }));
+    return json(url.includes('fields=id,trashed') ? { trashed: false } : { files });
+  }) as typeof fetch;
+  const seed = (keep: 2 | 5 | 10, meta: object = {}) => {
+    const base = emptyState();
+    return local.set({
+      driveToken: { token: 't', exp: Date.now() + 1e9 },
+      driveFolderId: 'f',
+      backupMeta: { driveConnected: true, last: 0, ...meta },
+      state: { ...base, settings: { ...base.settings, backupKeep: keep } },
+    });
+  };
+
+  await seed(5);
+  await runBackup({ force: true });
+  assert.deepEqual(deletes, ['f5'], 'keep 5 of 7: only the copy pushed out is removed');
+  assert.deepEqual((await store.loadMeta()).surplus, ['f6'], 'the older one is recorded as surplus');
+
+  // Keep lowered from 10 to 2 with 11 files listed after the upload
+  deletes.length = 0;
+  count = 11;
+  await seed(2);
+  await runBackup({ force: true });
+  assert.deepEqual(deletes, ['f2'], 'lowering Keep removes nothing beyond the copy pushed out');
+  const surplus = ['f3', 'f4', 'f5', 'f6', 'f7', 'f8', 'f9', 'f10'];
+  assert.deepEqual((await store.loadMeta()).surplus, surplus, 'the surplus ids are recorded');
+
+  // "Delete them" removes exactly the recorded ids
+  deletes.length = 0;
+  assert.equal(await deleteSurplus(surplus), 0);
+  assert.deepEqual(deletes, surplus, 'exactly the recorded files are deleted');
+  assert.deepEqual((await store.loadMeta()).surplus, [], 'the notice is gone');
+
+  // "Keep them": remembered, never deleted by later rotations, not reported again, forgotten when gone from Drive
+  deletes.length = 0;
+  await seed(2, { surplus: ['f3', 'f4'], surplusKeep: 2 });
+  await keepSurplus(['f3', 'f4']);
+  assert.deepEqual([(await store.loadMeta()).kept, (await store.loadMeta()).surplus], [['f3', 'f4'], []]);
+  await local.set({ backupMeta: { ...(await store.loadMeta()), kept: ['f2', 'f3', 'gone'] } });
+  await runBackup({ force: true });
+  assert.deepEqual(deletes, [], 'kept copies are never removed, not even the one pushed out');
+  const meta = await store.loadMeta();
+  assert.deepEqual(meta.surplus, ['f4', 'f5', 'f6', 'f7', 'f8', 'f9', 'f10'], 'only unkept copies are surplus');
+  assert.deepEqual(meta.kept, ['f2', 'f3'], 'ids no longer on Drive are forgotten');
+}
+
+// The surplus notice only counts for the Keep value it was recorded under
+{
+  const { surplusFor } = await import('../src/backup.ts');
+  assert.deepEqual(surplusFor({ surplus: ['a', 'b'], surplusKeep: 2 }, 2), ['a', 'b']);
+  assert.deepEqual(surplusFor({ surplus: ['a', 'b'], surplusKeep: 2 }, 5), [], 'Keep changed since: stale');
+  assert.deepEqual(surplusFor({ surplus: ['a'] }, 2), [], 'no recorded Keep: not trusted');
+  assert.deepEqual(surplusFor({}, 2), []);
+  use('a');
+  globalThis.fetch = (async (url: string, init: RequestInit = {}) => {
+    if (init.method === 'POST') return new Response(JSON.stringify({ id: 'new' }));
+    const files = Array.from({ length: 7 }, (_, i) => ({ id: 'f' + i, name: 'n', size: '1', createdTime: 'x', appProperties: { dials: '3' } }));
+    return new Response(JSON.stringify(url.includes('fields=id,trashed') ? { trashed: false } : { files }));
+  }) as typeof fetch;
+  const { runBackup } = await import('../src/backup.ts');
+  const base = emptyState();
+  await local.set({
+    driveToken: { token: 't', exp: Date.now() + 1e9 },
+    driveFolderId: 'f',
+    backupMeta: { driveConnected: true, last: 0 },
+    state: { ...base, settings: { ...base.settings, backupKeep: 2 } },
+  });
+  await runBackup({ force: true });
+  assert.equal((await store.loadMeta()).surplusKeep, 2, 'a run records the Keep value the surplus was computed under');
+}
+
+// "Delete them" looks at Drive again, keeps what failed, treats 404 as gone, flags an auth error
+{
+  use('a');
+  (globalThis as any).chrome.identity = {
+    getRedirectURL: () => 'https://x.test/',
+    launchWebAuthFlow: async () => {
+      throw new Error('User interaction required.');
+    },
+  };
+  const { deleteSurplus } = await import('../src/backup.ts');
+  const deletes: string[] = [];
+  const status: Record<string, number> = {};
+  globalThis.fetch = (async (url: string, init: RequestInit = {}) => {
+    if (init.method === 'DELETE') {
+      const id = url.split('/').pop()!;
+      deletes.push(id);
+      return status[id] ? new Response('nope', { status: status[id] }) : new Response('{}');
+    }
+    const files = Array.from({ length: 7 }, (_, i) => ({ id: 'f' + i, name: 'n', size: '1', createdTime: 'x', appProperties: { dials: '3' } }));
+    return new Response(JSON.stringify(url.includes('fields=id,trashed') ? { trashed: false } : { files }));
+  }) as typeof fetch;
+  const seed = (keep: 2 | 5, surplus: string[]) => {
+    const base = emptyState();
+    deletes.length = 0;
+    return local.set({
+      driveToken: { token: 't', exp: Date.now() + 1e9 },
+      driveFolderId: 'f',
+      backupMeta: { driveConnected: true, last: 0, surplus, surplusKeep: keep },
+      state: { ...base, settings: { ...base.settings, backupKeep: keep } },
+    });
+  };
+
+  await seed(5, ['f3', 'f5', 'f6', 'gone']);
+  assert.equal(await deleteSurplus(['f3', 'f5', 'f6', 'gone']), 0);
+  assert.deepEqual(deletes, ['f5', 'f6'], 'never inside the newest Keep files, never an id that is no longer on Drive');
+  assert.deepEqual((await store.loadMeta()).surplus, []);
+
+  await seed(2, ['f3', 'f4', 'f5']);
+  status.f3 = 500;
+  status.f4 = 404;
+  assert.equal(await deleteSurplus(['f3', 'f4', 'f5']), 1, 'one delete failed');
+  assert.deepEqual(deletes, ['f3', 'f4', 'f5'], 'a failure does not stop the others');
+  assert.deepEqual((await store.loadMeta()).surplus, ['f3'], 'only the failed id stays, a 404 counts as deleted');
+
+  await seed(2, ['f3', 'f4', 'f5']);
+  delete status.f3;
+  status.f4 = 401;
+  assert.equal(await deleteSurplus(['f3', 'f4', 'f5']), 2, 'the auth failure and the id after it are left');
+  const meta = await store.loadMeta();
+  assert.deepEqual(meta.surplus, ['f4', 'f5']);
+  assert.equal(meta.needsAuth, true, 'the Backup pane asks to reconnect');
+  delete (globalThis as any).chrome.identity;
+}
+
+// "Keep them" during a running backup is applied after it: the run cannot overwrite the choice
+{
+  use('a');
+  const { runBackup, keepSurplus } = await import('../src/backup.ts');
+  globalThis.fetch = (async (url: string, init: RequestInit = {}) => {
+    const json = (v: unknown) => new Response(JSON.stringify(v));
+    if (init.method === 'POST') return json({ id: 'new' });
+    if (init.method === 'DELETE') {
+      await new Promise((r) => setTimeout(r, 30));
+      return json({});
+    }
+    const files = Array.from({ length: 7 }, (_, i) => ({ id: 'f' + i, name: 'n', size: '1', createdTime: 'x', appProperties: { dials: '3' } }));
+    return json(url.includes('fields=id,trashed') ? { trashed: false } : { files });
+  }) as typeof fetch;
+  const base = emptyState();
+  await local.set({
+    driveToken: { token: 't', exp: Date.now() + 1e9 },
+    driveFolderId: 'f',
+    backupMeta: { driveConnected: true, last: 0, surplus: ['f6'], surplusKeep: 5 },
+    state: { ...base, settings: { ...base.settings, backupKeep: 5 } },
+  });
+  const run = runBackup({ force: true });
+  await new Promise((r) => setTimeout(r, 10)); // the run is now waiting for its DELETE
+  await keepSurplus(['f6']);
+  await run;
+  const meta = await store.loadMeta();
+  assert.deepEqual([meta.kept, meta.surplus], [['f6'], []], 'the user choice survives the run');
+}
+
+// A skipped automatic run: needs sign-in, or a failed attempt less than an hour ago. "Back up now" ignores both.
+{
+  use('a');
+  let posts = 0;
+  let failPost = false;
+  globalThis.fetch = (async (url: string, init: RequestInit = {}) => {
+    if (init.method === 'POST') {
+      posts++;
+      return failPost ? new Response('down', { status: 500 }) : new Response(JSON.stringify({ id: 'new' }));
+    }
+    const files = [{ id: 'new', name: 'n', size: '1', createdTime: 'x', appProperties: { dials: '0' } }];
+    return new Response(JSON.stringify(url.includes('fields=id,trashed') ? { trashed: false } : { files }));
+  }) as typeof fetch;
+  const { runBackup } = await import('../src/backup.ts');
+  const DAY = 24 * 3600 * 1000;
+  const seed = (meta: object) => {
+    const base = emptyState();
+    return local.set({
+      driveToken: { token: 't', exp: Date.now() + 1e9 },
+      driveFolderId: 'f',
+      backupMeta: { driveConnected: true, last: Date.now() - 2 * DAY, ...meta },
+      state: { ...base, settings: { ...base.settings, backupFrequency: 'daily' } },
+    });
+  };
+
+  await seed({ needsAuth: true });
+  assert.deepEqual(await runBackup(), { skipped: 'needs sign-in' });
+  assert.equal(posts, 0, 'no silent retry while sign-in is needed');
+  await runBackup({ force: true });
+  assert.equal(posts, 1, '"Back up now" ignores the flag');
+  assert.equal((await store.loadMeta()).needsAuth, false);
+
+  await seed({});
+  failPost = true;
+  await assert.rejects(runBackup(), /500/);
+  assert.equal(posts, 2);
+  assert.ok((await store.loadMeta()).lastFailure! > Date.now() - 5000, 'the failed attempt is recorded');
+  failPost = false;
+  assert.deepEqual(await runBackup(), { skipped: 'retry later' }, 'the next automatic attempt waits');
+  assert.equal(posts, 2);
+  await runBackup({ force: true });
+  assert.equal(posts, 3, '"Back up now" ignores the wait');
+
+  await seed({ lastFailure: Date.now() - 2 * 3600 * 1000 });
+  await runBackup();
+  assert.equal(posts, 4, 'after an hour the automatic backup tries again');
+}
+
+// needsAuth is only for a real sign-in refusal: a network failure of the silent sign-in is an ordinary failure
+{
+  use('a');
+  const chromeMock = (globalThis as any).chrome;
+  let flow: () => Promise<string | undefined> = async () => undefined;
+  chromeMock.identity = { getRedirectURL: () => 'https://x.test/', launchWebAuthFlow: () => flow() };
+  let status = 200;
+  globalThis.fetch = (async (url: string, init: RequestInit = {}) => {
+    if (status !== 200) return new Response('no', { status });
+    if (init.method === 'POST') return new Response(JSON.stringify({ id: 'new' }));
+    return new Response(JSON.stringify(url.includes('fields=id,trashed') ? { trashed: false } : { files: [] }));
+  }) as typeof fetch;
+  const { runBackup } = await import('../src/backup.ts');
+  const seed = (expired: boolean) => {
+    const base = emptyState();
+    status = 200;
+    return local.set({
+      driveToken: { token: 't', exp: expired ? 0 : Date.now() + 1e9 },
+      driveFolderId: 'f',
+      backupMeta: { driveConnected: true, last: 0 },
+      state: base,
+    });
+  };
+
+  await seed(true);
+  flow = async () => {
+    throw new Error('Authorization page could not be loaded.');
+  };
+  await assert.rejects(runBackup({ force: true }), /could not be loaded/);
+  let meta = await store.loadMeta();
+  assert.ok(!meta.needsAuth, 'offline at wake-up is not a sign-in expiry');
+  assert.ok(meta.lastFailure, 'it goes through the retry wait');
+  assert.deepEqual(await runBackup(), { skipped: 'retry later' });
+
+  for (const refusal of ['User interaction required.']) {
+    await seed(true);
+    flow = async () => {
+      throw new Error(refusal);
+    };
+    await assert.rejects(runBackup({ force: true }));
+    assert.equal((await store.loadMeta()).needsAuth, true, refusal);
+  }
+  for (const [error, expected] of [['interaction_required', true], ['login_required', true], ['access_denied', true], ['consent_required', true], ['account_selection_required', true], ['server_error', false]] as const) {
+    await seed(true);
+    flow = async () => 'https://x.test/#error=' + error;
+    await assert.rejects(runBackup({ force: true }));
+    assert.equal(!!(await store.loadMeta()).needsAuth, expected, error);
+  }
+
+  await seed(false);
+  status = 401;
+  flow = async () => 'https://x.test/#access_token=fresh&expires_in=3600';
+  await assert.rejects(runBackup({ force: true }));
+  assert.equal((await store.loadMeta()).needsAuth, true, 'a 401 after a fresh token is a real refusal');
+
+  delete chromeMock.identity;
+}
+
+// lastFailure: ignored when in the future, cleared by a successful upload and by connecting again
+{
+  use('a');
+  let posts = 0;
+  globalThis.fetch = (async (url: string, init: RequestInit = {}) => {
+    if (init.method === 'POST') {
+      posts++;
+      return new Response(JSON.stringify({ id: 'new' }));
+    }
+    const files = [{ id: 'new', name: 'n', size: '1', createdTime: 'x', appProperties: { dials: '0' } }];
+    return new Response(JSON.stringify(url.includes('fields=id,trashed') ? { trashed: false } : { files }));
+  }) as typeof fetch;
+  const { runBackup, connected } = await import('../src/backup.ts');
+  const DAY = 24 * 3600 * 1000;
+  const seed = (meta: object) => {
+    const base = emptyState();
+    return local.set({
+      driveToken: { token: 't', exp: Date.now() + 1e9 },
+      driveFolderId: 'f',
+      backupMeta: { driveConnected: true, last: Date.now() - 2 * DAY, ...meta },
+      state: { ...base, settings: { ...base.settings, backupFrequency: 'daily' } },
+    });
+  };
+
+  await seed({ lastFailure: Date.now() + DAY });
+  await runBackup();
+  assert.equal(posts, 1, 'a failure time in the future (clock moved back) does not block the backup');
+
+  await seed({ lastFailure: Date.now() - 2 * 3600 * 1000 });
+  await runBackup();
+  assert.equal((await store.loadMeta()).lastFailure, 0, 'a successful upload clears it');
+
+  await seed({ lastFailure: Date.now() - 1000, needsAuth: true, error: 'sign-in expired' });
+  assert.deepEqual(await runBackup(), { skipped: 'needs sign-in' });
+  await connected();
+  await runBackup();
+  assert.equal(posts, 3, 'after Reconnect the backup runs at once');
+  const meta = await store.loadMeta();
+  assert.deepEqual([meta.needsAuth, meta.error, meta.driveConnected], [false, null, true]);
+}
+
+// Disconnect and the other page-side meta writes queue behind a running backup; kept files stay remembered
+{
+  use('a');
+  const { runBackup, disconnect, updateMeta } = await import('../src/backup.ts');
+  globalThis.fetch = (async (url: string, init: RequestInit = {}) => {
+    const json = (v: unknown) => new Response(JSON.stringify(v));
+    if (init.method === 'POST') return json({ id: 'new' });
+    if (init.method === 'DELETE') {
+      await new Promise((r) => setTimeout(r, 30));
+      return json({});
+    }
+    const files = Array.from({ length: 7 }, (_, i) => ({ id: 'f' + i, name: 'n', size: '1', createdTime: 'x', appProperties: { dials: '3' } }));
+    return json(url.includes('fields=id,trashed') ? { trashed: false } : { files });
+  }) as typeof fetch;
+  const base = emptyState();
+  await local.set({
+    driveToken: { token: 't', exp: Date.now() + 1e9 },
+    driveFolderId: 'f',
+    backupMeta: { driveConnected: true, last: 0, kept: ['f1'], warning: 'old' },
+    state: { ...base, settings: { ...base.settings, backupKeep: 5 } },
+  });
+  const run = runBackup({ force: true });
+  await new Promise((r) => setTimeout(r, 10)); // the run is now waiting for its DELETE
+  const gone = disconnect();
+  const dismissed = updateMeta({ warning: null });
+  await Promise.all([run, gone, dismissed]);
+  const meta = await store.loadMeta();
+  assert.equal(meta.driveConnected, false);
+  assert.equal(meta.last, 0, 'a different account connected next backs up at once');
+  assert.deepEqual([meta.surplus, meta.warning], [[], null], 'the run left nothing behind');
+  assert.deepEqual(meta.kept, ['f1'], 'kept files are remembered across a disconnect');
+  assert.equal((await local.get('driveToken')).driveToken, undefined, 'the token is dropped');
+}
+
+// "Delete them" and "Keep them" act only on the ids the user saw, and only for the Keep they were found under
+{
+  use('a');
+  const { runBackup, deleteSurplus, keepSurplus } = await import('../src/backup.ts');
+  const deletes: string[] = [];
+  globalThis.fetch = (async (url: string, init: RequestInit = {}) => {
+    const json = (v: unknown) => new Response(JSON.stringify(v));
+    if (init.method === 'POST') return json({ id: 'new' });
+    if (init.method === 'DELETE') {
+      deletes.push(url.split('/').pop()!);
+      return json({});
+    }
+    const files = Array.from({ length: 11 }, (_, i) => ({ id: 'f' + i, name: 'n', size: '1', createdTime: 'x', appProperties: { dials: '3' } }));
+    return json(url.includes('fields=id,trashed') ? { trashed: false } : { files });
+  }) as typeof fetch;
+  const seed = (backupKeep: 2 | 5, meta: object) => {
+    const base = emptyState();
+    deletes.length = 0;
+    return local.set({
+      driveToken: { token: 't', exp: Date.now() + 1e9 },
+      driveFolderId: 'f',
+      backupMeta: { driveConnected: true, last: 0, ...meta },
+      state: { ...base, settings: { ...base.settings, backupKeep } },
+    });
+  };
+
+  // The page showed f3 and f4; a backup queued before the delete recomputes the whole surplus
+  await seed(2, { surplus: ['f3', 'f4'], surplusKeep: 2 });
+  const run = runBackup({ force: true });
+  const failed = await deleteSurplus(['f3', 'f4']);
+  await run;
+  assert.equal(failed, 0);
+  assert.deepEqual(deletes, ['f2', 'f3', 'f4'], 'the run removes its own copy, "Delete them" only the two that were shown');
+  assert.deepEqual((await store.loadMeta()).surplus, ['f5', 'f6', 'f7', 'f8', 'f9', 'f10'], 'the rest stays in the notice');
+
+  // Ids that are not in the notice are ignored
+  await seed(2, { surplus: ['f3'], surplusKeep: 2 });
+  await deleteSurplus(['f3', 'f8']);
+  assert.deepEqual(deletes, ['f3'], 'an id that was never surplus is not deleted');
+
+  // The Keep setting changed since the notice was recorded: refuse, nothing is touched
+  await seed(5, { surplus: ['f7'], surplusKeep: 2 });
+  await assert.rejects(deleteSurplus(['f7']), /Keep/);
+  await assert.rejects(keepSurplus(['f7']), /Keep/);
+  assert.deepEqual(deletes, []);
+  assert.deepEqual([(await store.loadMeta()).surplus, (await store.loadMeta()).kept ?? []], [['f7'], []]);
+
+  // "Keep them" remembers only the confirmed ids
+  await seed(2, { surplus: ['f3', 'f4'], surplusKeep: 2 });
+  await keepSurplus(['f3']);
+  const meta = await store.loadMeta();
+  assert.deepEqual([meta.kept, meta.surplus], [['f3'], ['f4']]);
+
+  // An id the notice never had is not remembered as kept
+  await seed(2, { surplus: ['f3'], surplusKeep: 2 });
+  await keepSurplus(['f3', 'f99']);
+  assert.deepEqual([(await store.loadMeta()).kept, (await store.loadMeta()).surplus], [['f3'], []], 'only ids from the notice are kept');
+}
+
+// "Delete them" applies the rotation protection to the fresh list: window, kept and wipe guard
+{
+  use('a');
+  const { deleteSurplus } = await import('../src/backup.ts');
+  const deletes: string[] = [];
+  let dials = [3, 3, 80, 80];
+  globalThis.fetch = (async (url: string, init: RequestInit = {}) => {
+    const json = (v: unknown) => new Response(JSON.stringify(v));
+    if (init.method === 'DELETE') {
+      deletes.push(url.split('/').pop()!);
+      return json({});
+    }
+    const files = dials.map((n, i) => ({ id: 'f' + i, name: 'n', size: '1', createdTime: 'x', appProperties: { dials: String(n) } }));
+    return json(url.includes('fields=id,trashed') ? { trashed: false } : { files });
+  }) as typeof fetch;
+  const seed = (meta: object) => {
+    const base = emptyState();
+    deletes.length = 0;
+    return local.set({
+      driveToken: { token: 't', exp: Date.now() + 1e9 },
+      driveFolderId: 'f',
+      backupMeta: { driveConnected: true, last: 0, surplus: ['f2', 'f3'], surplusKeep: 2, ...meta },
+      state: base,
+    });
+  };
+
+  // Another device uploaded two tiny backups: the two big ones are the way back and stay
+  await seed({});
+  await deleteSurplus(['f2', 'f3']);
+  assert.deepEqual(deletes, [], 'nothing the wipe guard protects is deleted');
+
+  // The newest one is tiny against the one before it: nothing at all is removed
+  dials = [3, 80, 80, 80];
+  await seed({});
+  await deleteSurplus(['f2', 'f3']);
+  assert.deepEqual(deletes, [], 'a wiped newest backup deletes nothing');
+
+  // Normal sizes: a kept file stays, the others go
+  dials = [80, 80, 80, 80];
+  await seed({ kept: ['f3'] });
+  await deleteSurplus(['f2', 'f3']);
+  assert.deepEqual(deletes, ['f2'], 'a kept id is never deleted');
+}
+
+// Raising Keep while a backup runs: the rotation uses the new value
+{
+  use('a');
+  const { runBackup } = await import('../src/backup.ts');
+  const deletes: string[] = [];
+  globalThis.fetch = (async (url: string, init: RequestInit = {}) => {
+    const json = (v: unknown) => new Response(JSON.stringify(v));
+    if (init.method === 'POST') {
+      await new Promise((r) => setTimeout(r, 30));
+      return json({ id: 'new' });
+    }
+    if (init.method === 'DELETE') {
+      deletes.push(url.split('/').pop()!);
+      return json({});
+    }
+    const files = Array.from({ length: 7 }, (_, i) => ({ id: 'f' + i, name: 'n', size: '1', createdTime: 'x', appProperties: { dials: '3' } }));
+    return json(url.includes('fields=id,trashed') ? { trashed: false } : { files });
+  }) as typeof fetch;
+  const base = emptyState();
+  await local.set({
+    driveToken: { token: 't', exp: Date.now() + 1e9 },
+    driveFolderId: 'f',
+    backupMeta: { driveConnected: true, last: 0 },
+    state: { ...base, settings: { ...base.settings, backupKeep: 2 } },
+  });
+  const run = runBackup({ force: true });
+  await new Promise((r) => setTimeout(r, 10)); // the upload is in flight
+  await local.set({ state: { ...base, settings: { ...base.settings, backupKeep: 10 } } });
+  await run;
+  assert.deepEqual(deletes, [], 'nothing inside the new Keep window is removed');
+  assert.equal((await store.loadMeta()).surplusKeep, 10);
+}
+
+// needsAuth is only ever set by a sign-in refusal: an ordinary failure never clears it
+{
+  use('a');
+  globalThis.fetch = (async (url: string, init: RequestInit = {}) => {
+    if (init.method === 'POST') return new Response('down', { status: 500 });
+    return new Response('down', { status: 500 });
+  }) as typeof fetch;
+  const { runBackup, deleteSurplus } = await import('../src/backup.ts');
+  const seed = () => {
+    const base = emptyState();
+    return local.set({
+      driveToken: { token: 't', exp: Date.now() + 1e9 },
+      driveFolderId: 'f',
+      backupMeta: { driveConnected: true, last: 0, needsAuth: true, surplus: ['f3'], surplusKeep: 2 },
+      state: base,
+    });
+  };
+  await seed();
+  await assert.rejects(runBackup({ force: true }), /500/);
+  assert.equal((await store.loadMeta()).needsAuth, true, 'a failed upload does not clear it');
+  await seed();
+  await assert.rejects(deleteSurplus(['f3']), /500/);
+  assert.equal((await store.loadMeta()).needsAuth, true, 'a failed listing does not clear it');
+}
+
+// The page may only patch a few backupMeta fields
+{
+  use('a');
+  const { updateMeta } = await import('../src/backup.ts');
+  await local.set({ backupMeta: { driveConnected: true, last: 5, warning: 'w', kept: ['k'], surplus: ['s'], surplusKeep: 2 } });
+  await updateMeta({ warning: null, error: 'e', driveConnected: false, last: 0, kept: [], surplus: [], lastFailure: 9 } as object);
+  const meta = await store.loadMeta();
+  assert.deepEqual([meta.warning, meta.error], [null, 'e'], 'allowed fields are applied');
+  assert.deepEqual([meta.driveConnected, meta.last, meta.kept, meta.surplus, meta.lastFailure], [true, 5, ['k'], ['s'], undefined], 'anything else is ignored');
+}
+
+// A cleanup failure keeps its reason in the console
+{
+  use('a');
+  globalThis.fetch = (async (url: string, init: RequestInit = {}) => {
+    if (init.method === 'POST') return new Response(JSON.stringify({ id: 'new' }));
+    if (url.includes('fields=id,trashed')) return new Response(JSON.stringify({ trashed: false }));
+    return new Response('boom', { status: 500 });
+  }) as typeof fetch;
+  const { runBackup } = await import('../src/backup.ts');
+  await local.set({ driveToken: { token: 't', exp: Date.now() + 1e9 }, driveFolderId: 'f', backupMeta: { driveConnected: true, last: 0 }, state: emptyState() });
+  const warn = console.warn;
+  const seen: unknown[][] = [];
+  console.warn = (...args: unknown[]) => void seen.push(args);
+  try {
+    await runBackup({ force: true });
+  } finally {
+    console.warn = warn;
+  }
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0][0], 'Cleanup failed:');
+  assert.match(String(seen[0][1]), /500/);
+}
+
+// Restoring or importing a backup keeps this device's backup schedule
+{
+  use('a');
+  const here = emptyState();
+  here.settings.backupFrequency = 'daily';
+  here.settings.backupKeep = 10;
+  await store.saveState(here);
+  const file = emptyState();
+  Object.assign(file.settings, { backupFrequency: 'monthly', backupKeep: 5, columns: 9 });
+  await store.replaceAll({ state: file, thumbs: {}, bg: null });
+  const after = (await store.loadState()).settings;
+  assert.deepEqual([after.backupFrequency, after.backupKeep], ['daily', 10], 'schedule stays as on this device');
+  assert.equal(after.columns, 9, 'the other settings come from the file');
+  assert.deepEqual([file.settings.backupFrequency, file.settings.backupKeep], ['monthly', 5], 'the parsed file is not mutated');
+}
+
+// "Back up now" while Drive is not connected: skipped without any Drive call, so the page can say so instead of "saved"
+{
+  use('a');
+  let calls = 0;
+  globalThis.fetch = (async () => {
+    calls++;
+    return new Response('{}');
+  }) as typeof fetch;
+  const { runBackup } = await import('../src/backup.ts');
+  await local.set({ backupMeta: { driveConnected: false, last: 0 }, state: emptyState() });
+  assert.deepEqual(await runBackup({ force: true }), { skipped: 'not connected' });
+  assert.deepEqual(await runBackup(), { skipped: 'not connected' });
+  assert.equal(calls, 0, 'no Drive call while disconnected');
+  assert.equal((await store.loadMeta()).error ?? null, null, 'a skip is not an error');
+}
+
+// "Delete them" during a running backup waits for it and then deletes only the ids the user confirmed
+{
+  use('a');
+  const { runBackup, deleteSurplus } = await import('../src/backup.ts');
+  const deletes: string[] = [];
+  globalThis.fetch = (async (url: string, init: RequestInit = {}) => {
+    const json = (v: unknown) => new Response(JSON.stringify(v));
+    if (init.method === 'POST') return json({ id: 'new' });
+    if (init.method === 'DELETE') {
+      deletes.push(url.split('/').pop()!);
+      await new Promise((r) => setTimeout(r, 30));
+      return json({});
+    }
+    const files = Array.from({ length: 12 }, (_, i) => ({ id: 'f' + i, name: 'n', size: '1', createdTime: 'x', appProperties: { dials: '3' } }));
+    return json(url.includes('fields=id,trashed') ? { trashed: false } : { files });
+  }) as typeof fetch;
+  const base = emptyState();
+  await local.set({
+    driveToken: { token: 't', exp: Date.now() + 1e9 },
+    driveFolderId: 'f',
+    backupMeta: { driveConnected: true, last: 0, surplus: ['f10', 'f11'], surplusKeep: 5 },
+    state: { ...base, settings: { ...base.settings, backupKeep: 5 } },
+  });
+  const run = runBackup({ force: true });
+  await new Promise((r) => setTimeout(r, 10)); // the run is now waiting for its DELETE
+  const failed = await deleteSurplus(['f10', 'f11']);
+  await run;
+  assert.equal(failed, 0);
+  assert.deepEqual(deletes, ['f5', 'f10', 'f11'], 'the run removes its pushed-out copy first, then only the confirmed ids go');
+  const meta = await store.loadMeta();
+  assert.deepEqual(meta.surplus, ['f6', 'f7', 'f8', 'f9'], 'what the run recorded and the user did not confirm stays in the notice');
+}
+
+// A failing DELETE of the pushed-out copy is also only a cleanup failure; the next clean run clears the note
+{
+  use('a');
+  let deleteStatus = 500;
+  globalThis.fetch = (async (url: string, init: RequestInit = {}) => {
+    const json = (v: unknown) => new Response(JSON.stringify(v));
+    if (init.method === 'POST') return json({ id: 'new' });
+    if (init.method === 'DELETE') return deleteStatus === 200 ? json({}) : new Response('nope', { status: deleteStatus });
+    const files = Array.from({ length: 3 }, (_, i) => ({ id: 'f' + i, name: 'n', size: '1', createdTime: 'x', appProperties: { dials: '3' } }));
+    return json(url.includes('fields=id,trashed') ? { trashed: false } : { files });
+  }) as typeof fetch;
+  const { runBackup } = await import('../src/backup.ts');
+  await local.set({
+    driveToken: { token: 't', exp: Date.now() + 1e9 },
+    driveFolderId: 'f',
+    backupMeta: { driveConnected: true, last: 0 },
+    state: emptyState(),
+  });
+  await runBackup({ force: true });
+  let meta = await store.loadMeta();
+  assert.equal(meta.cleanupFailed, true, 'the failed delete is a cleanup failure');
+  assert.ok(meta.last! > Date.now() - 5000, 'the backup is saved');
+  assert.deepEqual([meta.error, meta.needsAuth, meta.lastFailure ?? 0], [null, false, 0], 'no red state, no retry wait');
+  deleteStatus = 200;
+  await runBackup({ force: true });
+  meta = await store.loadMeta();
+  assert.equal(meta.cleanupFailed, false, 'a clean run clears the note');
+}
+
 console.log('sync tests passed');

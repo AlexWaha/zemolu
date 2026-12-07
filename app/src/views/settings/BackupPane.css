@@ -30,6 +30,8 @@
 .drive-warn { margin: 0 0 12px; padding: 8px 10px; border-radius: 10px; font-size: 12px; color: var(--warn); background: var(--warn-bg); }
 .drive-card .hint { margin: 0 0 12px; font-size: 13px; }
 
+.surplus-actions { margin-bottom: 12px; }
+
 .backup-list { margin: 0 0 12px; padding: 0; list-style: none; border-radius: 12px; background: var(--surface-2); }
 .backup-list li { display: flex; align-items: center; gap: 8px; padding: 9px 12px; font-size: 13px; }
 .backup-list li + li { border-top: 1px solid var(--line); }

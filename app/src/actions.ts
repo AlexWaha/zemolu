@@ -1,5 +1,5 @@
 // Things the user can do that touch more than one component: tiles, groups, previews, backup.
-import { runBackup } from './backup.ts';
+import { surplusFor } from './backup.ts';
 import * as drive from './drive.ts';
 import { buildBackup, DEFAULT_SETTINGS, type Dial, type Group, parseImport } from './format.ts';
 import { shrinkImage } from './image.ts';
@@ -176,7 +176,7 @@ export async function loadCloudList() {
     cloudList.value = await drive.list();
   } catch (e) {
     cloudList.value = null;
-    await store.patchMeta({ error: (e as Error).message, needsAuth: e instanceof drive.AuthError });
+    await inWorker({ type: 'meta', patch: { error: (e as Error).message, ...(drive.needsSignIn(e) && { needsAuth: true }) } });
   }
 }
 
@@ -186,29 +186,63 @@ export async function connectDrive() {
   } catch (e) {
     return toast('Google sign-in failed: ' + (e as Error).message);
   }
-  backupMeta.value = await store.patchMeta({ driveConnected: true, needsAuth: false, error: null });
-  await runBackup().catch(() => {});
+  const connected = await inWorker({ type: 'connected' });
+  if (connected.error) return toast('Could not finish connecting: ' + connected.error);
+  backupMeta.value = await store.loadMeta();
+  const first = await inWorker({ type: 'backup', force: false });
+  if (first.error) toast('Backup failed: ' + first.error);
   loadCloudList();
 }
 
 export async function disconnectDrive() {
-  await drive.disconnect();
-  backupMeta.value = await store.patchMeta({ driveConnected: false, needsAuth: false, error: null, warning: null });
+  const { error } = await inWorker({ type: 'disconnect' });
+  if (error) toast('Disconnect failed: ' + error);
+  backupMeta.value = await store.loadMeta();
   cloudList.value = null;
 }
 
+export const CLEANUP_FAILED = 'Backup saved; older copies could not be cleaned up';
+
+type WorkerReply = { error?: string; skipped?: string; failed?: number };
+
+/** Backups, "Keep them" and "Delete them" run in the service worker, so its one-at-a-time queue covers the page, the alarm and start-up. */
+async function inWorker(message: object): Promise<WorkerReply> {
+  const reply = await chrome.runtime.sendMessage(message).catch((e: Error) => ({ error: e.message }));
+  return reply && typeof reply === 'object' ? reply : { error: 'The extension did not answer' };
+}
+
 export async function backupNow() {
-  try {
-    await runBackup({ force: true });
-    toast('Backup saved to Google Drive');
-  } catch (e) {
-    toast('Backup failed: ' + (e as Error).message);
-  }
+  const { error, skipped } = await inWorker({ type: 'backup', force: true });
   backupMeta.value = await store.loadMeta();
+  if (error) toast('Backup failed: ' + error);
+  else if (skipped) toast('Google Drive is not connected, nothing was backed up');
+  else toast(backupMeta.value.cleanupFailed ? CLEANUP_FAILED : 'Backup saved to Google Drive');
   loadCloudList();
 }
 
-export const dismissWarning = () => store.patchMeta({ warning: null });
+export async function dismissWarning() {
+  const { error } = await inWorker({ type: 'meta', patch: { warning: null } });
+  if (error) toast('Could not dismiss the warning: ' + error);
+}
+
+/** The files the notice is showing right now: the worker acts on these ids only. */
+const shownSurplus = () => surplusFor(backupMeta.value, board.value.settings.backupKeep);
+
+export async function keepSurplus() {
+  const { error } = await inWorker({ type: 'keepSurplus', ids: shownSurplus() });
+  if (error) toast('Could not save the choice: ' + error);
+}
+
+export async function deleteSurplus() {
+  const ids = shownSurplus();
+  const count = ids.length;
+  const question = count === 1 ? 'Delete 1 older backup from Google Drive?' : `Delete ${count} older backups from Google Drive?`;
+  if (!(await confirm(question, 'Delete'))) return;
+  const { error, failed = 0 } = await inWorker({ type: 'deleteSurplus', ids });
+  if (error) toast('Delete failed: ' + error);
+  else if (failed) toast(failed === 1 ? '1 older backup could not be deleted' : `${failed} older backups could not be deleted`);
+  loadCloudList();
+}
 
 export const currentGroup = () => board.value.groups.find((g) => g.id === currentGroupId.value)!;
 

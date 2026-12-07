@@ -47,8 +47,9 @@
 - **Themes**: Auto follows the system, or always light or dark; three presets of each plus custom colours; a background
   image with dimming.
 - **Browser sync**: tiles, groups and settings follow your browser account and come back after a reinstall.
-- **Google Drive backup**: weekly and on demand, into a "Zemolu Backups" folder; the two newest are kept. If a new backup has
-  less than half the tiles of the one before, nothing old is deleted and you get a warning. Restore from the list.
+- **Google Drive backup**: daily, weekly (default), monthly or off, plus on demand, into a "Zemolu Backups" folder; you choose how many of the newest are kept (2, 5 or 10; default 2). After you lower it, each new backup removes only the one copy it pushes out; any further
+  older copies stay until you pick "Delete them" or "Keep them" in Settings > Backup. An older backup with more than
+  twice the tiles of the newest one is never deleted automatically, and you get a warning. Restore from the list; restoring keeps this device's backup settings.
 - **Import and export**: a JSON file of your own, or an export from Speed Dial 2. Backups carry no images, so after a
   restore Zemolu offers to take the previews again.
 
@@ -82,7 +83,7 @@ title, icon and share image) and, if you connect it, to your Google Drive.
 | Access to all sites | Read a site's title, icon and share image when you add it; take its screenshot when you visit it |
 | `storage`, `unlimitedStorage` | Keep tiles, groups, settings and preview images on this device |
 | `identity` | Sign in to Google Drive for backups, only when you connect it |
-| `alarms` | The weekly backup |
+| `alarms` | The automatic backup check |
 | `contextMenus` | "Add page to Zemolu" on any page |
 | `favicon` | Site icons from the browser's own cache |
 
@@ -119,7 +120,7 @@ npm run build      # typecheck and bundle into dist/
 | `app/src/actions.ts` | What the user can do across components: tiles, groups, previews, import, backup |
 | `app/src/ui/` | Reusable components, each with its own CSS. Rules in [docs/ui-bible.md](docs/ui-bible.md), every component live at `/ui.html` under `npm run dev` |
 | `app/src/views/` | Screens: groups bar, grid, tile and group editors, settings |
-| `app/src/background.ts` | Service worker: screenshots, context menu, weekly backup |
+| `app/src/background.ts` | Service worker: screenshots, context menu, automatic backup |
 | `app/src/drive.ts`, `backup.ts`, `sync.ts` | Google Drive backup and browser sync |
 
 Build details and the Google Drive setup for your own build: [app/README.md](app/README.md).
