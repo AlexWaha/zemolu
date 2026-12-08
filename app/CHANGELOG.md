@@ -2,7 +2,7 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). The version in `public/manifest.json` is the source of truth; every release gets a git tag `vX.Y.Z`.
 
-## Unreleased
+## 0.10.0 - 2026-12-07
 
 ### Added
 - "Add page to Zemolu" now lets you choose the group: with two or more groups the context menu item opens a submenu of them (emoji and name, in group order) and follows renames, deletes and reordering; with one group it stays a single item. The new tab page opens on the group the tile went to and highlights the new tile for a moment (not with reduced motion), and the empty-page hint shows the Zemolu icon the way the menu does.
