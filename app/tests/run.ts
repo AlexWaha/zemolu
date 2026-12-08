@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  adoptPreview, applyLook, buildBackup, chunksSize, compactForSync, DARK_THEMES, DEFAULT_SETTINGS, type Dial, emptyState, fromSpeedDial2, isBackupDue, isInterstitial, LIGHT_THEMES, normalizeState, older, pageMetaPatch, parseImport, planRotation, serializeBackup, shouldClearNeedsAuth, SYNC_QUOTA, toChunks, urlMatches,
+  addPageGroup, addPageMenu, adoptPreview, applyLook, buildBackup, chunksSize, compactForSync, DARK_THEMES, DEFAULT_SETTINGS, type Dial, emptyState, fromSpeedDial2, isBackupDue, isInterstitial, LIGHT_THEMES, normalizeState, older, pageMetaPatch, parseImport, planRotation, serializeBackup, shouldClearNeedsAuth, SYNC_QUOTA, toChunks, urlMatches,
 } from '../src/format.ts';
 
 const sd2 = {
@@ -431,6 +431,28 @@ const sd2 = {
   const autoForced = tile({ thumb: 'og', image: 'https://cdn.example/i.png' });
   assert.equal(adoptPreview(autoForced, 'capture', true), true);
   assert.equal(autoForced.image, 'https://cdn.example/i.png', 'an explicit refresh keeps the imported image URL of an auto tile');
+}
+
+// "Add page to Zemolu" context menu
+{
+  const g = (id: string, title: string, emoji?: string) => ({ id, title, emoji });
+  assert.deepEqual(addPageMenu([g('a', 'Home')]), [{ id: 'add-page', title: 'Add page to Zemolu' }], 'one group: a single item');
+  assert.deepEqual(
+    addPageMenu([g('a', 'Home', '🏠'), g('b', 'R&D'), g('c', 'Work')]),
+    [
+      { id: 'add-page', title: 'Add page to Zemolu' },
+      { id: 'add-page:a', parentId: 'add-page', title: '🏠 Home' },
+      { id: 'add-page:b', parentId: 'add-page', title: 'R&&D' },
+      { id: 'add-page:c', parentId: 'add-page', title: 'Work' },
+    ],
+    'several groups: a parent with a child per group, in order, "&" escaped',
+  );
+  assert.equal(addPageMenu([g('a', 'Home'), g('b', '  ')])[2].title, 'Group', 'an unnamed group without emoji gets a fallback title');
+  const board = { groups: [g('a', 'Home'), g('b', 'Work')], settings: { ...DEFAULT_SETTINGS, lastGroup: 'b' } };
+  assert.equal(addPageGroup('add-page:a', board), 'a', 'a child item names its group');
+  assert.equal(addPageGroup('add-page', board), 'b', 'the single item uses the last group');
+  assert.equal(addPageGroup('add-page:gone', board), 'b', 'a group deleted since falls back to the last group');
+  assert.equal(addPageGroup('add-page:gone', { ...board, settings: { ...DEFAULT_SETTINGS, lastGroup: 'zzz' } }), 'a', 'then to the first group');
 }
 
 // Optional smoke test with a real export

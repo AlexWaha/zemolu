@@ -400,6 +400,26 @@ export const isAuto = (d: Dial) => !d.thumb || d.thumb === 'capture' || d.thumb 
 /** Does the tile already have an image or a look the user picked? Then the og:image fallback must leave it alone. */
 export const hasLook = (d: Dial, stored?: string) => !isAuto(d) || !!d.image || !!stored;
 
+export const ADD_PAGE = 'add-page';
+
+/** The "Add page to Zemolu" context menu: one item for one group, else a parent with a child per group (emoji + name, in group order). */
+export function addPageMenu(groups: Group[]): { id: string; title: string; parentId?: string }[] {
+  const title = 'Add page to Zemolu';
+  if (groups.length < 2) return [{ id: ADD_PAGE, title }];
+  // Chrome reads a single "&" in a menu title as a keyboard mnemonic
+  const label = (g: Group) => `${g.emoji ? g.emoji + ' ' : ''}${g.title.trim()}`.trim() || 'Group';
+  const child = (g: Group) => ({ id: `${ADD_PAGE}:${g.id}`, parentId: ADD_PAGE, title: label(g).replaceAll('&', '&&') });
+  return [{ id: ADD_PAGE, title }, ...groups.map(child)];
+}
+
+/** The group a menu click names: a child item carries its group id, anything else (single item, a group deleted since) means the last used group. */
+export function addPageGroup(menuItemId: string | number, state: Pick<State, 'groups' | 'settings'>): string {
+  const picked = String(menuItemId).slice(ADD_PAGE.length + 1);
+  if (state.groups.some((g) => g.id === picked)) return picked;
+  const last = state.settings.lastGroup;
+  return last && state.groups.some((g) => g.id === last) ? last : state.groups[0].id;
+}
+
 export type Look = 'auto' | 'icon' | 'emoji' | 'custom';
 
 /**

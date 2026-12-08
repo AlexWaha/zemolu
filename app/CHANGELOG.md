@@ -5,6 +5,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The version in `publ
 ## Unreleased
 
 ### Added
+- "Add page to Zemolu" now lets you choose the group: with two or more groups the context menu item opens a submenu of them (emoji and name, in group order) and follows renames, deletes and reordering; with one group it stays a single item. The new tab page opens on the group the tile went to and highlights the new tile for a moment (not with reduced motion), and the empty-page hint shows the Zemolu icon the way the menu does.
 - Backup settings: choose how often the automatic Google Drive backup runs (Daily, Weekly, Monthly or Off; default Weekly) and how many of the newest backups are kept (2, 5 or 10; default 2) in Settings > Backup. Off stops only the automatic backup, "Back up now" still works. Both choices sync with the other settings and travel in backups; older backups and existing installs keep Weekly and 2. Restoring or importing a backup keeps this device's own choices.
 - Daily means every 24 hours: whether a backup is due is checked every 15 minutes and at browser start, so it comes within minutes of the interval, not hours after it. Only one backup runs at a time.
 - The backup file is read back the way import reads it before it is uploaded; a file that does not pass is never uploaded and the error shows in Settings > Backup (the first five problems, then how many more).

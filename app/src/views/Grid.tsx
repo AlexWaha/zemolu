@@ -85,7 +85,7 @@ export function Grid() {
             <span class="thumb"><Icon name="plus" /></span>
           </button>
         ) : !dials.length && (
-          <div class="empty">No tiles yet. {s.addTile === 'corner' ? 'Press + or right-click' : 'Right-click'} any page and choose "Add page to Zemolu".</div>
+          <div class="empty">No tiles yet. {s.addTile === 'corner' ? 'Press + or right-click' : 'Right-click'} any page and choose <img class="empty-icon" src="icons/16.png" alt="" width="16" height="16" />"Add page to Zemolu".</div>
         )}
       </div>
     </main>

@@ -1,5 +1,5 @@
 import { connected, deleteSurplus, disconnect, keepSurplus, runBackup, updateMeta } from './backup.ts';
-import { adoptPreview, type Dial, hasLook, hostOf, isAuto, isInterstitial, older, shouldClearNeedsAuth, uid, urlMatches } from './format.ts';
+import { ADD_PAGE, addPageGroup, addPageMenu, adoptPreview, type Dial, type Group, hasLook, hostOf, isAuto, isInterstitial, normalizeState, older, type RawState, shouldClearNeedsAuth, uid, urlMatches } from './format.ts';
 import { fetchOgImage, PREVIEW_WIDTH, resizeImage } from './site.ts';
 import { type BackupMeta, loadMeta, loadState, loadThumbs, saveState, setThumb } from './store.ts';
 import * as browserSync from './sync.ts';
@@ -14,7 +14,6 @@ const checkBackup = () => runBackup().catch((e) => console.warn('Backup failed:'
 const warn = (what: string) => (e: Error) => console.warn(what, e.message);
 
 chrome.runtime.onInstalled.addListener(async ({ reason, previousVersion }) => {
-  chrome.contextMenus.create({ id: 'add-page', title: 'Add page to Zemolu', contexts: ['page'] });
   // before 0.8.1 screenshots were stored 480 px wide: let the next visit to each site take a sharp one
   if (reason === 'update' && previousVersion && older(previousVersion, '0.8.1')) {
     const state = await loadState();
@@ -41,6 +40,7 @@ let pushTimer: ReturnType<typeof setTimeout> | undefined;
 let pullTimer: ReturnType<typeof setTimeout> | undefined;
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'local' && changes.state) {
+    syncMenu(normalizeState(changes.state.newValue as RawState).groups);
     clearTimeout(pushTimer);
     pushTimer = setTimeout(() => browserSync.push().catch(warn('Sync push failed:')), 3000);
   }
@@ -226,13 +226,31 @@ chrome.action.onClicked.addListener(() => chrome.tabs.create({}));
 
 // ---------- context menu ----------
 
+// With 2 or more groups the item is a submenu of them, so it is rebuilt whenever the groups change.
+let menuKey = '';
+let menuQueue = Promise.resolve();
+function syncMenu(groups: Group[]) {
+  const items = addPageMenu(groups);
+  if (JSON.stringify(items) === menuKey) return;
+  menuKey = JSON.stringify(items);
+  menuQueue = menuQueue.then(async () => {
+    await chrome.contextMenus.removeAll();
+    for (const item of items) chrome.contextMenus.create({ ...item, contexts: ['page'] });
+  }).catch((e: Error) => {
+    console.warn('Menu rebuild failed:', e.message);
+    menuKey = ''; // the next state change rebuilds
+  });
+}
+loadState().then((s) => syncMenu(s.groups));
+
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
-  if (!tab?.url || info.menuItemId !== 'add-page' || !/^https?:/.test(tab.url)) return;
+  if (!tab?.url || !String(info.menuItemId).startsWith(ADD_PAGE) || !/^https?:/.test(tab.url)) return;
   const state = await loadState();
-  const last = state.settings.lastGroup;
-  const groupId = last && state.groups.some((g) => g.id === last) ? last : state.groups[0].id;
+  const groupId = addPageGroup(info.menuItemId, state);
   const dial: Dial = { id: uid(), groupId, title: tab.title || hostOf(tab.url), url: tab.url, visits: 0, createdAt: Date.now() };
   state.dials.push(dial);
+  state.settings.lastGroup = groupId; // the page opens on the group the tile went to
   await saveState(state);
+  await chrome.storage.local.set({ added: dial.id }); // the page highlights this tile once
   captureFor(tab, [dial.id]).catch(() => {});
 });
