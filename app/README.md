@@ -41,4 +41,4 @@ Backups go to a "Zemolu Backups" folder in your Drive. The extension can only se
 
 ## Versioning
 
-Semantic versioning. `public/manifest.json` is the source of truth (`package.json` follows it), every release is a git tag `vX.Y.Z` and an entry in `CHANGELOG.md`.
+Semantic versioning. `public/manifest.json` is the source of truth (`package.json` follows it), every release is a git tag `vX.Y.Z` and an entry in `CHANGELOG.md`. The GitHub release text is that version's `## X.Y.Z - date` section of `CHANGELOG.md` (a missing section fails the release), and the release of the highest version is marked Latest.
