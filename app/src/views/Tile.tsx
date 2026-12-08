@@ -1,6 +1,6 @@
 import { countVisit, deleteDial, faviconUrl, refreshIcon, refreshPreview } from '../actions.ts';
 import { type Dial, hostOf, isAuto } from '../format.ts';
-import { dialEditor, thumbs } from '../state.ts';
+import { addedDial, dialEditor, thumbs } from '../state.ts';
 import { showMenu } from '../ui/Menu.tsx';
 import { cssUrl } from '../ui/util.ts';
 
@@ -23,7 +23,7 @@ export function Thumb({ dial: d }: { dial: Dial }) {
 /** A link to a site. Counts visits; right click opens the tile menu. */
 export function Tile({ dial: d, index, newTab }: { dial: Dial; index: number; newTab: boolean }) {
   return (
-    <a class="tile" href={d.url} target={newTab ? '_blank' : undefined} draggable={false} data-id={d.id} title={d.url}
+    <a class={addedDial.value === d.id ? 'tile added' : 'tile'} href={d.url} target={newTab ? '_blank' : undefined} draggable={false} data-id={d.id} title={d.url}
       style={{ '--i': Math.min(index, 20) }}
       onClick={async (e) => {
         if (newTab || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return void countVisit(d.id);

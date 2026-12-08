@@ -44,7 +44,7 @@ let onMessage: (msg: unknown, sender: unknown, reply: (r: unknown) => void) => u
   },
   windows: { create: async () => ({ id: 1, tabs: [{ id: 10 }] }), remove: async () => {} },
   action: { onClicked: noop },
-  contextMenus: { create() {}, onClicked: noop },
+  contextMenus: { create() {}, removeAll: async () => {}, onClicked: noop },
 };
 globalThis.fetch = (async (url: string) => {
   if (url.startsWith('data:') || url.endsWith('.png')) return new Response(new Blob(['x'], { type: 'image/png' }));

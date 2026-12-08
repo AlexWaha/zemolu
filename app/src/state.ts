@@ -19,6 +19,8 @@ export const groupBgs = signal<Record<string, string>>({});
 export const backupMeta = signal<store.BackupMeta>({});
 export const syncMeta = signal<SyncMeta>({});
 export const cloudList = signal<CloudFile[] | null>(null);
+/** The tile just added from the context menu, highlighted for a moment. */
+export const addedDial = signal<string | null>(null);
 
 // page-only UI state
 export const settingsOpen = signal(false);
@@ -75,12 +77,12 @@ export async function setGroupBg(id: string, data: string | null) {
 
 export async function loadAll() {
   const state = await store.loadState();
-  const [t, bg, gbs, meta, { syncMeta: sm }] = await Promise.all([
+  const [t, bg, gbs, meta, { syncMeta: sm, added }] = await Promise.all([
     store.loadThumbs(state.dials.map((d) => d.id)),
     store.loadBg(),
     store.loadGroupBgs(state.groups.map((g) => g.id)),
     store.loadMeta(),
-    chrome.storage.local.get<{ syncMeta?: SyncMeta }>('syncMeta'),
+    chrome.storage.local.get<{ syncMeta?: SyncMeta; added?: string }>(['syncMeta', 'added']),
   ]);
   batch(() => {
     board.value = state;
@@ -90,6 +92,17 @@ export async function loadAll() {
     backupMeta.value = meta;
     syncMeta.value = sm || {};
   });
+  if (added) showAdded(added);
+}
+
+/** Highlight a tile added from the context menu once, then clear the signal so a redraw does not replay it. */
+function showAdded(id: string) {
+  if (document.hidden) return; // a background page keeps `added` for the next page that shows
+  chrome.storage.local.remove('added');
+  addedDial.value = id;
+  setTimeout(() => {
+    if (addedDial.value === id) addedDial.value = null;
+  }, 1500);
 }
 
 /** Follow writes made by the service worker, browser sync and other tabs. */
@@ -102,6 +115,7 @@ export function followStorage() {
       batch(() => {
         for (const [key, { newValue }] of Object.entries(changes)) {
           if (key === 'state') board.value = normalizeState(newValue as RawState);
+          else if (key === 'added') newValue && showAdded(newValue as string);
           else if (key === 'bg') bgData.value = (newValue as string) || null;
           else if (key === 'backupMeta') backupMeta.value = (newValue as store.BackupMeta) || {};
           else if (key === 'syncMeta') syncMeta.value = (newValue as SyncMeta) || {};

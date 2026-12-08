@@ -124,6 +124,12 @@ body.hide-hosts .thumb .host { display: none; }
   opacity: 0.75;
 }
 
+.empty-icon { vertical-align: -3px; margin-right: 4px; }
+
+/* a tile just added from the context menu */
+.tile.added .thumb { animation: tile-added 1.5s ease-out; }
+@keyframes tile-added { 0%, 40% { box-shadow: 0 0 0 3px var(--accent), 0 0 22px 4px var(--accent); } }
+
 /* drag and drop */
 
 body.is-dragging,
