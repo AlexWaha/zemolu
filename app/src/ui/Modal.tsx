@@ -22,16 +22,25 @@ export function Modal({ id, small, onClose, children }: { id?: string; small?: b
       id={id}
       class={cx('modal', small && 'small')}
       onClose={() => onClose(ref.current!.returnValue)}
-      // the content fills the dialog, so a click on the dialog element itself is a click on the backdrop
-      onMouseDown={(e) => (downOnBackdrop.current = e.target === ref.current)}
+      // the dialog has padding, so a click that targets the dialog element may still be inside its box;
+      // it is a backdrop click only when the pointer is outside the box (mousedown and click both)
+      onMouseDown={(e) => (downOnBackdrop.current = outside(ref.current!, e))}
       onClick={(e) => {
-        if (downOnBackdrop.current && e.target === ref.current) ref.current!.close();
+        // a keyboard-activated click has detail 0 and zero coordinates, which outside() would read as outside
+        const wasDown = downOnBackdrop.current;
+        downOnBackdrop.current = false;
+        if (wasDown && e.detail > 0 && outside(ref.current!, e)) ref.current!.close();
         if ((e.target as Element).closest('[data-close]')) ref.current!.close();
       }}
     >
       {children}
     </dialog>
   );
+}
+
+function outside(dialog: HTMLDialogElement, e: MouseEvent): boolean {
+  const r = dialog.getBoundingClientRect();
+  return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
 }
 
 /** Title row of a dialog with a close button. */

@@ -12,12 +12,12 @@
   transition: background 0.15s, box-shadow 0.15s, transform 0.12s var(--ease), filter 0.15s;
 }
 
-.btn:hover { box-shadow: inset 0 0 0 1px var(--line-strong); background: var(--surface); }
+.btn:hover:where(:not(:disabled)) { box-shadow: inset 0 0 0 1px var(--line-strong); background: var(--surface); }
 .btn:active { transform: scale(0.95); }
 .btn.primary { color: var(--on-accent); background: var(--accent); box-shadow: 0 1px 2px var(--accent-soft); }
-.btn.primary:hover { filter: brightness(1.1); box-shadow: 0 4px 14px var(--accent-soft); }
+.btn.primary:hover:where(:not(:disabled)) { filter: brightness(1.1); box-shadow: 0 4px 14px var(--accent-soft); }
 .btn.danger { color: var(--danger); }
-.btn.danger:hover { color: #fff; background: var(--danger); }
+.btn.danger:hover:where(:not(:disabled)) { color: #fff; background: var(--danger); }
 .btn.small { padding: 6px 10px; font-size: 12px; }
 .btn:disabled { opacity: 0.55; cursor: default; transform: none; }
 
@@ -40,7 +40,7 @@
   transition: background 0.2s, transform 0.12s var(--ease);
 }
 
-.icon-btn:hover { background: color-mix(in srgb, var(--nav-bg) 88%, var(--nav-text)); }
+.icon-btn:hover:where(:not(:disabled)) { background: color-mix(in srgb, var(--nav-bg) 88%, var(--nav-text)); }
 .icon-btn:active { transform: scale(0.9); }
 .icon-btn svg { transition: transform 0.4s var(--ease); }
 
@@ -57,5 +57,5 @@
   transition: background 0.15s, color 0.15s, transform 0.12s var(--ease);
 }
 
-.ghost-btn:hover { color: var(--text); background: var(--line); }
+.ghost-btn:hover:where(:not(:disabled)) { color: var(--text); background: var(--line); }
 .ghost-btn:active { transform: scale(0.88); }
