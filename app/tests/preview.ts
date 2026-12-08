@@ -20,11 +20,14 @@ const local = {
 };
 
 // What the fake browser does when the worker opens the tile's site in its own window
-const site = { tab: 'closed' as 'closed' | 'loaded', capture: 'fails' as 'fails' | 'works', hasOgImage: true, reachable: true, status: 200, active: true, url: 'https://a.example/', probeDelay: 0 };
+const site = { tab: 'closed' as 'closed' | 'loaded', capture: 'fails' as 'fails' | 'works' | 'hangs', hasOgImage: true, reachable: true, status: 200, active: true, url: 'https://a.example/', probeDelay: 0, userFocused: true, restoreFails: false };
 const noop = { addListener() {}, removeListener() {} };
 // background.ts registers its visit listener first; settled() adds and removes short-lived ones after it
 const tabListeners: Array<(id: number, info: object, tab: object) => unknown> = [];
 const onUpdated = { addListener: (f: (typeof tabListeners)[number]) => tabListeners.push(f), removeListener: (f: (typeof tabListeners)[number]) => void tabListeners.splice(tabListeners.indexOf(f), 1) };
+const opened: chrome.windows.CreateData[] = [];
+const events: string[] = []; // what the worker did to windows and the shot, in order
+const USER_WINDOW = 7;
 let onMessage: (msg: unknown, sender: unknown, reply: (r: unknown) => void) => unknown = () => {};
 (globalThis as any).chrome = {
   storage: { local, sync: {}, onChanged: noop },
@@ -37,12 +40,22 @@ let onMessage: (msg: unknown, sender: unknown, reply: (r: unknown) => void) => u
       return { id: 10, status: 'complete', url: site.url, title: 'A', active: site.active, windowId: 1 };
     },
     captureVisibleTab: async () => {
+      events.push('capture');
       if (site.capture === 'fails') throw new Error('Cannot capture');
+      if (site.capture === 'hangs') return new Promise<string>(() => {});
       return 'data:image/png;base64,AAAA';
     },
     create() {},
   },
-  windows: { create: async () => ({ id: 1, tabs: [{ id: 10 }] }), remove: async () => {} },
+  windows: {
+    getLastFocused: async () => ({ id: USER_WINDOW, focused: site.userFocused }),
+    create: async (o: chrome.windows.CreateData) => (opened.push(o), events.push('create'), { id: 1, tabs: [{ id: 10 }] }),
+    update: async (id: number) => {
+      events.push(id === USER_WINDOW ? 'focus user' : 'focus capture window');
+      if (id === USER_WINDOW && site.restoreFails) throw new Error('No window with id');
+    },
+    remove: async () => void events.push('remove'),
+  },
   action: { onClicked: noop },
   contextMenus: { create() {}, removeAll: async () => {}, onClicked: noop },
 };
@@ -107,12 +120,61 @@ assert.equal((await dial()).thumb, 'icon');
 
 // A screenshot that was taken replaces whatever the tile had, whatever its look
 site.capture = 'works';
+opened.length = 0;
+events.length = 0;
+await seed({ thumb: 'capture' }, OLD);
+assert.equal(await refresh(), true);
+assert.equal(opened[0]?.focused, false, 'the capture window loads unfocused');
+assert.deepEqual(events, ['create', 'focus capture window', 'capture', 'remove', 'focus user'], 'in front only for the shot, then the user gets focus back');
 await seed({ thumb: 'emoji', emoji: '\u{1F680}', image: 'https://cdn.example/i.png' }, OLD);
 assert.equal(await refresh(), true);
 assert.equal((await dial()).thumb, 'capture');
 assert.equal((await dial()).emoji, undefined);
 assert.equal((await dial()).image, undefined);
 assert.notEqual(await stored(), OLD, 'the new screenshot replaced the old image');
+
+// Chrome stopped painting the window and captureVisibleTab never answers: the old image stays, the window closes, the user gets focus back
+{
+  const realSetTimeout = globalThis.setTimeout;
+  globalThis.setTimeout = ((f: () => void, ms?: number, ...a: unknown[]) => realSetTimeout(f, ms === 5000 ? 20 : ms, ...a)) as typeof setTimeout; // the 5 s capture timeout, shortened
+  site.capture = 'hangs';
+  events.length = 0;
+  await seed({ thumb: 'capture' }, OLD);
+  assert.equal(await refresh(), false);
+  assert.equal(await stored(), OLD, 'a hung capture keeps the old image');
+  assert.deepEqual(events, ['create', 'focus capture window', 'capture', 'remove', 'focus user']);
+  globalThis.setTimeout = realSetTimeout;
+  site.capture = 'works';
+}
+
+// A refresh that never reaches the shot (tab never loaded) never touches focus
+site.tab = 'closed';
+events.length = 0;
+await seed({ thumb: 'capture' }, OLD);
+assert.equal(await refresh(), false);
+assert.deepEqual(events, ['create', 'remove']);
+site.tab = 'loaded';
+
+// The user's window was not focused (another app was in front): the flash does not hand focus to it afterwards
+site.userFocused = false;
+events.length = 0;
+await seed({ thumb: 'capture' }, OLD);
+assert.equal(await refresh(), true);
+assert.deepEqual(events, ['create', 'focus capture window', 'capture', 'remove']);
+site.userFocused = true;
+
+// The user's window is gone when focus is handed back: nothing throws and the new screenshot is still saved
+site.restoreFails = true;
+await seed({ thumb: 'capture' }, OLD);
+assert.equal(await refresh(), true);
+assert.notEqual(await stored(), OLD, 'a failed focus restore does not lose the screenshot');
+site.restoreFails = false;
+
+// Two refreshes at once run one after the other: never two capture windows open together
+events.length = 0;
+await seed({ thumb: 'capture' }, OLD);
+assert.deepEqual(await Promise.all([refresh(), refresh()]), [true, true]);
+assert.deepEqual(events.filter((e) => e === 'create' || e === 'remove'), ['create', 'remove', 'create', 'remove']);
 
 // The tab shows Chrome's error page (the site does not answer): it looks loaded, but the old image stays
 site.reachable = false;
