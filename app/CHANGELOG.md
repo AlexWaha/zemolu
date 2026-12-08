@@ -14,6 +14,9 @@ Versions follow [Semantic Versioning](https://semver.org/). The version in `publ
 - Escape on a confirmation opened from Settings now closes only the confirmation, not Settings.
 - While Settings is open, keyboard focus stays inside it and does not wander to the page behind.
 - Fit to screen now honors the narrow-window column limits and gap, so a narrow window no longer scrolls when the tiles could fit, it uses the full width, not a strip of minimum-size tiles, when the tiles cannot fit, and it refits when the backup banner appears or goes.
+- Icons and emoji on small tiles (many columns, narrow window) shrink with the tile picture instead of being cut off; the site name hides when there is no room.
+- A disabled button (for example "No icon" before you pick an icon) no longer reacts to the mouse.
+- The scrollbar of a tall dialog now stays inside its rounded corners.
 
 ## 0.10.2 - 2026-12-07
 

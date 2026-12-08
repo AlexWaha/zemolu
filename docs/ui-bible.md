@@ -73,7 +73,7 @@ The page scroller is `<body>`, not the window (so its scrollbar lane lies over t
 | `Slider` | numbers with a range; shows the formatted value. |
 | `ColorWell` | one color of a custom theme. |
 | `Section` + `Row` | settings cards: title above, rows inside, label left, control right (`stack` puts it below). |
-| `Modal` + `ModalHead` + `Actions` | dialogs. Mount to open, unmount to close; `onClose` fires on Esc, backdrop, `data-close`. |
+| `Modal` + `ModalHead` + `Actions` | dialogs. Mount to open, unmount to close; `onClose` fires on Esc, backdrop, `data-close`. Holds a single `<form>`, which is the scroller (content outside it does not scroll). |
 | `confirm(text, okLabel)` | yes/no question; render `ConfirmHost` once. Resolves true on OK. |
 | `showMenu(event or element, items)` | context menu at the pointer, or under a button when given the element; render `MenuHost` once. Delete items get `'danger'`. |
 | `toast(text)` | short feedback after an action or an error. Shows above dialogs. |
@@ -95,6 +95,6 @@ The page scroller is `<body>`, not the window (so its scrollbar lane lies over t
 ## Adding a component
 
 1. `src/ui/Name.tsx` + `Name.css`, props typed, a one-line doc comment saying when to use it.
-2. Use tokens only. Hover, active and focus-visible states. Disabled state if it can be busy.
+2. Use tokens only. Hover, active and focus-visible states. Disabled state if it can be busy. Hover rules exclude disabled with `:where(:not(:disabled))` (keeps the specificity, so `.btn.primary` still wins over `.btn:hover`).
 3. Add it to `src/dev/ui-bible.tsx` with every state, and to the table above.
 4. Add every new text key to `en.ts` and all 14 other tables, then run the linguist pass.

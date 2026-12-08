@@ -35,6 +35,7 @@ body.nav-bottom .board { padding-top: 24px; padding-bottom: 24px; }
   position: relative;
   aspect-ratio: var(--ratio);
   overflow: hidden;
+  container-type: size; /* the icon and emoji size from the picture (cqw, cqh), so a small tile never clips them */
   border-radius: var(--radius);
   background: var(--surface) center / cover no-repeat;
   box-shadow: var(--tile-shadow);
@@ -91,10 +92,10 @@ body.hide-titles .tile-title { display: none; }
 }
 
 .thumb.fallback img {
-  width: 44px;
-  height: 44px;
-  padding: 8px;
-  border-radius: 14px;
+  width: min(44px, 68cqh);
+  height: min(44px, 68cqh);
+  padding: min(8px, 10cqh);
+  border-radius: 32%;
   background: #fff;
   box-shadow: 0 2px 8px rgba(11, 38, 57, 0.12);
   transition: transform 0.3s var(--ease);
@@ -109,9 +110,11 @@ body.hide-titles .tile-title { display: none; }
   white-space: nowrap;
 }
 
-.thumb.icon img { width: 38%; max-width: 96px; aspect-ratio: 1; object-fit: contain; transition: transform 0.3s var(--ease); }
+.thumb.icon img { width: min(38cqw, 96px, 68cqh); aspect-ratio: 1; object-fit: contain; transition: transform 0.3s var(--ease); }
 body.hide-hosts .thumb .host { display: none; }
-.thumb.emoji span:not(.host) { font-size: clamp(28px, 4.5vw, 64px); line-height: 1; transition: transform 0.3s var(--ease); }
+/* a 44px favicon + 8px gap + the 16px host line is 68px: below 70px the host line goes, as the picture would otherwise be clipped */
+@container (max-height: 69px) { .thumb .host { display: none; } }
+.thumb.emoji span:not(.host) { font-size: min(clamp(28px, 4.5vw, 64px), 68cqh); line-height: 1; transition: transform 0.3s var(--ease); }
 
 .tile:hover .thumb.fallback img,
 .tile:hover .thumb.icon img,
