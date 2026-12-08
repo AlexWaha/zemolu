@@ -46,6 +46,7 @@
   the add button in the corner, as the last tile or hidden.
 - **Themes**: Auto follows the system, or always light or dark; three presets of each plus custom colours; a background
   image with dimming.
+- **15 languages**: English, Spanish, German, French, Russian, Ukrainian, Italian, Brazilian Portuguese, Japanese, Simplified Chinese, Hindi, Turkish, Polish, Korean and Indonesian. Zemolu follows your browser language; pick another one in Settings > Layout > Language (it applies at once). The setting also sets the language of the right-click "Add page to Zemolu" item and of the first group's name.
 - **Browser sync**: tiles, groups and settings follow your browser account and come back after a reinstall.
 - **Google Drive backup**: daily, weekly (default), monthly or off, plus on demand, into a "Zemolu Backups" folder; you choose how many of the newest are kept (2, 5 or 10; default 2). After you lower it, each new backup removes only the one copy it pushes out; any further
   older copies stay until you pick "Delete them" or "Keep them" in Settings > Backup. An older backup with more than
@@ -121,6 +122,7 @@ npm run build      # typecheck and bundle into dist/
 | `app/src/ui/` | Reusable components, each with its own CSS. Rules in [docs/ui-bible.md](docs/ui-bible.md), every component live at `/ui.html` under `npm run dev` |
 | `app/src/views/` | Screens: groups bar, grid, tile and group editors, settings |
 | `app/src/background.ts` | Service worker: screenshots, context menu, automatic backup |
+| `app/src/i18n/` | Translations: `en.ts` is the source, one file per other language (loaded when chosen); `lang.ts` is the small part the service worker may import |
 | `app/src/drive.ts`, `backup.ts`, `sync.ts` | Google Drive backup and browser sync |
 
 Build details and the Google Drive setup for your own build: [app/README.md](app/README.md).

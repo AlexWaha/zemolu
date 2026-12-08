@@ -1,5 +1,6 @@
 import { connected, deleteSurplus, disconnect, keepSurplus, runBackup, updateMeta } from './backup.ts';
-import { ADD_PAGE, addPageGroup, addPageMenu, adoptPreview, type Dial, type Group, hasLook, hostOf, isAuto, isInterstitial, normalizeState, older, type RawState, shouldClearNeedsAuth, uid, urlMatches } from './format.ts';
+import { ADD_PAGE, addPageGroup, addPageMenu, adoptPreview, type Dial, hasLook, hostOf, isAuto, isInterstitial, type MsgError, normalizeState, older, type RawState, shouldClearNeedsAuth, type State, uid, urlMatches } from './format.ts';
+import { resolveLang, WORKER_STRINGS } from './i18n/lang.ts';
 import { fetchOgImage, PREVIEW_WIDTH, resizeImage } from './site.ts';
 import { type BackupMeta, loadMeta, loadState, loadThumbs, saveState, setThumb } from './store.ts';
 import * as browserSync from './sync.ts';
@@ -40,7 +41,7 @@ let pushTimer: ReturnType<typeof setTimeout> | undefined;
 let pullTimer: ReturnType<typeof setTimeout> | undefined;
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'local' && changes.state) {
-    syncMenu(normalizeState(changes.state.newValue as RawState).groups);
+    syncMenu(normalizeState(changes.state.newValue as RawState));
     clearTimeout(pushTimer);
     pushTimer = setTimeout(() => browserSync.push().catch(warn('Sync push failed:')), 3000);
   }
@@ -227,7 +228,7 @@ type Message =
 chrome.runtime.onMessage.addListener((msg: Message, _sender, reply) => {
   // The page asks instead of touching Drive itself: backups, "Keep them" and "Delete them" then all go through
   // the worker's one-at-a-time queue, and so does every other write to backupMeta.
-  const fail = (e: Error) => reply({ error: e.message });
+  const fail = (e: Error) => reply({ error: e.message, errorParams: (e as MsgError).params });
   if (msg.type === 'backup') {
     runBackup({ force: msg.force }).then((r) => reply('skipped' in r ? { skipped: r.skipped } : {}), fail);
     return true;
@@ -258,8 +259,9 @@ chrome.action.onClicked.addListener(() => chrome.tabs.create({}));
 // With 2 or more groups the item is a submenu of them, so it is rebuilt whenever the groups change.
 let menuKey = '';
 let menuQueue = Promise.resolve();
-function syncMenu(groups: Group[]) {
-  const items = addPageMenu(groups);
+function syncMenu(state: State) {
+  const w = WORKER_STRINGS[resolveLang(state.settings.language, chrome.i18n.getUILanguage())];
+  const items = addPageMenu(state.groups, w.ctxAddPage, w.groupFallback);
   if (JSON.stringify(items) === menuKey) return;
   menuKey = JSON.stringify(items);
   menuQueue = menuQueue.then(async () => {
@@ -270,7 +272,7 @@ function syncMenu(groups: Group[]) {
     menuKey = ''; // the next state change rebuilds
   });
 }
-loadState().then((s) => syncMenu(s.groups));
+loadState().then(syncMenu);
 
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   if (!tab?.url || !String(info.menuItemId).startsWith(ADD_PAGE) || !/^https?:/.test(tab.url)) return;

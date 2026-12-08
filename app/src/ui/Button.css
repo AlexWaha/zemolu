@@ -22,7 +22,7 @@
 .btn:disabled { opacity: 0.55; cursor: default; transform: none; }
 
 .btn-row { display: flex; gap: 8px; }
-.btn-row .btn { flex: 1; }
+.btn-row .btn { flex: 1; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 
 .icon-btn {
   display: grid;

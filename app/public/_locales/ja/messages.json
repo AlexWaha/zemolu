@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Zemolu - スピードダイヤルとビジュアルブックマーク",
+    "description": "Extension name in the Chrome Web Store and on chrome://extensions. Keep the form Brand - descriptive part with a plain hyphen, keep the brand Zemolu, translate only the descriptive part. At most 75 characters."
+  },
+  "extDescription": {
+    "message": "グループ、サイトのプレビュー、ブラウザの同期、Google Driveへの自動バックアップに対応した、新しいタブのショートカット。",
+    "description": "Short extension description shown in the Chrome Web Store and on chrome://extensions. Keep Google Drive. At most 132 characters."
+  },
+  "actionTitle": {
+    "message": "Zemolu 新しいタブ",
+    "description": "Tooltip of the extension toolbar button. Keep the brand Zemolu. A few words."
+  }
+}

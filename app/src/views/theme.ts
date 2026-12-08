@@ -3,6 +3,7 @@
 import { effect } from '@preact/signals';
 import { bgImage } from '../actions.ts';
 import { DARK_THEMES, type Group, LIGHT_THEMES, type Palette, type Settings } from '../format.ts';
+import { type Key, t } from '../i18n/index.ts';
 import { board, currentGroupId, groupEditor, groupPreview, type Kind, previewKind, systemDark } from '../state.ts';
 
 const NAV_SCALE: Record<Settings['navSize'], number> = { s: 0.88, m: 1, l: 1.18 };
@@ -10,6 +11,11 @@ const NAV_SCALE: Record<Settings['navSize'], number> = { s: 0.88, m: 1, l: 1.18 
 export const THEME_KEY = { light: 'lightTheme', dark: 'darkTheme' } as const;
 export const CUSTOM_KEY = { light: 'customLight', dark: 'customDark' } as const;
 export const PRESETS: Record<Kind, Record<string, Palette>> = { light: LIGHT_THEMES, dark: DARK_THEMES };
+
+const THEME_NAMES: Record<string, Key> = { custom: 'theme.custom', sand: 'theme.sand', paper: 'theme.paper', graphite: 'theme.graphite', forest: 'theme.forest' };
+
+/** Display name of a theme id. "Zemolu" is the product name and has no key. */
+export const themeLabel = (id: string) => (THEME_NAMES[id] ? t(THEME_NAMES[id]) : id[0].toUpperCase() + id.slice(1));
 
 export function paletteOf(s: Settings, kind: Kind): Palette {
   const id = s[THEME_KEY[kind]];

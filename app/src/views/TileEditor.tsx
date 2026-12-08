@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { deleteDial, faviconUrl, normalizeUrl, refreshPreview } from '../actions.ts';
 import { applyLook, type Dial, hostOf, isAuto, type Look, uid } from '../format.ts';
+import { type Key, t } from '../i18n/index.ts';
 import { readFile, shrinkImage } from '../image.ts';
 import { fetchIcon, fetchOgImage, fetchSiteMeta, imageDataUrl, PREVIEW_WIDTH } from '../site.ts';
 import { board, currentGroupId, setThumb, thumbs, update } from '../state.ts';
@@ -15,11 +16,11 @@ import { toast } from '../ui/toast.ts';
 import { cssUrl } from '../ui/util.ts';
 import './TileEditor.css';
 
-const LOOKS: { value: Look; label: string }[] = [
-  { value: 'custom', label: 'Image' },
-  { value: 'auto', label: 'Screenshot' },
-  { value: 'icon', label: 'Site icon' },
-  { value: 'emoji', label: 'Emoji' },
+const LOOKS: { value: Look; label: Key }[] = [
+  { value: 'custom', label: 'tileEditor.lookImage' },
+  { value: 'auto', label: 'tileEditor.lookScreenshot' },
+  { value: 'icon', label: 'tileEditor.lookSiteIcon' },
+  { value: 'emoji', label: 'tileEditor.lookEmoji' },
 ];
 
 const lookOf = (d: Dial | null): Look => (d?.thumb === 'icon' || d?.thumb === 'emoji' || d?.thumb === 'custom' ? d.thumb : 'auto');
@@ -53,21 +54,21 @@ export function TileEditor({ dial, onClose }: { dial: Dial | null; onClose: () =
   };
 
   async function loadIcon(raw = url) {
-    if (!raw.trim()) return toast('Enter the URL first');
+    if (!raw.trim()) return toast(t('tileEditor.enterUrl'));
     setBusy('icon');
     const data = await fetchIcon(normalizeUrl(raw));
     setBusy('');
     noIconFor.current = data ? '' : normalizeUrl(raw);
-    if (!data) return toast('The site has no icon we can use');
+    if (!data) return toast(t('toast.noIcon'));
     setIcon(data);
   }
 
   async function useShareImage() {
-    if (!url.trim()) return toast('Enter the URL first');
+    if (!url.trim()) return toast(t('tileEditor.enterUrl'));
     setBusy('share');
     const data = await fetchOgImage(normalizeUrl(url));
     setBusy('');
-    if (!data) return toast('The site has no share image');
+    if (!data) return toast(t('tileEditor.noShareImage'));
     setUpload(data);
     setImageUrl('');
   }
@@ -82,8 +83,8 @@ export function TileEditor({ dial, onClose }: { dial: Dial | null; onClose: () =
       if (!live) return;
       const found = meta?.title;
       if (found) {
-        setTitle((t) => {
-          if (t.trim() && t.trim() !== autoTitle.current) return t;
+        setTitle((prev) => {
+          if (prev.trim() && prev.trim() !== autoTitle.current) return prev;
           autoTitle.current = found;
           return found;
         });
@@ -114,8 +115,8 @@ export function TileEditor({ dial, onClose }: { dial: Dial | null; onClose: () =
     const em = emoji.trim();
     const img = imageUrl.trim();
 
-    if (look === 'emoji' && !em) return toast('Pick an emoji');
-    if (look === 'custom' && !upload && !img && d.thumb !== 'custom') return toast('Choose an image');
+    if (look === 'emoji' && !em) return toast(t('tileEditor.pickEmoji'));
+    if (look === 'custom' && !upload && !img && d.thumb !== 'custom') return toast(t('tileEditor.chooseImage'));
 
     d.url = u;
     d.groupId = groupId;
@@ -125,7 +126,7 @@ export function TileEditor({ dial, onClose }: { dial: Dial | null; onClose: () =
     const stored = thumbs.value[d.id];
     const needIcon = look === 'icon' && !icon && !(d.thumb === 'icon' && stored) && noIconFor.current !== u;
     const fetched = needIcon ? await fetchIcon(u) : null;
-    if (needIcon && !fetched) toast('The site has no icon we can use');
+    if (needIcon && !fetched) toast(t('toast.noIcon'));
     const image = applyLook(d, look, { stored, icon: icon || fetched, upload, img, emoji: em });
     if (image !== undefined) await setThumb(d.id, image);
 
@@ -138,8 +139,8 @@ export function TileEditor({ dial, onClose }: { dial: Dial | null; onClose: () =
 
     // Title first, preview second: both rewrite the saved state, so they must not overlap.
     if (isNew && !title.trim()) {
-      const t = (await fetchSiteMeta(u))?.title;
-      if (t && board.value.dials.some((x) => x.id === d.id)) await update((s) => void (s.dials.find((x) => x.id === d.id)!.title = t));
+      const siteTitle = (await fetchSiteMeta(u))?.title;
+      if (siteTitle && board.value.dials.some((x) => x.id === d.id)) await update((s) => void (s.dials.find((x) => x.id === d.id)!.title = siteTitle));
     }
     // Screenshot picked on another look: keep that look until the capture succeeds
     if (toScreenshot) refreshPreview(d);
@@ -152,24 +153,24 @@ export function TileEditor({ dial, onClose }: { dial: Dial | null; onClose: () =
   return (
     <Modal id="dialEditor" onClose={onClose}>
       <form id="dialForm" method="dialog" onSubmit={save}>
-        <ModalHead title={dial ? 'Edit tile' : 'Add tile'} />
-        <Field label="URL">
+        <ModalHead title={dial ? t('tileEditor.editTitle') : t('tileEditor.addTitle')} />
+        <Field label={t('tileEditor.url')}>
           <TextInput name="url" required placeholder="example.com" value={url} autoFocus={!dial}
             onValue={(v) => {
               setUrl(v);
               setIcon(undefined);
             }} />
         </Field>
-        <Field label="Title">
-          <TextInput name="title" placeholder="Taken from the page if empty" value={title} onValue={setTitle} autoFocus={!!dial} />
+        <Field label={t('tileEditor.title')}>
+          <TextInput name="title" placeholder={t('tileEditor.titlePlaceholder')} value={title} onValue={setTitle} autoFocus={!!dial} />
         </Field>
-        <Field label="Group">
+        <Field label={t('tileEditor.group')}>
           <Select name="group" value={groupId} onValue={setGroupId}
             options={board.value.groups.map((g) => ({ value: g.id, label: (g.emoji ? g.emoji + ' ' : '') + g.title }))} />
         </Field>
 
-        <div class="field">Look
-          <Seg id="lookSeg" value={look} options={LOOKS} onValue={(v) => {
+        <div class="field">{t('tileEditor.look')}
+          <Seg id="lookSeg" value={look} options={LOOKS.map((o) => ({ value: o.value, label: t(o.label) }))} onValue={(v) => {
             pickLook(v);
             if (v === 'icon' && !icon && dial?.thumb !== 'icon' && url.trim()) loadIcon();
           }} />
@@ -189,28 +190,28 @@ export function TileEditor({ dial, onClose }: { dial: Dial | null; onClose: () =
             {look === 'auto' && (
               <div class="look-pane">
                 <Hint id="shotHint">{dial && isAuto(dial)
-                  ? 'Taken automatically when you open the site. If the page cannot be captured, its share image is used.'
-                  : 'Taken right after you save: the site opens for a moment in its own window.'}</Hint>
-                {dial && <Button id="takeShot" onClick={() => refreshPreview(dial)}>Take screenshot now</Button>}
+                  ? t('tileEditor.shotHintEdit')
+                  : t('tileEditor.shotHintNew')}</Hint>
+                {dial && <Button id="takeShot" onClick={() => refreshPreview(dial)}>{t('tileEditor.takeShot')}</Button>}
               </div>
             )}
             {look === 'icon' && (
               <div class="look-pane">
-                <Hint>The icon the site declares for itself.</Hint>
-                <Button id="fetchIcon" disabled={busy === 'icon'} onClick={() => loadIcon()}>Refresh icon</Button>
-                {noShare && <Hint id="shotOffer">This site has no share image. A screenshot of its first screen may look better.</Hint>}
-                {noShare && <Button id="useShot" onClick={() => pickLook('auto')}>Take a screenshot instead</Button>}
+                <Hint>{t('tileEditor.iconHint')}</Hint>
+                <Button id="fetchIcon" disabled={busy === 'icon'} onClick={() => loadIcon()}>{t('tileEditor.refreshIcon')}</Button>
+                {noShare && <Hint id="shotOffer">{t('tileEditor.noShareHint')}</Hint>}
+                {noShare && <Button id="useShot" onClick={() => pickLook('auto')}>{t('tileEditor.takeShotInstead')}</Button>}
               </div>
             )}
             {look === 'emoji' && (
               <div class="look-pane">
                 <EmojiPicker id="tileEmojiPicker" value={emoji.trim()} onPick={setEmoji} />
-                <TextInput name="emoji" placeholder="Or paste any emoji" maxLength={16} value={emoji} onValue={setEmoji} />
+                <TextInput name="emoji" placeholder={t('tileEditor.emojiPlaceholder')} maxLength={16} value={emoji} onValue={setEmoji} />
               </div>
             )}
             {look === 'custom' && (
               <div class="look-pane">
-                <TextInput name="imageUrl" placeholder="Image URL" value={imageUrl} onValue={(v) => {
+                <TextInput name="imageUrl" placeholder={t('tileEditor.imageUrlPlaceholder')} value={imageUrl} onValue={(v) => {
                   setImageUrl(v);
                   setUpload(undefined);
                 }} />
@@ -218,18 +219,18 @@ export function TileEditor({ dial, onClose }: { dial: Dial | null; onClose: () =
                   <FileButton id="uploadImage" accept="image/*" onFile={async (f) => {
                     setUpload(await shrinkImage(await readFile(f), PREVIEW_WIDTH));
                     setImageUrl('');
-                  }}>Upload</FileButton>
-                  <Button id="shareImage" disabled={busy === 'share'} onClick={useShareImage}>Use share image</Button>
+                  }}>{t('common.upload')}</FileButton>
+                  <Button id="shareImage" disabled={busy === 'share'} onClick={useShareImage}>{t('tileEditor.useShareImage')}</Button>
                 </div>
-                <Hint>The share image is the picture the site shows in link previews (og:image).</Hint>
+                <Hint>{t('tileEditor.shareImageHint')}</Hint>
               </div>
             )}
           </div>
         </div>
 
-        <Actions start={dial && <Button id="dialDelete" variant="danger" onClick={() => { onClose(); deleteDial(dial); }}>Delete</Button>}>
-          <Button data-close>Cancel</Button>
-          <Button type="submit" variant="primary">Save</Button>
+        <Actions start={dial && <Button id="dialDelete" variant="danger" onClick={() => { onClose(); deleteDial(dial); }}>{t('common.delete')}</Button>}>
+          <Button data-close>{t('common.cancel')}</Button>
+          <Button type="submit" variant="primary">{t('common.save')}</Button>
         </Actions>
       </form>
     </Modal>

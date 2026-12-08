@@ -53,6 +53,10 @@ export const DARK_THEMES = {
   forest: { bg: '#0f211b', surface: '#183329', text: '#e2efe8', accent: '#7fd1a4', navBg: '#13291f', navText: '#9cbcad', navActive: '#7fd1a4' },
 } satisfies Record<string, Palette>;
 
+/** Interface languages, in the order of the Language select. 'en' is the source language and the fallback. */
+export const LANGUAGES = ['en', 'es', 'de', 'fr', 'ru', 'uk', 'it', 'pt-BR', 'ja', 'zh-CN', 'hi', 'tr', 'pl', 'ko', 'id'] as const;
+export type Language = (typeof LANGUAGES)[number];
+
 export type BackupFrequency = 'daily' | 'weekly' | 'monthly' | 'off';
 
 export const BACKUP_KEEP_OPTIONS = [2, 5, 10] as const;
@@ -119,6 +123,8 @@ export type Settings = {
   backupFrequency: BackupFrequency;
   /** How many of the newest Drive backups are kept. */
   backupKeep: BackupKeep;
+  /** Interface language; 'auto' follows the browser. */
+  language: 'auto' | Language;
 };
 
 export type State = { groups: Group[]; dials: Dial[]; settings: Settings };
@@ -159,21 +165,23 @@ export const DEFAULT_SETTINGS: Settings = {
   lastGroup: null,
   backupFrequency: 'weekly',
   backupKeep: 2,
+  language: 'auto',
 };
 
 export const uid = (): string => crypto.randomUUID();
 
-export function emptyState(): State {
-  const home = { id: uid(), title: 'Home' };
+export function emptyState(homeTitle = 'Home'): State {
+  const home = { id: uid(), title: homeTitle };
   return { groups: [home], dials: [], settings: { ...DEFAULT_SETTINGS, lastGroup: home.id } };
 }
 
-export function normalizeState(state: RawState | null | undefined): State {
-  if (!state || !Array.isArray(state.groups) || !state.groups.length) return emptyState();
+export function normalizeState(state: RawState | null | undefined, homeTitle = 'Home'): State {
+  if (!state || !Array.isArray(state.groups) || !state.groups.length) return emptyState(homeTitle);
   const settings: Settings = { ...DEFAULT_SETTINGS, ...state.settings };
   // A hand-edited file must not turn these into values that wipe every backup (a keep of 0 would).
   if (!Object.hasOwn(BACKUP_INTERVAL, settings.backupFrequency)) settings.backupFrequency = DEFAULT_SETTINGS.backupFrequency;
   if (!BACKUP_KEEP_OPTIONS.includes(settings.backupKeep)) settings.backupKeep = DEFAULT_SETTINGS.backupKeep;
+  if (settings.language !== 'auto' && !LANGUAGES.includes(settings.language)) settings.language = DEFAULT_SETTINGS.language;
   // Up to 0.5.x a theme was one background color. A color the user picked becomes a custom theme;
   // the defaults of 0.1.0 (#eef1f5, #16181c) and later were never picked, so they stay on the preset.
   const old = settings as Settings & { bgColorLight?: string; bgColorDark?: string };
@@ -243,23 +251,35 @@ function structureProblem(state: State, back: State): string | null {
   return [...problems.slice(0, MAX_SHOWN), ...(problems.length > MAX_SHOWN ? [`and ${problems.length - MAX_SHOWN} more`] : [])].join('; ');
 }
 
+/** An error whose message is a `msg.*` key of the page translations; `params` fill the placeholders of that text. The page shows it through tMsg. */
+export class MsgError extends Error {
+  params?: Record<string, string | number>;
+  constructor(key: string, params?: Record<string, string | number>) {
+    super(key);
+    this.params = params;
+  }
+}
+
 /** The backup file text, checked by reading it back the way import does. Throws, naming the problem, if the board did not survive. */
 export function serializeBackup(state: State): string {
   const json = JSON.stringify(buildBackup(state));
   const problem = structureProblem(state, parseImport(JSON.parse(json)).state);
-  if (problem) throw new Error(`The backup failed its structure check (${problem}) and was not uploaded.`);
+  if (problem) throw new MsgError('msg.importBadStructure', { problem });
   return json;
 }
 
-/** Accepts our own backup (older ones also carry thumbs and bg) or a Speed Dial 2 export. */
-export function parseImport(json: any): BackupData {
+/**
+ * Accepts our own backup (older ones also carry thumbs and bg) or a Speed Dial 2 export.
+ * `home` and `group` name the first group and a nameless group when the file has none; the page passes them in the active language.
+ */
+export function parseImport(json: any, home = 'Home', group = 'Group'): BackupData {
   if (json && json.app === APP_ID && json.state) {
-    return { state: normalizeState(json.state), thumbs: json.thumbs || {}, bg: json.bg || null };
+    return { state: normalizeState(json.state, home), thumbs: json.thumbs || {}, bg: json.bg || null };
   }
   if (json && Array.isArray(json.dials) && Array.isArray(json.groups)) {
-    return { state: fromSpeedDial2(json), thumbs: {}, bg: null };
+    return { state: fromSpeedDial2(json, home, group), thumbs: {}, bg: null };
   }
-  throw new Error('Unknown file format');
+  throw new MsgError('msg.importUnknownFormat');
 }
 
 const RADIUS: Record<string, number> = { none: 0, small: 8, medium: 12, large: 18 };
@@ -274,14 +294,14 @@ type SD2Item = { id: number; position?: number };
 const byPosition = (a: SD2Item, b: SD2Item) => (a.position ?? 999) - (b.position ?? 999) || a.id - b.id;
 
 /** Speed Dial 2 export: { groups, dials, preferences }, loosely typed. */
-export function fromSpeedDial2(src: any): State {
+export function fromSpeedDial2(src: any, home = 'Home', group = 'Group'): State {
   const prefs = src.preferences || {};
   const groups = [...src.groups].sort(byPosition);
-  if (!groups.some((g) => g.id === 0)) groups.unshift({ id: 0, title: prefs.defaultGroupName || 'Home' });
+  if (!groups.some((g) => g.id === 0)) groups.unshift({ id: 0, title: prefs.defaultGroupName || home });
   else groups.sort((a, b) => (a.id === 0 ? -1 : b.id === 0 ? 1 : 0));
 
   const ids = new Map<number, string>(groups.map((g) => [g.id, uid()]));
-  const outGroups: Group[] = groups.map((g) => ({ id: ids.get(g.id)!, title: (g.title || '').trim() || 'Group' }));
+  const outGroups: Group[] = groups.map((g) => ({ id: ids.get(g.id)!, title: (g.title || '').trim() || group }));
 
   const dials: Dial[] = [...src.dials]
     .filter((d) => d.url)
@@ -402,12 +422,11 @@ export const hasLook = (d: Dial, stored?: string) => !isAuto(d) || !!d.image || 
 
 export const ADD_PAGE = 'add-page';
 
-/** The "Add page to Zemolu" context menu: one item for one group, else a parent with a child per group (emoji + name, in group order). */
-export function addPageMenu(groups: Group[]): { id: string; title: string; parentId?: string }[] {
-  const title = 'Add page to Zemolu';
+/** The context menu (`title` and `groupFallback` come from WORKER_STRINGS): one item for one group, else a parent with a child per group (emoji + name, in group order). */
+export function addPageMenu(groups: Group[], title: string, groupFallback: string): { id: string; title: string; parentId?: string }[] {
   if (groups.length < 2) return [{ id: ADD_PAGE, title }];
   // Chrome reads a single "&" in a menu title as a keyboard mnemonic
-  const label = (g: Group) => `${g.emoji ? g.emoji + ' ' : ''}${g.title.trim()}`.trim() || 'Group';
+  const label = (g: Group) => `${g.emoji ? g.emoji + ' ' : ''}${g.title.trim()}`.trim() || groupFallback;
   const child = (g: Group) => ({ id: `${ADD_PAGE}:${g.id}`, parentId: ADD_PAGE, title: label(g).replaceAll('&', '&&') });
   return [{ id: ADD_PAGE, title }, ...groups.map(child)];
 }

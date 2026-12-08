@@ -1,20 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { type Key, t } from '../i18n/index.ts';
 import './EmojiPicker.css';
 
 const BATCH = 40; // 8 columns x 5 rows
 
+/** Category names, indexed like EMOJI_GROUPS in emoji-data.ts. */
+const CATEGORIES: Key[] = ['emoji.cat0', 'emoji.cat1', 'emoji.cat2', 'emoji.cat3', 'emoji.cat4', 'emoji.cat5', 'emoji.cat6', 'emoji.cat7', 'emoji.cat8'];
+
 type Item = { emoji: string; group: number; words: string };
-let cache: { groups: string[]; all: Item[] } | null = null;
+let cache: { all: Item[] } | null = null;
 
 /** The emoji list (~90 KB) is a separate chunk, loaded on first use. */
 async function loadEmoji() {
   if (cache) return cache;
-  const { EMOJI_GROUPS, EMOJI_DATA } = await import('../emoji-data.ts');
+  const { EMOJI_DATA } = await import('../emoji-data.ts');
   const all = EMOJI_DATA.split('\n').map((line) => {
     const space = line.indexOf(' ');
     return { group: +line[0], emoji: line.slice(1, space), words: line.slice(space + 1) };
   });
-  return (cache = { groups: EMOJI_GROUPS, all });
+  return (cache = { all });
 }
 
 /**
@@ -57,13 +61,13 @@ export function EmojiPicker({ value, onPick, id }: { value: string; onPick: (emo
   const cells = [];
   for (let i = 0; i < Math.min(shown, list.length); i++) {
     const it = list[i];
-    if (!q && (i === 0 || list[i - 1].group !== it.group)) cells.push(<div key={'g' + it.group} class="emoji-cat">{data!.groups[it.group]}</div>);
+    if (!q && (i === 0 || list[i - 1].group !== it.group)) cells.push(<div key={'g' + it.group} class="emoji-cat">{t(CATEGORIES[it.group])}</div>);
     cells.push(<button key={it.emoji} type="button" class={it.emoji === value ? 'active' : undefined} onClick={() => onPick(it.emoji)}>{it.emoji}</button>);
   }
 
   return (
     <div class="emoji-picker" id={id}>
-      <input type="search" class="emoji-search" placeholder="Search emoji" autocomplete="off" value={query}
+      <input type="search" class="emoji-search" placeholder={t('emoji.search')} autocomplete="off" value={query}
         onInput={(e) => search(e.currentTarget.value)}
         onKeyDown={(e) => {
           // Enter would submit the surrounding form; pick the first match instead

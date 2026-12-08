@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Zemolu - Speed Dial dan Bookmark Visual",
+    "description": "Extension name in the Chrome Web Store and on chrome://extensions. Keep the form Brand - descriptive part with a plain hyphen, keep the brand Zemolu, translate only the descriptive part. At most 75 characters."
+  },
+  "extDescription": {
+    "message": "Pintasan tab baru dengan grup, pratinjau situs, sinkronisasi browser, dan pencadangan otomatis ke Google Drive.",
+    "description": "Short extension description shown in the Chrome Web Store and on chrome://extensions. Keep Google Drive. At most 132 characters."
+  },
+  "actionTitle": {
+    "message": "Zemolu - Tab Baru",
+    "description": "Tooltip of the extension toolbar button. Keep the brand Zemolu. A few words."
+  }
+}

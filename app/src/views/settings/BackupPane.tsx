@@ -1,9 +1,10 @@
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
-import { backupNow, CLEANUP_FAILED, connectDrive, deleteSurplus, disconnectDrive, exportBoard, importFile, keepSurplus, restoreCloud } from '../../actions.ts';
+import { backupNow, connectDrive, deleteSurplus, disconnectDrive, exportBoard, importFile, keepSurplus, restoreCloud } from '../../actions.ts';
 import { surplusFor } from '../../backup.ts';
 import * as drive from '../../drive.ts';
 import { BACKUP_KEEP_OPTIONS, type BackupKeep } from '../../format.ts';
+import { type Key, lang, t, tMsg } from '../../i18n/index.ts';
 import { backupMeta, cloudList, setSetting, settings, syncMeta } from '../../state.ts';
 import { Button } from '../../ui/Button.tsx';
 import { Hint } from '../../ui/Field.tsx';
@@ -14,21 +15,24 @@ import { Seg } from '../../ui/Seg.tsx';
 import './BackupPane.css';
 import { SegRow } from './controls.tsx';
 
-const fmtDate = (t: number | string) => new Date(t).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-const fmtSize = (b: number) => (b > 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
+const fmtDate = (when: number | string) => new Date(when).toLocaleString(lang.value, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const fmtSize = (b: number) =>
+  b > 1048576
+    ? new Intl.NumberFormat(lang.value, { style: 'unit', unit: 'megabyte', maximumFractionDigits: 1 }).format(b / 1048576)
+    : new Intl.NumberFormat(lang.value, { style: 'unit', unit: 'kilobyte' }).format(Math.max(1, Math.round(b / 1024)));
 
-const BACKUP_HINTS = {
-  daily: 'Automatic daily backup to a "Zemolu Backups" folder.',
-  weekly: 'Automatic weekly backup to a "Zemolu Backups" folder.',
-  monthly: 'Automatic monthly backup to a "Zemolu Backups" folder.',
-  off: 'Automatic backup is off.',
+const BACKUP_HINTS: Record<'daily' | 'weekly' | 'monthly' | 'off', Key> = {
+  daily: 'backup.hintDaily',
+  weekly: 'backup.hintWeekly',
+  monthly: 'backup.hintMonthly',
+  off: 'backup.hintOff',
 };
 
-/** `now` adds the pointer to "Back up now", only for the card that has that button. */
+/** `now` adds the pointer to "Back up now", only for the card that has that button. The folder name is never translated. */
 const backupHint = (now = false) => {
   const { backupFrequency, backupKeep } = settings.value;
-  const off = now && backupFrequency === 'off' ? ' Use "Back up now" to save a copy.' : '';
-  return `${BACKUP_HINTS[backupFrequency]}${off} The ${backupKeep} newest backups are kept.`;
+  const off = now && backupFrequency === 'off' ? ' ' + t('backup.hintUseNow', { button: t('backup.backUpNow') }) : '';
+  return `${t(BACKUP_HINTS[backupFrequency], { folder: drive.FOLDER_NAME })}${off} ${t('backup.keepNewest', { count: backupKeep })}`;
 };
 
 /** Card with an icon, a name and a status line with a colored dot. */
@@ -47,12 +51,12 @@ function Card({ id, icon, name, status, dot, children }: { id: string; icon: Ico
 function SyncCard() {
   const m = syncMeta.value;
   return (
-    <Card id="syncBox" icon="sync" name="Browser sync" dot={m.error ? 'bad' : m.last ? 'ok' : ''}
-      status={m.error ? 'Not syncing' : m.last ? 'Synced ' + fmtDate(m.last) : 'Waiting for first sync'}>
-      {m.error && <p class="drive-error">{m.error}</p>}
+    <Card id="syncBox" icon="sync" name={t('backup.syncName')} dot={m.error ? 'bad' : m.last ? 'ok' : ''}
+      status={m.error ? t('backup.syncFailed') : m.last ? t('backup.syncDone', { date: fmtDate(m.last) }) : t('backup.syncWaiting')}>
+      {m.error && <p class="drive-error">{tMsg(m.error, { used: Math.round((m.bytes ?? 0) / 1024) })}</p>}
       <Hint>
-        Tiles, groups and settings follow your browser account and come back after a reinstall. Previews are not synced.
-        {m.bytes ? ` Using ${Math.round(m.bytes / 1024)} KB of 100 KB.` : ''}
+        {t('backup.syncHint')}
+        {m.bytes ? ' ' + t('backup.syncUsage', { used: fmtSize(m.bytes), total: fmtSize(100 * 1024) }) : ''}
       </Hint>
     </Card>
   );
@@ -75,46 +79,46 @@ function DriveCard() {
   };
 
   if (!drive.isConfigured()) {
-    return <Card id="driveBox" icon="cloud" name="Google Drive" status="Not configured" dot="">
+    return <Card id="driveBox" icon="cloud" name="Google Drive" status={t('backup.driveNotConfigured')} dot="">
       <Hint>Set GOOGLE_CLIENT_ID in src/config.ts to enable cloud backup.</Hint>
     </Card>;
   }
   if (!m.driveConnected) {
-    return <Card id="driveBox" icon="cloud" name="Google Drive" status="Not connected" dot="">
+    return <Card id="driveBox" icon="cloud" name="Google Drive" status={t('backup.driveNotConnected')} dot="">
       <Hint>{backupHint()}</Hint>
-      <div class="btn-row"><Button variant="primary" onClick={connectDrive}>Connect Google Drive</Button></div>
+      <div class="btn-row"><Button variant="primary" onClick={connectDrive}>{t('backup.driveConnect')}</Button></div>
     </Card>;
   }
   return (
-    <Card id="driveBox" icon="cloud" name="Google Drive" status={m.last ? 'Last backup ' + fmtDate(m.last) : 'No backups yet'} dot={m.needsAuth || m.error ? 'bad' : 'ok'}>
-      {m.error && <p class="drive-error">{m.error}</p>}
-      {m.warning && <p class="drive-warn">{m.warning}</p>}
-      {m.cleanupFailed && <p class="drive-warn">{CLEANUP_FAILED}</p>}
+    <Card id="driveBox" icon="cloud" name="Google Drive" status={m.last ? t('backup.driveLast', { date: fmtDate(m.last) }) : t('backup.driveNone')} dot={m.needsAuth || m.error ? 'bad' : 'ok'}>
+      {m.error && <p class="drive-error">{tMsg(m.error)}</p>}
+      {m.warning && <p class="drive-warn">{tMsg(m.warning, { folder: drive.FOLDER_NAME })}</p>}
+      {m.cleanupFailed && <p class="drive-warn">{t('backup.cleanupFailed')}</p>}
       {!!surplus.length && <>
-        <p class="drive-warn">{surplus.length === 1 ? '1 older backup is over your Keep limit.' : `${surplus.length} older backups are over your Keep limit.`}</p>
-        <div class="btn-row surplus-actions"><Button variant="danger" disabled={surplusBusy} onClick={surplusAction(deleteSurplus)}>Delete them</Button><Button disabled={surplusBusy} onClick={surplusAction(keepSurplus)}>Keep them</Button></div>
+        <p class="drive-warn">{t('backup.surplusNotice', { count: surplus.length })}</p>
+        <div class="btn-row surplus-actions"><Button variant="danger" disabled={surplusBusy} onClick={surplusAction(deleteSurplus)}>{t('backup.deleteThem')}</Button><Button disabled={surplusBusy} onClick={surplusAction(keepSurplus)}>{t('backup.keepThem')}</Button></div>
       </>}
       {list && (
         <ul class="backup-list">
           {list.length
             ? list.map((f, i) => (
               <li key={f.id}>
-                <span><span class="when">{fmtDate(f.createdTime)}{i === 0 && <small class="latest"><i class="dot accent" />Latest</small>}</span><small>{f.dials} tiles, {fmtSize(f.size)}</small></span>
-                <Button onClick={() => restoreCloud(f)}>Restore</Button>
+                <span><span class="when">{fmtDate(f.createdTime)}{i === 0 && <small class="latest"><i class="dot accent" />{t('backup.latest')}</small>}</span><small>{t('backup.fileInfo', { count: f.dials, size: fmtSize(f.size) })}</small></span>
+                <Button onClick={() => restoreCloud(f)}>{t('backup.restore')}</Button>
               </li>
             ))
-            : <li><small>No backups in the cloud yet</small></li>}
+            : <li><small>{t('backup.cloudEmpty')}</small></li>}
         </ul>
       )}
       <div class="btn-row">
         {m.needsAuth
-          ? <Button variant="primary" onClick={connectDrive}>Reconnect</Button>
+          ? <Button variant="primary" onClick={connectDrive}>{t('common.reconnect')}</Button>
           : <Button variant="primary" disabled={busy} onClick={async () => {
             setBusy(true);
             await backupNow();
             setBusy(false);
-          }}>Back up now</Button>}
-        <Button onClick={disconnectDrive}>Disconnect</Button>
+          }}>{t('backup.backUpNow')}</Button>}
+        <Button onClick={disconnectDrive}>{t('backup.disconnect')}</Button>
       </div>
     </Card>
   );
@@ -124,14 +128,14 @@ function AutoBackupSection() {
   if (!drive.isConfigured() || !backupMeta.value.driveConnected) return null;
   return (
     <>
-      <Section title="Automatic backup">
-        <SegRow k="backupFrequency" label="Frequency" options={[
-          { value: 'daily', label: 'Daily' },
-          { value: 'weekly', label: 'Weekly' },
-          { value: 'monthly', label: 'Monthly' },
-          { value: 'off', label: 'Off' },
+      <Section title={t('backup.sectionAuto')}>
+        <SegRow k="backupFrequency" label={t('backup.frequency')} stack options={[
+          { value: 'daily', label: t('backup.freqDaily') },
+          { value: 'weekly', label: t('backup.freqWeekly') },
+          { value: 'monthly', label: t('backup.freqMonthly') },
+          { value: 'off', label: t('backup.freqOff') },
         ]} />
-        <Row label="Keep" hint="Newest backups">
+        <Row label={t('backup.keepLabel')} hint={t('backup.keepHint')}>
           <Seg setting="backupKeep" value={String(settings.value.backupKeep)}
             options={BACKUP_KEEP_OPTIONS.map((n) => ({ value: String(n), label: String(n) }))}
             onValue={(v) => setSetting('backupKeep', Number(v) as BackupKeep)} />
@@ -147,12 +151,12 @@ export const BackupPane = () => (
     <SyncCard />
     <DriveCard />
     <AutoBackupSection />
-    <Section title="File">
-      <Row label="Export" hint="Save tiles, groups and settings to a JSON file in Downloads">
-        <Button id="exportBtn" onClick={exportBoard}>Export</Button>
+    <Section title={t('backup.sectionFile')}>
+      <Row label={t('backup.exportLabel')} hint={t('backup.exportHint')}>
+        <Button id="exportBtn" onClick={exportBoard}>{t('backup.exportButton')}</Button>
       </Row>
-      <Row label="Import" hint="This extension's backups or Speed Dial 2 exports">
-        <FileButton id="importBtn" inputId="importFile" accept="application/json,.json" onFile={importFile}>Import</FileButton>
+      <Row label={t('backup.importLabel')} hint={t('backup.importHint')}>
+        <FileButton id="importBtn" inputId="importFile" accept="application/json,.json" onFile={importFile}>{t('backup.importButton')}</FileButton>
       </Row>
     </Section>
   </>

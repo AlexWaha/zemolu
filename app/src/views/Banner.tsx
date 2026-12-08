@@ -1,4 +1,6 @@
 import { connectDrive, dismissWarning } from '../actions.ts';
+import { FOLDER_NAME } from '../drive.ts';
+import { t, tMsg } from '../i18n/index.ts';
 import { backupMeta } from '../state.ts';
 import { Button } from '../ui/Button.tsx';
 import './Banner.css';
@@ -7,10 +9,10 @@ import './Banner.css';
 export function Banner() {
   const m = backupMeta.value;
   if (m.driveConnected && m.needsAuth) {
-    return <div id="banner" class="banner"><span>Google Drive backup is paused: sign-in expired.</span><Button onClick={connectDrive}>Reconnect</Button></div>;
+    return <div id="banner" class="banner"><span>{t('banner.driveExpired')}</span><Button onClick={connectDrive}>{t('common.reconnect')}</Button></div>;
   }
   if (m.warning) {
-    return <div id="banner" class="banner"><span>{m.warning}</span><Button onClick={dismissWarning}>Dismiss</Button></div>;
+    return <div id="banner" class="banner"><span>{tMsg(m.warning, { folder: FOLDER_NAME })}</span><Button onClick={dismissWarning}>{t('banner.dismiss')}</Button></div>;
   }
   return null;
 }

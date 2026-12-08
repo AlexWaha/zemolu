@@ -2,8 +2,11 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  addPageGroup, addPageMenu, adoptPreview, applyLook, buildBackup, chunksSize, compactForSync, DARK_THEMES, DEFAULT_SETTINGS, type Dial, emptyState, fromSpeedDial2, isBackupDue, isInterstitial, LIGHT_THEMES, normalizeState, older, pageMetaPatch, parseImport, planRotation, serializeBackup, shouldClearNeedsAuth, SYNC_QUOTA, toChunks, urlMatches,
+  addPageGroup, addPageMenu, adoptPreview, applyLook, buildBackup, chunksSize, compactForSync, DARK_THEMES, DEFAULT_SETTINGS, type Dial, emptyState, fromSpeedDial2, isBackupDue, isInterstitial, LIGHT_THEMES, type MsgError, normalizeState, older, pageMetaPatch, parseImport, planRotation, serializeBackup, shouldClearNeedsAuth, type State, SYNC_QUOTA, toChunks, urlMatches,
 } from '../src/format.ts';
+import { resolveLang, WORKER_STRINGS } from '../src/i18n/lang.ts';
+
+const badStructure = (e: Error) => e.message === 'msg.importBadStructure';
 
 const sd2 = {
   groups: [
@@ -60,7 +63,7 @@ const sd2 = {
   assert.deepEqual(own.thumbs, {}, 'backup carries no images');
   assert.equal(parseImport({ app: 'zemolu', state, thumbs: { a: 'data:x' } }).thumbs.a, 'data:x', 'old backups still restore images');
   assert.equal(parseImport(sd2).state.groups.length, 4);
-  assert.throws(() => parseImport({ hello: 1 }), /Unknown file format/);
+  assert.throws(() => parseImport({ hello: 1 }), (e: Error) => e.message === 'msg.importUnknownFormat', 'our own error is a key the page translates');
   assert.equal(normalizeState(null).groups.length, 1);
   assert.equal(normalizeState({ groups: [{ id: 'g', title: 'G' }], settings: { columns: 7 } }).settings.gap, 20, 'defaults merged');
 }
@@ -72,11 +75,11 @@ const sd2 = {
   const back = parseImport(JSON.parse(serializeBackup(state))).state;
   assert.equal(back.dials.length, 1, 'a valid board is serialized whole');
   assert.equal(back.groups.length, 1);
-  assert.throws(() => serializeBackup({ ...state, groups: [] }), /structure check/, 'no groups');
-  assert.throws(() => serializeBackup({ ...state, dials: {} as never }), /structure check/, 'dials are not a list');
-  assert.throws(() => serializeBackup({ ...state, dials: [{ ...state.dials[0], id: 5 as never }] }), /structure check/, 'a tile id is not a string');
-  assert.throws(() => serializeBackup({ ...state, dials: [{ ...state.dials[0], url: undefined as never }] }), /structure check/, 'a tile url is missing');
-  assert.throws(() => serializeBackup({ ...state, groups: [{ id: 7 as never, title: 'G' }] }), /structure check/, 'a group id is not a string');
+  assert.throws(() => serializeBackup({ ...state, groups: [] }), badStructure, 'no groups');
+  assert.throws(() => serializeBackup({ ...state, dials: {} as never }), badStructure, 'dials are not a list');
+  assert.throws(() => serializeBackup({ ...state, dials: [{ ...state.dials[0], id: 5 as never }] }), badStructure, 'a tile id is not a string');
+  assert.throws(() => serializeBackup({ ...state, dials: [{ ...state.dials[0], url: undefined as never }] }), badStructure, 'a tile url is missing');
+  assert.throws(() => serializeBackup({ ...state, groups: [{ id: 7 as never, title: 'G' }] }), badStructure, 'a group id is not a string');
 }
 
 // serializeBackup: a rich board passes (regression guard against a check that is too strict)
@@ -99,32 +102,41 @@ const sd2 = {
   assert.equal(back.dials.length, 5, 'every tile kind survives, an orphan does not block the backup');
 }
 
-// The structure check of a backup names the tile or group and the field that is wrong
+// The structure check of a backup names the tile or group and the field that is wrong, in English, as the parameter of msg.importBadStructure
 {
+  const problemOf = (state: unknown): string => {
+    try {
+      serializeBackup(state as State);
+    } catch (e) {
+      assert.equal((e as Error).message, 'msg.importBadStructure');
+      return String((e as MsgError).params!.problem);
+    }
+    return assert.fail('serializeBackup accepted a board that does not survive');
+  };
   const bad = emptyState();
   bad.dials.push({ id: 5, groupId: bad.groups[0].id, title: 'Shop', url: 'https://a.test', visits: 0, createdAt: 0 } as any);
-  assert.throws(() => serializeBackup(bad), /structure check.*tile 1: id is not text/);
+  assert.match(problemOf(bad), /tile 1: id is not text/);
   const noUrl = emptyState();
   noUrl.dials.push({ id: 'd1', groupId: noUrl.groups[0].id, title: 'Docs', url: 7, visits: 0, createdAt: 0 } as any);
-  assert.throws(() => serializeBackup(noUrl), /structure check.*tile 1 \(id d1\): url is not text/);
+  assert.match(problemOf(noUrl), /tile 1 \(id d1\): url is not text/);
   // Groups and tiles are checked separately, so both problems are reported; titles never appear in the message
   const both = emptyState();
   both.groups = [];
   both.dials.push({ id: 'd1', groupId: 'x', title: 'Secret bank', url: 7, visits: 0, createdAt: 0 } as any);
-  assert.throws(() => serializeBackup(both), (e: Error) => /group count changed \(0 -> 1\); tile count changed \(1 -> 0\)/.test(e.message) && !/Secret/.test(e.message));
+  assert.match(problemOf(both), /group count changed \(0 -> 1\); tile count changed \(1 -> 0\)/);
+  assert.doesNotMatch(problemOf(both), /Secret/);
   const badGroup = emptyState();
   (badGroup.groups[0] as any).id = 9;
-  assert.throws(() => serializeBackup(badGroup), /structure check.*group 1: id is not text/);
-}
+  assert.match(problemOf(badGroup), /group 1: id is not text/);
 
-// The structure check lists at most five problems, then how many more there are
-{
+  // At most five problems are listed, then how many more there are
   const many = emptyState();
   for (let i = 0; i < 7; i++) many.dials.push({ id: i as never, groupId: many.groups[0].id, title: 'T' + i, url: 'https://a.test', visits: 0, createdAt: 0 });
-  assert.throws(() => serializeBackup(many), (e: Error) => /tile 5: id is not text; and 2 more\)/.test(e.message) && !/tile 6/.test(e.message), 'five shown, two more counted');
+  assert.match(problemOf(many), /tile 5: id is not text; and 2 more$/, 'five shown, two more counted');
+  assert.doesNotMatch(problemOf(many), /tile 6/);
   const five = emptyState();
   for (let i = 0; i < 5; i++) five.dials.push({ id: i as never, groupId: five.groups[0].id, title: 'T' + i, url: 'https://a.test', visits: 0, createdAt: 0 });
-  assert.throws(() => serializeBackup(five), (e: Error) => /tile 5: id is not text\)/.test(e.message) && !/more/.test(e.message), 'exactly five: no "more"');
+  assert.match(problemOf(five), /tile 5: id is not text$/, 'exactly five: no "more"');
 }
 
 // 0.10.0 changed what needsAuth means: only an update from an older version resets it
@@ -435,10 +447,11 @@ const sd2 = {
 
 // "Add page to Zemolu" context menu
 {
+  const MENU = 'Add page to Zemolu';
   const g = (id: string, title: string, emoji?: string) => ({ id, title, emoji });
-  assert.deepEqual(addPageMenu([g('a', 'Home')]), [{ id: 'add-page', title: 'Add page to Zemolu' }], 'one group: a single item');
+  assert.deepEqual(addPageMenu([g('a', 'Home')], MENU, 'Group'), [{ id: 'add-page', title: 'Add page to Zemolu' }], 'one group: a single item');
   assert.deepEqual(
-    addPageMenu([g('a', 'Home', '🏠'), g('b', 'R&D'), g('c', 'Work')]),
+    addPageMenu([g('a', 'Home', '🏠'), g('b', 'R&D'), g('c', 'Work')], MENU, 'Group'),
     [
       { id: 'add-page', title: 'Add page to Zemolu' },
       { id: 'add-page:a', parentId: 'add-page', title: '🏠 Home' },
@@ -447,12 +460,50 @@ const sd2 = {
     ],
     'several groups: a parent with a child per group, in order, "&" escaped',
   );
-  assert.equal(addPageMenu([g('a', 'Home'), g('b', '  ')])[2].title, 'Group', 'an unnamed group without emoji gets a fallback title');
+  assert.equal(addPageMenu([g('a', 'Home'), g('b', '  ')], MENU, 'Gruppe')[2].title, 'Gruppe', 'an unnamed group without emoji gets a fallback title');
   const board = { groups: [g('a', 'Home'), g('b', 'Work')], settings: { ...DEFAULT_SETTINGS, lastGroup: 'b' } };
   assert.equal(addPageGroup('add-page:a', board), 'a', 'a child item names its group');
   assert.equal(addPageGroup('add-page', board), 'b', 'the single item uses the last group');
   assert.equal(addPageGroup('add-page:gone', board), 'b', 'a group deleted since falls back to the last group');
   assert.equal(addPageGroup('add-page:gone', { ...board, settings: { ...DEFAULT_SETTINGS, lastGroup: 'zzz' } }), 'a', 'then to the first group');
+}
+
+// The menu title and the first group come from WORKER_STRINGS for the Zemolu language, which may differ from the browser's
+{
+  const g = (id: string, title: string) => ({ id, title });
+  const titleFor = (setting: unknown, browser: string) => {
+    const w = WORKER_STRINGS[resolveLang(setting, browser)];
+    return addPageMenu([g('a', 'Home')], w.ctxAddPage, w.groupFallback)[0].title;
+  };
+  assert.equal(titleFor('auto', 'de-DE'), 'Seite zu Zemolu hinzufügen', 'auto follows the browser');
+  assert.equal(titleFor('ja', 'de-DE'), 'ページをZemoluに追加', 'a setting that differs from the browser wins');
+  assert.equal(titleFor('xx', 'de-DE'), 'Seite zu Zemolu hinzufügen', 'a junk setting behaves as auto');
+  assert.equal(titleFor('auto', 'nb'), 'Add page to Zemolu', 'an unsupported browser language gives English');
+  const w = WORKER_STRINGS[resolveLang('auto', 'pt-PT')];
+  assert.equal(addPageMenu([g('a', 'Home'), g('b', ' ')], w.ctxAddPage, w.groupFallback)[2].title, 'Grupo', 'a nameless group is titled in the Zemolu language');
+}
+
+// Default names for a first group and a nameless group come from the caller; without them the English ones stay
+{
+  const noHome = { ...sd2, preferences: {} };
+  assert.equal(normalizeState(null).groups[0].title, 'Home', 'no argument: Home');
+  assert.equal(normalizeState(null, 'Start').groups[0].title, 'Start');
+  assert.equal(normalizeState({ groups: [] }, 'Start').groups[0].title, 'Start', 'groups lost: the recovered group takes the name');
+  assert.equal(emptyState('Início').groups[0].title, 'Início');
+  assert.equal(fromSpeedDial2(noHome).groups[0].title, 'Home');
+  assert.equal(fromSpeedDial2(noHome, 'Start').groups[0].title, 'Start');
+  const nameless = { groups: [{ id: 1, title: ' ' }], dials: [], preferences: {} };
+  assert.deepEqual(fromSpeedDial2(nameless).groups.map((x) => x.title), ['Home', 'Group'], 'English defaults');
+  assert.deepEqual(parseImport(nameless, 'Start', 'Gruppe').state.groups.map((x) => x.title), ['Start', 'Gruppe'], 'parseImport passes both names on');
+  assert.equal(fromSpeedDial2({ ...nameless, preferences: { defaultGroupName: 'Mine' } }, 'Start').groups[0].title, 'Mine', 'a name from the file wins');
+}
+
+// resetSettings puts DEFAULT_SETTINGS back whole, so a chosen language returns to auto
+{
+  assert.equal(DEFAULT_SETTINGS.language, 'auto');
+  const chosen = normalizeState({ groups: [{ id: 'g', title: 'G' }], settings: { language: 'de' } }).settings;
+  assert.equal(chosen.language, 'de');
+  assert.equal({ ...DEFAULT_SETTINGS, lastGroup: 'g' }.language, 'auto');
 }
 
 // Optional smoke test with a real export

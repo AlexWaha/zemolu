@@ -1,6 +1,6 @@
 // Automatic Google Drive backup (frequency and number kept come from settings). Runs in the background worker; the page asks it by message.
 import * as drive from './drive.ts';
-import { isBackupDue, pageMetaPatch, planRotation, serializeBackup } from './format.ts';
+import { isBackupDue, MsgError, pageMetaPatch, planRotation, serializeBackup } from './format.ts';
 import { type BackupMeta, loadMeta, loadState, patchMeta } from './store.ts';
 
 /** After a failed attempt the automatic backup waits this long before it tries again. */
@@ -25,7 +25,7 @@ async function run({ force = false } = {}) {
 
     await drive.upload(`zemolu-${stamp()}.json`, serializeBackup(state), state.dials.length);
     // From here the backup is saved: a failure while tidying up is not a failed backup.
-    await patchMeta({ last: Date.now(), error: null, needsAuth: false, lastFailure: 0 });
+    await patchMeta({ last: Date.now(), error: null, errorParams: undefined, needsAuth: false, lastFailure: 0 });
     try {
       const files = await drive.list();
       // Read again: Keep may have been raised while the upload ran, and nothing inside the new window may go.
@@ -34,7 +34,7 @@ async function run({ force = false } = {}) {
       const { remove, surplus, suspicious } = planRotation(files, keep, kept);
       for (const f of remove) await drive.remove(f.id).catch(ignoreGone);
       return await patchMeta({
-        warning: suspicious ? 'Last backup has far fewer tiles than a previous one. Older backups were kept. Delete the older copies in the Zemolu Backups folder on Google Drive if the smaller board is intended.' : null,
+        warning: suspicious ? 'msg.backupShrunk' : null,
         surplus: surplus.map((f) => f.id),
         surplusKeep: keep,
         kept: kept.filter((id) => files.some((f) => f.id === id)),
@@ -46,7 +46,7 @@ async function run({ force = false } = {}) {
     }
   } catch (e) {
     // Only a sign-in refusal sets needsAuth; only a successful sign-in or upload clears it.
-    await patchMeta({ error: (e as Error).message, lastFailure: Date.now(), ...(drive.needsSignIn(e) && { needsAuth: true }) });
+    await patchMeta({ error: (e as Error).message, errorParams: (e as MsgError).params, lastFailure: Date.now(), ...(drive.needsSignIn(e) && { needsAuth: true }) });
     throw e;
   }
 }
@@ -86,7 +86,7 @@ async function confirmedSurplus(ids: string[]) {
   if (!Array.isArray(ids)) throw new Error('Bad request: ids must be a list');
   const meta = await loadMeta();
   const keep = (await loadState()).settings.backupKeep;
-  if (meta.surplusKeep !== keep) throw new Error('Your Keep setting changed since this list was made, nothing was changed.');
+  if (meta.surplusKeep !== keep) throw new MsgError('msg.keepChanged');
   const surplus = meta.surplus ?? [];
   return { meta, keep, surplus, confirmed: surplus.filter((id) => ids.includes(id)) };
 }

@@ -1,7 +1,9 @@
 // Things the user can do that touch more than one component: tiles, groups, previews, backup.
 import { surplusFor } from './backup.ts';
 import * as drive from './drive.ts';
-import { buildBackup, DEFAULT_SETTINGS, type Dial, type Group, isAuto, parseImport } from './format.ts';
+import { buildBackup, DEFAULT_SETTINGS, type Dial, type Group, isAuto, type MsgError, parseImport } from './format.ts';
+import { lang, type Params, resolveLang, t, tMsg } from './i18n/index.ts';
+import { WORKER_STRINGS } from './i18n/lang.ts';
 import { shrinkImage } from './image.ts';
 import { fetchIcon } from './site.ts';
 import { backupMeta, bgData, board, cloudList, currentGroupId, groupBgs, loadAll, setBg, setGroupBg, setThumb, thumbs, update } from './state.ts';
@@ -19,7 +21,7 @@ export const faviconUrl = (url: string) => `${chrome.runtime.getURL('/_favicon/'
 export function groupDials(groupId: string) {
   const { dials, settings } = board.value;
   const list = dials.filter((d) => d.groupId === groupId);
-  if (settings.sortBy === 'name') return list.sort((a, b) => a.title.localeCompare(b.title));
+  if (settings.sortBy === 'name') return list.sort((a, b) => a.title.localeCompare(b.title, lang.value));
   if (settings.sortBy === 'visits') return list.sort((a, b) => (b.visits || 0) - (a.visits || 0));
   return list;
 }
@@ -33,7 +35,7 @@ export const countVisit = (id: string) =>
   });
 
 export async function deleteDial(d: Dial) {
-  if (!(await confirm(`Delete "${d.title}"?`, 'Delete'))) return;
+  if (!(await confirm(t('confirm.deleteDial', { title: d.title }), t('common.delete')))) return;
   await update((s) => {
     s.dials = s.dials.filter((x) => x.id !== d.id);
   });
@@ -41,14 +43,14 @@ export async function deleteDial(d: Dial) {
 }
 
 export async function refreshPreview(d: Dial) {
-  toast('Opening the site to take a preview...');
+  toast(t('toast.previewOpening'));
   const ok = await chrome.runtime.sendMessage({ type: 'refreshPreview', dialId: d.id }).catch(() => false);
-  if (!ok) toast('Could not take a preview');
+  if (!ok) toast(t('toast.previewFailed'));
 }
 
 export async function refreshIcon(d: Dial) {
   const data = await fetchIcon(d.url);
-  if (!data) return toast('The site has no icon we can use');
+  if (!data) return toast(t('toast.noIcon'));
   await setThumb(d.id, data);
 }
 
@@ -65,7 +67,7 @@ export const sortDials = (order: string[]) =>
 /** A tile dropped on another group's tab goes to the end of that group. */
 export function moveDial(id: string, groupId: string) {
   const group = board.value.groups.find((g) => g.id === groupId)!;
-  toast(`Moved to ${group.title}`);
+  toast(t('toast.movedToGroup', { group: group.title }));
   return update((s) => {
     const dial = s.dials.find((d) => d.id === id)!;
     s.dials = s.dials.filter((d) => d !== dial);
@@ -88,10 +90,10 @@ export const sortGroups = (order: string[]) =>
   });
 
 export async function deleteGroup(g: Group) {
-  if (board.value.groups.length < 2) return toast('The last group cannot be deleted');
+  if (board.value.groups.length < 2) return toast(t('toast.lastGroup'));
   const dials = board.value.dials.filter((d) => d.groupId === g.id);
-  const text = dials.length ? `Delete group "${g.title}" and its ${dials.length} tiles?` : `Delete group "${g.title}"?`;
-  if (!(await confirm(text, 'Delete'))) return;
+  const text = dials.length ? t('confirm.deleteGroupWithTiles', { title: g.title, count: dials.length }) : t('confirm.deleteGroup', { title: g.title });
+  if (!(await confirm(text, t('common.delete')))) return;
   await update((s) => {
     s.dials = s.dials.filter((d) => d.groupId !== g.id);
     s.groups = s.groups.filter((x) => x.id !== g.id);
@@ -108,11 +110,11 @@ export async function setBgImage({ file, url }: { file?: string; url?: string })
 }
 
 export async function resetSettings() {
-  if (!(await confirm('Reset all settings to their defaults? Tiles and groups stay as they are.', 'Reset'))) return;
+  if (!(await confirm(t('confirm.resetSettings'), t('confirm.resetButton')))) return;
   const lastGroup = currentGroupId.value;
   await update((s) => void (s.settings = { ...DEFAULT_SETTINGS, lastGroup }));
   await setBg(null);
-  toast('Settings reset');
+  toast(t('toast.settingsReset'));
 }
 
 // ---------- backup ----------
@@ -126,11 +128,14 @@ export async function exportBoard() {
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 
+/** An error as the user reads it: our own `msg.*` keys are translated, foreign text (Chrome, Google, JSON.parse) is shown as it is. */
+const errorText = (e: unknown) => tMsg((e as Error).message, (e as MsgError).params);
+
 export async function importFile(file: File) {
   try {
     await applyImport(JSON.parse(await file.text()));
   } catch (e) {
-    toast('Import failed: ' + (e as Error).message);
+    toast(t('toast.importFailed', { error: errorText(e) }));
   }
 }
 
@@ -138,18 +143,20 @@ export async function restoreCloud(f: drive.CloudFile) {
   try {
     await applyImport(await drive.download(f.id));
   } catch (e) {
-    toast('Restore failed: ' + (e as Error).message);
+    toast(t('toast.restoreFailed', { error: errorText(e) }));
   }
 }
 
 async function applyImport(json: unknown) {
-  const data = parseImport(json);
-  const groups = data.state.groups.length;
-  const dials = data.state.dials.length;
-  if (!(await confirm(`Replace the current board with ${dials} tiles in ${groups} groups?`, 'Replace'))) return;
+  // The first group is named like the one a first run gets (store.loadState), a nameless group in the page language.
+  const { defaultGroup } = WORKER_STRINGS[resolveLang(board.value.settings.language, chrome.i18n.getUILanguage())];
+  const data = parseImport(json, defaultGroup, t('import.defaultGroup'));
+  const tiles = t('phrase.tiles', { count: data.state.dials.length });
+  const groups = t('phrase.groups', { count: data.state.groups.length });
+  if (!(await confirm(t('confirm.replaceBoard', { tiles, groups }), t('confirm.replaceButton')))) return;
   await store.replaceAll(data);
   await loadAll();
-  toast('Imported');
+  toast(t('toast.imported'));
   await refreshMissing();
 }
 
@@ -157,7 +164,7 @@ async function applyImport(json: unknown) {
 async function refreshMissing() {
   const todo = board.value.dials.filter((d) => !thumbs.value[d.id] && (d.thumb === 'icon' || (isAuto(d) && !d.image)));
   if (!todo.length) return;
-  if (!(await confirm(`Refresh previews for ${todo.length} tiles? Each site opens for a moment in its own window.`, 'Refresh'))) return;
+  if (!(await confirm(t('confirm.refreshPreviews', { count: todo.length }), t('confirm.refreshButton')))) return;
   let failed = 0;
   for (const d of todo) {
     const icon = d.thumb === 'icon' ? await fetchIcon(d.url) : null;
@@ -165,7 +172,7 @@ async function refreshMissing() {
     const ok = d.thumb === 'icon' ? !!icon : await chrome.runtime.sendMessage({ type: 'refreshPreview', dialId: d.id }).catch(() => false);
     if (!ok) failed++;
   }
-  toast(failed ? `Previews refreshed, ${failed} failed` : 'Previews refreshed');
+  toast(failed ? t('toast.previewsRefreshedFailed', { count: failed }) : t('toast.previewsRefreshed'));
 }
 
 export async function loadCloudList() {
@@ -181,66 +188,66 @@ export async function connectDrive() {
   try {
     await drive.connect();
   } catch (e) {
-    return toast('Google sign-in failed: ' + (e as Error).message);
+    return toast(t('toast.signInFailed', { error: errorText(e) }));
   }
   const connected = await inWorker({ type: 'connected' });
-  if (connected.error) return toast('Could not finish connecting: ' + connected.error);
+  if (connected.error) return toast(t('toast.connectFailed', { error: replyError(connected) }));
   backupMeta.value = await store.loadMeta();
   const first = await inWorker({ type: 'backup', force: false });
-  if (first.error) toast('Backup failed: ' + first.error);
+  if (first.error) toast(t('toast.backupFailed', { error: replyError(first) }));
   loadCloudList();
 }
 
 export async function disconnectDrive() {
-  const { error } = await inWorker({ type: 'disconnect' });
-  if (error) toast('Disconnect failed: ' + error);
+  const reply = await inWorker({ type: 'disconnect' });
+  if (reply.error) toast(t('toast.disconnectFailed', { error: replyError(reply) }));
   backupMeta.value = await store.loadMeta();
   cloudList.value = null;
 }
 
-export const CLEANUP_FAILED = 'Backup saved; older copies could not be cleaned up';
+/** What the service worker answers: an error is a `msg.*` key (with `errorParams`) or foreign text, like a stored one. */
+type WorkerReply = { error?: string; errorParams?: Params; skipped?: string; failed?: number; protectedCount?: number };
 
-type WorkerReply = { error?: string; skipped?: string; failed?: number; protectedCount?: number };
+const replyError = ({ error, errorParams }: WorkerReply) => tMsg(error!, errorParams);
 
 /** Backups, "Keep them" and "Delete them" run in the service worker, so its one-at-a-time queue covers the page, the alarm and start-up. */
 async function inWorker(message: object): Promise<WorkerReply> {
   const reply = await chrome.runtime.sendMessage(message).catch((e: Error) => ({ error: e.message }));
-  return reply && typeof reply === 'object' ? reply : { error: 'The extension did not answer' };
+  return reply && typeof reply === 'object' ? reply : { error: 'msg.extensionNoAnswer' };
 }
 
 export async function backupNow() {
-  const { error, skipped } = await inWorker({ type: 'backup', force: true });
+  const reply = await inWorker({ type: 'backup', force: true });
   backupMeta.value = await store.loadMeta();
-  if (error) toast('Backup failed: ' + error);
-  else if (skipped) toast('Google Drive is not connected, nothing was backed up');
-  else toast(backupMeta.value.cleanupFailed ? CLEANUP_FAILED : 'Backup saved to Google Drive');
+  if (reply.error) toast(t('toast.backupFailed', { error: replyError(reply) }));
+  else if (reply.skipped) toast(t('toast.backupNotConnected'));
+  else toast(backupMeta.value.cleanupFailed ? t('backup.cleanupFailed') : t('toast.backupSaved'));
   loadCloudList();
 }
 
 export async function dismissWarning() {
-  const { error } = await inWorker({ type: 'meta', patch: { warning: null } });
-  if (error) toast('Could not dismiss the warning: ' + error);
+  const reply = await inWorker({ type: 'meta', patch: { warning: null } });
+  if (reply.error) toast(t('toast.dismissWarningFailed', { error: replyError(reply) }));
 }
 
 /** The files the notice is showing right now: the worker acts on these ids only. */
 const shownSurplus = () => surplusFor(backupMeta.value, board.value.settings.backupKeep);
 
 export async function keepSurplus() {
-  const { error } = await inWorker({ type: 'keepSurplus', ids: shownSurplus() });
-  if (error) toast('Could not save the choice: ' + error);
+  const reply = await inWorker({ type: 'keepSurplus', ids: shownSurplus() });
+  if (reply.error) toast(t('toast.saveChoiceFailed', { error: replyError(reply) }));
 }
 
 export async function deleteSurplus() {
   const ids = shownSurplus();
-  const count = ids.length;
-  const question = count === 1 ? 'Delete 1 older backup from Google Drive?' : `Delete ${count} older backups from Google Drive?`;
-  if (!(await confirm(question, 'Delete'))) return;
-  const { error, failed = 0, protectedCount = 0 } = await inWorker({ type: 'deleteSurplus', ids });
-  if (error) toast('Delete failed: ' + error);
+  if (!(await confirm(t('confirm.deleteOlderBackups', { count: ids.length }), t('common.delete')))) return;
+  const reply = await inWorker({ type: 'deleteSurplus', ids });
+  const { failed = 0, protectedCount = 0 } = reply;
+  if (reply.error) toast(t('toast.deleteFailed', { error: replyError(reply) }));
   else {
     const notes = [];
-    if (failed) notes.push(failed === 1 ? '1 older backup could not be deleted' : `${failed} older backups could not be deleted`);
-    if (protectedCount) notes.push(protectedCount === 1 ? '1 backup was kept because it is protected' : `${protectedCount} backups were kept because they are protected`);
+    if (failed) notes.push(t('toast.deleteOlderFailed', { count: failed }));
+    if (protectedCount) notes.push(t('toast.backupsProtected', { count: protectedCount }));
     if (notes.length) toast(notes.join('. '));
   }
   loadCloudList();

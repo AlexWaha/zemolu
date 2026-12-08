@@ -42,7 +42,7 @@ export async function push() {
   const chunks = toChunks(json);
   const bytes = chunksSize(chunks);
   if (bytes > SYNC_QUOTA * 0.95) {
-    return setSyncMeta({ error: `Too many tiles for browser sync (${Math.round(bytes / 1024)} KB of 100 KB)` });
+    return setSyncMeta({ error: 'msg.syncQuota', bytes });
   }
   const old = (await sync.get<{ 'sd:meta'?: RemoteMeta }>('sd:meta'))['sd:meta'];
   const items: Record<string, unknown> = { 'sd:meta': { chunks: chunks.length, length: json.length, device: await deviceId(), at: Date.now() } };

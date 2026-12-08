@@ -1,5 +1,6 @@
 import type { ComponentChildren, CSSProperties } from 'preact';
 import { useState } from 'preact/hooks';
+import { t } from '../i18n/index.ts';
 import { readFile } from '../image.ts';
 import './DropZone.css';
 import { Icon } from './Icon.tsx';
@@ -7,7 +8,7 @@ import { cx } from './util.ts';
 
 export type DroppedImage = { file?: string; url?: string };
 
-const hasImage = (e: DragEvent) => !!e.dataTransfer && [...e.dataTransfer.types].some((t) => t === 'Files' || t === 'text/uri-list');
+const hasImage = (e: DragEvent) => !!e.dataTransfer && [...e.dataTransfer.types].some((type) => type === 'Files' || type === 'text/uri-list');
 
 /**
  * Area that accepts images dropped on it: files (as a data URL) or links dragged from another page.
@@ -49,4 +50,4 @@ export function DropZone({ onImage, class: cls, id, style, children }: {
 }
 
 /** "Drop an image here" placeholder for an empty DropZone. */
-export const DropHint = () => <span class="drop-hint"><Icon name="image" />Drop an image here</span>;
+export const DropHint = () => <span class="drop-hint"><Icon name="image" />{t('drop.hint')}</span>;

@@ -13,7 +13,7 @@
     "typecheck": "tsc",
     "zip": "npm run build && node scripts/zip.ts",
     "emoji": "node scripts/emoji.ts",
-    "test": "node tests/run.ts && node tests/sync.ts && node tests/drive.ts && node tests/preview.ts"
+    "test": "node tests/run.ts && node tests/sync.ts && node tests/drive.ts && node tests/preview.ts && node tests/i18n.ts && node tests/dist.ts"
   },
   "devDependencies": {
     "@types/chrome": "^0.3.9",

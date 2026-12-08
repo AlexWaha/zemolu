@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Zemolu - Hızlı Erişim ve Görsel Yer İmleri",
+    "description": "Extension name in the Chrome Web Store and on chrome://extensions. Keep the form Brand - descriptive part with a plain hyphen, keep the brand Zemolu, translate only the descriptive part. At most 75 characters."
+  },
+  "extDescription": {
+    "message": "Yeni sekmede gruplar, site önizlemeleri, tarayıcı senkronizasyonu ve otomatik Google Drive yedeklemesiyle kısayollar.",
+    "description": "Short extension description shown in the Chrome Web Store and on chrome://extensions. Keep Google Drive. At most 132 characters."
+  },
+  "actionTitle": {
+    "message": "Zemolu - Yeni Sekme",
+    "description": "Tooltip of the extension toolbar button. Keep the brand Zemolu. A few words."
+  }
+}

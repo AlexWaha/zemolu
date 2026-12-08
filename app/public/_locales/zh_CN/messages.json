@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Zemolu - 快速拨号与可视化书签",
+    "description": "Extension name in the Chrome Web Store and on chrome://extensions. Keep the form Brand - descriptive part with a plain hyphen, keep the brand Zemolu, translate only the descriptive part. At most 75 characters."
+  },
+  "extDescription": {
+    "message": "新标签页快捷方式，支持分组、网站预览、浏览器同步和 Google Drive 自动备份。",
+    "description": "Short extension description shown in the Chrome Web Store and on chrome://extensions. Keep Google Drive. At most 132 characters."
+  },
+  "actionTitle": {
+    "message": "Zemolu 新标签页",
+    "description": "Tooltip of the extension toolbar button. Keep the brand Zemolu. A few words."
+  }
+}

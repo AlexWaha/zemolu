@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Zemolu - Експрес-панель і візуальні закладки",
+    "description": "Extension name in the Chrome Web Store and on chrome://extensions. Keep the form Brand - descriptive part with a plain hyphen, keep the brand Zemolu, translate only the descriptive part. At most 75 characters."
+  },
+  "extDescription": {
+    "message": "Ярлики на новій вкладці: групи, прев’ю сайтів, синхронізація в браузері та автоматичне резервне копіювання в Google Drive.",
+    "description": "Short extension description shown in the Chrome Web Store and on chrome://extensions. Keep Google Drive. At most 132 characters."
+  },
+  "actionTitle": {
+    "message": "Zemolu - нова вкладка",
+    "description": "Tooltip of the extension toolbar button. Keep the brand Zemolu. A few words."
+  }
+}

@@ -2,6 +2,13 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). The version in `public/manifest.json` is the source of truth; every release gets a git tag `vX.Y.Z`.
 
+## Unreleased
+
+### Added
+- 15 languages: English, Spanish, German, French, Russian, Ukrainian, Italian, Brazilian Portuguese, Japanese, Simplified Chinese, Hindi, Turkish, Polish, Korean and Indonesian. The page follows the browser language; the new Language setting (Auto or one of the 15, each written in its own language) changes it at once, with no reload, also in other open new tabs and on other devices through sync. Plurals, dates, file sizes and percentages follow the language, tiles sorted by name use its collation, and "Reset settings" puts the language back to Auto.
+- The right-click "Add page to Zemolu" item, the name of the first group and the extension name, description and toolbar tooltip are translated too. The menu item and the first group follow the Language setting, not only the browser language; the name and description follow the browser language.
+- Warnings and errors Zemolu saves itself (the backup size warning, the browser sync size error, import and Google sign-in errors) are stored as keys and shown in the current language; text saved by an older version is shown as written. The Google Drive folder is still named "Zemolu Backups" in every language.
+
 ## 0.10.1 - 2026-12-07
 
 ### Fixed

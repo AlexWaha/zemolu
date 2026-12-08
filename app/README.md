@@ -33,6 +33,10 @@ The `key` in `manifest.json` pins the extension ID to `kefacikchdfdnlfnnijgngkif
 
 Backups go to a "Zemolu Backups" folder in your Drive. The extension can only see files it created.
 
+## Languages
+
+The page speaks 15 languages. The Language setting (Settings > Layout) is "Auto" by default, which follows the browser language; choosing another language applies at once and also sets the language of the right-click "Add page to Zemolu" item. English is bundled, every other language is its own chunk in `dist/assets/`, loaded from the extension package when chosen. Strings live in `src/i18n/en.ts` (the source, one comment per key); each other language is `src/i18n/<code>.ts`, and `public/_locales/<folder>/messages.json` holds the extension name, description and toolbar tooltip. The service worker imports only `src/i18n/lang.ts`.
+
 ## Development
 
 - `npm test` runs logic tests (Node runs the TypeScript directly); `node tests/run.ts <speed-dial-2-export.json>` adds a smoke test on a real export

@@ -1,0 +1,11 @@
+{
+  "extName": {
+    "message": "Zemolu - Accès rapide et favoris visuels"
+  },
+  "extDescription": {
+    "message": "Raccourcis du nouvel onglet avec groupes, aperçus, synchronisation du navigateur et sauvegarde automatique sur Google Drive."
+  },
+  "actionTitle": {
+    "message": "Zemolu - Nouvel onglet"
+  }
+}

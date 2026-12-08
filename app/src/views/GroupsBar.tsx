@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { deleteGroup, selectGroup, sortGroups } from '../actions.ts';
+import { t } from '../i18n/index.ts';
 import { useSortable } from '../sortable.ts';
 import { board, currentGroupId, groupEditor, settingsOpen } from '../state.ts';
 import { IconButton } from '../ui/Button.tsx';
@@ -68,12 +69,12 @@ export function GroupsBar() {
           <button key={g.id} class={cx('group-tab', g.id === active && 'active', shown && !shown.includes(g.id) && 'over')} data-id={g.id} title={g.title}
             onClick={() => selectGroup(g.id)}
             onDblClick={() => edit(g)}
-            onContextMenu={(e) => showMenu(e, [['Edit', () => edit(g)], ['Delete', () => deleteGroup(g), 'danger']])}>
+            onContextMenu={(e) => showMenu(e, [[t('common.edit'), () => edit(g)], [t('common.delete'), () => deleteGroup(g), 'danger']])}>
             {g.emoji && <span class="group-emoji">{g.emoji}</span>}
             {g.title}
           </button>
         ))}
-        <button type="button" id="moreGroups" class={cx('group-tab more', !hidden.length && 'over')} title="More groups"
+        <button type="button" id="moreGroups" class={cx('group-tab more', !hidden.length && 'over')} title={t('groups.more')}
           onClick={(e) => {
             e.stopPropagation();
             showMenu(e.currentTarget, hidden.map((g) => [label(g), () => selectGroup(g.id)]));
@@ -81,9 +82,9 @@ export function GroupsBar() {
           <Icon name="menu" />
         </button>
       </nav>
-      <IconButton id="addGroup" icon="plus" title="Add group" onClick={() => edit(null)} />
+      <IconButton id="addGroup" icon="plus" title={t('groups.add')} onClick={() => edit(null)} />
       <div class="spacer" />
-      <IconButton id="openSettings" icon="gear" title="Settings" onClick={() => (settingsOpen.value = !settingsOpen.value)} />
+      <IconButton id="openSettings" icon="gear" title={t('groups.settings')} onClick={() => (settingsOpen.value = !settingsOpen.value)} />
     </header>
   );
 }

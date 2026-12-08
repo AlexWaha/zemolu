@@ -1,0 +1,11 @@
+{
+  "extName": {
+    "message": "Zemolu - Speed Dial & visuelle Lesezeichen"
+  },
+  "extDescription": {
+    "message": "Verknüpfungen im neuen Tab mit Gruppen, Website-Vorschauen, Browser-Synchronisierung und automatischer Sicherung in Google Drive."
+  },
+  "actionTitle": {
+    "message": "Zemolu - Neuer Tab"
+  }
+}
