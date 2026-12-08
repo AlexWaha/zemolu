@@ -1,5 +1,5 @@
 import { connected, deleteSurplus, disconnect, keepSurplus, runBackup, updateMeta } from './backup.ts';
-import { adoptPreview, type Dial, hasLook, hostOf, isAuto, isInterstitial, uid, urlMatches } from './format.ts';
+import { adoptPreview, type Dial, hasLook, hostOf, isAuto, isInterstitial, older, shouldClearNeedsAuth, uid, urlMatches } from './format.ts';
 import { fetchOgImage, PREVIEW_WIDTH, resizeImage } from './site.ts';
 import { type BackupMeta, loadMeta, loadState, loadThumbs, saveState, setThumb } from './store.ts';
 import * as browserSync from './sync.ts';
@@ -13,14 +13,6 @@ const BACKUP_CHECK_MINUTES = 15;
 const checkBackup = () => runBackup().catch((e) => console.warn('Backup failed:', e.message));
 const warn = (what: string) => (e: Error) => console.warn(what, e.message);
 
-/** Is version `v` lower than `than` (x.y.z)? */
-const older = (v: string, than: string) => {
-  const a = v.split('.').map(Number);
-  const b = than.split('.').map(Number);
-  const i = a.findIndex((n, k) => n !== b[k]);
-  return i >= 0 && a[i] < b[i];
-};
-
 chrome.runtime.onInstalled.addListener(async ({ reason, previousVersion }) => {
   chrome.contextMenus.create({ id: 'add-page', title: 'Add page to Zemolu', contexts: ['page'] });
   // before 0.8.1 screenshots were stored 480 px wide: let the next visit to each site take a sharp one
@@ -29,8 +21,8 @@ chrome.runtime.onInstalled.addListener(async ({ reason, previousVersion }) => {
     for (const d of state.dials) if (d.thumb === 'capture') d.thumbAt = 0;
     await saveState(state);
   }
-  // 0.9.5 set needsAuth for every sign-in failure, offline included: clear it, a real expiry sets it again on the next silent sign-in.
-  if (reason === 'update' && (await loadMeta()).needsAuth) await updateMeta({ needsAuth: false });
+  // 0.9.5 set needsAuth for every sign-in failure, offline included: clear it once, a real expiry sets it again on the next silent sign-in.
+  if (reason === 'update' && shouldClearNeedsAuth(previousVersion) && (await loadMeta()).needsAuth) await updateMeta({ needsAuth: false });
   await browserSync.restoreIfEmpty().catch(warn('Sync restore failed:'));
   checkBackup();
 });
@@ -220,7 +212,7 @@ chrome.runtime.onMessage.addListener((msg: Message, _sender, reply) => {
     return true;
   }
   if (msg.type === 'deleteSurplus') {
-    deleteSurplus(msg.ids).then((failed) => reply({ failed }), fail);
+    deleteSurplus(msg.ids).then(reply, fail);
     return true;
   }
   if (msg.type !== 'refreshPreview' && msg.type !== 'ogPreview') return;

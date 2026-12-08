@@ -284,7 +284,7 @@ assert.equal((await store.loadState()).dials.length, 119, 'incomplete remote dat
 
   // "Delete them" removes exactly the recorded ids
   deletes.length = 0;
-  assert.equal(await deleteSurplus(surplus), 0);
+  assert.equal((await deleteSurplus(surplus)).failed, 0);
   assert.deepEqual(deletes, surplus, 'exactly the recorded files are deleted');
   assert.deepEqual((await store.loadMeta()).surplus, [], 'the notice is gone');
 
@@ -359,21 +359,21 @@ assert.equal((await store.loadState()).dials.length, 119, 'incomplete remote dat
   };
 
   await seed(5, ['f3', 'f5', 'f6', 'gone']);
-  assert.equal(await deleteSurplus(['f3', 'f5', 'f6', 'gone']), 0);
+  assert.deepEqual(await deleteSurplus(['f3', 'f5', 'f6', 'gone']), { failed: 0, protectedCount: 1 }, 'f3 is protected (inside the newest Keep), an id gone from Drive is not counted');
   assert.deepEqual(deletes, ['f5', 'f6'], 'never inside the newest Keep files, never an id that is no longer on Drive');
   assert.deepEqual((await store.loadMeta()).surplus, []);
 
   await seed(2, ['f3', 'f4', 'f5']);
   status.f3 = 500;
   status.f4 = 404;
-  assert.equal(await deleteSurplus(['f3', 'f4', 'f5']), 1, 'one delete failed');
+  assert.equal((await deleteSurplus(['f3', 'f4', 'f5'])).failed, 1, 'one delete failed');
   assert.deepEqual(deletes, ['f3', 'f4', 'f5'], 'a failure does not stop the others');
   assert.deepEqual((await store.loadMeta()).surplus, ['f3'], 'only the failed id stays, a 404 counts as deleted');
 
   await seed(2, ['f3', 'f4', 'f5']);
   delete status.f3;
   status.f4 = 401;
-  assert.equal(await deleteSurplus(['f3', 'f4', 'f5']), 2, 'the auth failure and the id after it are left');
+  assert.equal((await deleteSurplus(['f3', 'f4', 'f5'])).failed, 2, 'the auth failure and the id after it are left');
   const meta = await store.loadMeta();
   assert.deepEqual(meta.surplus, ['f4', 'f5']);
   assert.equal(meta.needsAuth, true, 'the Backup pane asks to reconnect');
@@ -619,7 +619,7 @@ assert.equal((await store.loadState()).dials.length, 119, 'incomplete remote dat
   // The page showed f3 and f4; a backup queued before the delete recomputes the whole surplus
   await seed(2, { surplus: ['f3', 'f4'], surplusKeep: 2 });
   const run = runBackup({ force: true });
-  const failed = await deleteSurplus(['f3', 'f4']);
+  const { failed } = await deleteSurplus(['f3', 'f4']);
   await run;
   assert.equal(failed, 0);
   assert.deepEqual(deletes, ['f2', 'f3', 'f4'], 'the run removes its own copy, "Delete them" only the two that were shown');
@@ -842,7 +842,7 @@ assert.equal((await store.loadState()).dials.length, 119, 'incomplete remote dat
   });
   const run = runBackup({ force: true });
   await new Promise((r) => setTimeout(r, 10)); // the run is now waiting for its DELETE
-  const failed = await deleteSurplus(['f10', 'f11']);
+  const { failed } = await deleteSurplus(['f10', 'f11']);
   await run;
   assert.equal(failed, 0);
   assert.deepEqual(deletes, ['f5', 'f10', 'f11'], 'the run removes its pushed-out copy first, then only the confirmed ids go');
@@ -877,6 +877,157 @@ assert.equal((await store.loadState()).dials.length, 119, 'incomplete remote dat
   await runBackup({ force: true });
   meta = await store.loadMeta();
   assert.equal(meta.cleanupFailed, false, 'a clean run clears the note');
+}
+
+// Follow-ups (task-0016)
+
+// Rotation: a 404 on the pushed-out copy means another device already removed it: not a cleanup failure
+{
+  use('a');
+  globalThis.fetch = (async (url: string, init: RequestInit = {}) => {
+    const json = (v: unknown) => new Response(JSON.stringify(v));
+    if (init.method === 'POST') return json({ id: 'new' });
+    if (init.method === 'DELETE') return new Response('Not Found', { status: 404 });
+    const files = Array.from({ length: 3 }, (_, i) => ({ id: 'f' + i, name: 'n', size: '1', createdTime: 'x', appProperties: { dials: '3' } }));
+    return json(url.includes('fields=id,trashed') ? { trashed: false } : { files });
+  }) as typeof fetch;
+  const { runBackup } = await import('../src/backup.ts');
+  await local.set({ driveToken: { token: 't', exp: Date.now() + 1e9 }, driveFolderId: 'f', backupMeta: { driveConnected: true, last: 0 }, state: emptyState() });
+  await runBackup({ force: true });
+  assert.equal((await store.loadMeta()).cleanupFailed, false, 'an already deleted copy is not a cleanup failure');
+}
+
+// "Delete them" reports how many confirmed ids were protected, so the page can say why they did not go
+{
+  use('a');
+  const { deleteSurplus } = await import('../src/backup.ts');
+  const deletes: string[] = [];
+  globalThis.fetch = (async (url: string, init: RequestInit = {}) => {
+    const json = (v: unknown) => new Response(JSON.stringify(v));
+    if (init.method === 'DELETE') {
+      deletes.push(url.split('/').pop()!);
+      return json({});
+    }
+    const files = Array.from({ length: 8 }, (_, i) => ({ id: 'f' + i, name: 'n', size: '1', createdTime: 'x', appProperties: { dials: '3' } }));
+    return json(url.includes('fields=id,trashed') ? { trashed: false } : { files });
+  }) as typeof fetch;
+  const base = emptyState();
+  await local.set({
+    driveToken: { token: 't', exp: Date.now() + 1e9 },
+    driveFolderId: 'f',
+    // f1 is inside the newest 2, f4 was marked kept meanwhile (another page), f6 and f7 are deletable
+    backupMeta: { driveConnected: true, last: 0, kept: ['f4'], surplus: ['f1', 'f4', 'f6', 'f7'], surplusKeep: 2 },
+    state: { ...base, settings: { ...base.settings, backupKeep: 2 } },
+  });
+  const result = await deleteSurplus(['f1', 'f4', 'f6', 'f7']);
+  assert.deepEqual(result, { failed: 0, protectedCount: 2 }, 'the two protected ids are counted');
+  assert.deepEqual(deletes, ['f6', 'f7'], 'only the unprotected ones are deleted');
+  assert.deepEqual((await store.loadMeta()).surplus, [], 'protected ids leave the notice');
+}
+
+// Connecting (possibly another account) clears the previous account's backup state
+{
+  use('a');
+  const { connected } = await import('../src/backup.ts');
+  await local.set({ backupMeta: { driveConnected: false, last: 12345, surplus: ['a'], surplusKeep: 5, warning: 'old warning', kept: ['k'], needsAuth: true, error: 'e', lastFailure: 9 } });
+  await connected();
+  const meta = await store.loadMeta();
+  assert.deepEqual([meta.last, meta.surplus, meta.surplusKeep, meta.warning], [0, [], undefined, null], 'last, surplus and warning are reset');
+  assert.deepEqual([meta.driveConnected, meta.needsAuth, meta.error, meta.lastFailure], [true, false, null, 0]);
+  assert.deepEqual(meta.kept, ['k'], 'kept ids stay: the next run drops the ones not on this account');
+}
+
+// A Drive request that never answers is aborted by a timeout, and the worker queue goes on
+{
+  use('a');
+  const realTimeout = AbortSignal.timeout.bind(AbortSignal);
+  const timeouts: number[] = [];
+  AbortSignal.timeout = (ms: number) => {
+    timeouts.push(ms);
+    return realTimeout(50);
+  };
+  globalThis.fetch = ((url: string, init: RequestInit = {}) =>
+    init.method === 'POST' || url.includes('fields=id,trashed')
+      ? new Promise((_, reject) => init.signal!.addEventListener('abort', () => reject(init.signal!.reason)))
+      : Promise.resolve(new Response(JSON.stringify({ files: [] })))) as typeof fetch;
+  const { runBackup, keepSurplus } = await import('../src/backup.ts');
+  await local.set({ driveToken: { token: 't', exp: Date.now() + 1e9 }, driveFolderId: 'f', backupMeta: { driveConnected: true, last: 0, surplus: ['x'], surplusKeep: 2 }, state: emptyState() });
+  const alive = setInterval(() => {}, 10); // AbortSignal.timeout timers are unref'd: keep node running while they fire
+  const hung = runBackup({ force: true });
+  const next = keepSurplus(['x']);
+  await assert.rejects(hung, (e: Error) => e.message === 'Google Drive did not answer in time. Try again later.', 'the hung request fails with a plain message instead of waiting forever');
+  assert.equal((await store.loadMeta()).error, 'Google Drive did not answer in time. Try again later.', 'the notice shows the plain message');
+  await next;
+  assert.deepEqual((await store.loadMeta()).kept, ['x'], 'the request queued behind it still ran');
+  assert.ok(timeouts.includes(20_000), 'ordinary requests time out after 20 s');
+  clearInterval(alive);
+  AbortSignal.timeout = realTimeout;
+}
+
+// An upload gets the longer timeout
+{
+  use('a');
+  const realTimeout = AbortSignal.timeout.bind(AbortSignal);
+  const timeouts: number[] = [];
+  AbortSignal.timeout = (ms: number) => {
+    timeouts.push(ms);
+    return realTimeout(ms);
+  };
+  globalThis.fetch = (async (url: string, init: RequestInit = {}) => {
+    const json = (v: unknown) => new Response(JSON.stringify(v));
+    if (init.method === 'POST') return json({ id: 'new' });
+    return json(url.includes('fields=id,trashed') ? { trashed: false } : { files: [] });
+  }) as typeof fetch;
+  const { runBackup } = await import('../src/backup.ts');
+  await local.set({ driveToken: { token: 't', exp: Date.now() + 1e9 }, driveFolderId: 'f', backupMeta: { driveConnected: true, last: 0 }, state: emptyState() });
+  await runBackup({ force: true });
+  assert.ok(timeouts.includes(60_000), 'the upload waits up to 60 s');
+  AbortSignal.timeout = realTimeout;
+}
+
+// A hung response body (headers arrived, the rest never does) shows the same plain message; a download gets the long timeout
+{
+  use('a');
+  const realTimeout = AbortSignal.timeout.bind(AbortSignal);
+  const timeouts: number[] = [];
+  AbortSignal.timeout = (ms: number) => {
+    timeouts.push(ms);
+    return realTimeout(50);
+  };
+  globalThis.fetch = (async (_url: string, init: RequestInit = {}) =>
+    new Response(new ReadableStream({ start: (c) => init.signal!.addEventListener('abort', () => c.error(init.signal!.reason)) }))) as typeof fetch;
+  const drive = await import('../src/drive.ts');
+  await local.set({ driveToken: { token: 't', exp: Date.now() + 1e9 } });
+  const alive = setInterval(() => {}, 10);
+  await assert.rejects(drive.download('x'), (e: Error) => e.message === 'Google Drive did not answer in time. Try again later.', 'a hung body read maps to the plain message');
+  assert.deepEqual(timeouts, [60_000], 'a download waits up to 60 s');
+  clearInterval(alive);
+  AbortSignal.timeout = realTimeout;
+}
+
+// "Delete them" and "Keep them" refuse a message whose ids are not a list
+{
+  use('a');
+  const { deleteSurplus, keepSurplus } = await import('../src/backup.ts');
+  let deletes = 0;
+  globalThis.fetch = (async (url: string, init: RequestInit = {}) => {
+    if (init.method === 'DELETE') deletes++;
+    const files = Array.from({ length: 8 }, (_, i) => ({ id: 'f' + i, name: 'n', size: '1', createdTime: 'x', appProperties: { dials: '3' } }));
+    return new Response(JSON.stringify(url.includes('fields=id,trashed') ? { trashed: false } : { files }));
+  }) as typeof fetch;
+  const base = emptyState();
+  await local.set({
+    driveToken: { token: 't', exp: Date.now() + 1e9 },
+    driveFolderId: 'f',
+    backupMeta: { driveConnected: true, last: 0, surplus: ['f6', 'f7'], surplusKeep: 2 },
+    state: { ...base, settings: { ...base.settings, backupKeep: 2 } },
+  });
+  // a string has .includes(), so "f6" would have matched as a substring
+  await assert.rejects(deleteSurplus('f6' as never), /ids must be a list/);
+  await assert.rejects(keepSurplus('f6' as never), /ids must be a list/);
+  await assert.rejects(deleteSurplus({ includes: () => true } as never), /ids must be a list/);
+  assert.equal(deletes, 0, 'nothing was deleted');
+  assert.deepEqual([(await store.loadMeta()).surplus, (await store.loadMeta()).kept ?? []], [['f6', 'f7'], []], 'nothing was kept either');
 }
 
 console.log('sync tests passed');

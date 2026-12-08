@@ -1,4 +1,5 @@
 // Pure data helpers: defaults, import/export formats, backup rotation. No chrome.* here.
+import type { BackupMeta } from './store.ts';
 
 export const APP_ID = 'zemolu';
 export const FORMAT_VERSION = 1;
@@ -64,6 +65,21 @@ export const BACKUP_INTERVAL: Record<BackupFrequency, number> = {
   monthly: 30 * 24 * 3600 * 1000,
   off: Infinity,
 };
+
+/** Is version `v` lower than `than` (x.y.z)? */
+export const older = (v: string, than: string) => {
+  const a = v.split('.').map(Number);
+  const b = than.split('.').map(Number);
+  const i = a.findIndex((n, k) => n !== b[k]);
+  return i >= 0 && a[i] < b[i];
+};
+
+/** 0.10.0 changed what `needsAuth` means (a real refusal only): only updates from an older version reset a flag set under the old meaning. */
+export const shouldClearNeedsAuth = (previousVersion: string | undefined): boolean => !!previousVersion && older(previousVersion, '0.10.0');
+
+/** The backupMeta fields the page may write; anything else in a `meta` message is dropped. */
+const PAGE_FIELDS = ['warning', 'error', 'needsAuth'] as const;
+export const pageMetaPatch = (patch: BackupMeta): BackupMeta => Object.fromEntries(PAGE_FIELDS.filter((k) => k in patch).map((k) => [k, patch[k]]));
 
 /** Is an automatic backup due? `last` is when the previous one finished (missing, 0 or in the future if the clock moved back: due). */
 export const isBackupDue = (frequency: BackupFrequency, last: number | undefined, now: number): boolean =>
@@ -222,7 +238,9 @@ function structureProblem(state: State, back: State): string | null {
     else if (typeof d.url !== 'string') problems.push(`tile ${i + 1} (id ${d.id}): url is not text`);
   }
   if (back.dials.length !== state.dials.length) problems.push(`tile count changed (${state.dials.length} -> ${back.dials.length})`);
-  return problems.length ? problems.join('; ') : null;
+  if (!problems.length) return null;
+  const MAX_SHOWN = 5;
+  return [...problems.slice(0, MAX_SHOWN), ...(problems.length > MAX_SHOWN ? [`and ${problems.length - MAX_SHOWN} more`] : [])].join('; ');
 }
 
 /** The backup file text, checked by reading it back the way import does. Throws, naming the problem, if the board did not survive. */

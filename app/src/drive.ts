@@ -4,6 +4,16 @@ import { GOOGLE_CLIENT_ID } from './config.ts';
 const SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const FOLDER_NAME = 'Zemolu Backups';
 const API = 'https://www.googleapis.com/drive/v3';
+/** A hung request must not block the worker's queue (Dismiss, Disconnect, Keep, Delete behind it): uploads and downloads get longer. */
+const TIMEOUT = 20_000;
+const LONG_TIMEOUT = 60_000;
+const TIMED_OUT = 'Google Drive did not answer in time. Try again later.';
+
+/** `.catch` for a request or a body read: Chrome's own text for an aborted request is "The operation was aborted due to timeout", say it plainly. */
+const plain = (e: Error): never => {
+  throw e.name === 'TimeoutError' || e.name === 'AbortError' ? new Error(TIMED_OUT) : e;
+};
+const readJson = (res: Response) => res.json().catch(plain);
 
 /** A sign-in problem. `expired` is a real refusal (the user has to sign in again); otherwise it is an ordinary failure such as being offline. */
 export class AuthError extends Error {
@@ -53,13 +63,14 @@ async function getToken(interactive: boolean): Promise<string> {
 
 async function api(url: string, opts: RequestInit = {}, retry = true): Promise<Response> {
   const token = await getToken(false);
-  const res = await fetch(url, { ...opts, headers: { ...opts.headers, Authorization: 'Bearer ' + token } });
+  const signal = AbortSignal.timeout(opts.body instanceof FormData || url.includes('alt=media') ? LONG_TIMEOUT : TIMEOUT);
+  const res = await fetch(url, { ...opts, signal, headers: { ...opts.headers, Authorization: 'Bearer ' + token } }).catch(plain);
   if (res.status === 401 && retry) {
     await chrome.storage.local.remove('driveToken');
     return api(url, opts, false);
   }
   if (res.status === 401) throw new AuthError('Google Drive refused the sign-in (401)', true);
-  if (!res.ok) throw new Error(`Google Drive ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  if (!res.ok) throw new Error(`Google Drive ${res.status}: ${(await res.text().catch(plain)).slice(0, 200)}`);
   return res;
 }
 
@@ -78,10 +89,10 @@ async function folderId(): Promise<string> {
   const { driveFolderId } = await chrome.storage.local.get<{ driveFolderId?: string }>('driveFolderId');
   if (driveFolderId) {
     const r = await api(`${API}/files/${driveFolderId}?fields=id,trashed`).catch(() => null);
-    if (r && !(await r.json()).trashed) return driveFolderId;
+    if (r && !(await readJson(r)).trashed) return driveFolderId;
   }
   const q = `name='${FOLDER_NAME}' and mimeType='application/vnd.google-apps.folder' and trashed=false`;
-  const found = await (await api(`${API}/files?q=${encodeURIComponent(q)}&fields=files(id)`)).json();
+  const found = await readJson(await api(`${API}/files?q=${encodeURIComponent(q)}&fields=files(id)`));
   let id: string = found.files[0]?.id;
   if (!id) {
     const created = await api(`${API}/files?fields=id`, {
@@ -89,7 +100,7 @@ async function folderId(): Promise<string> {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name: FOLDER_NAME, mimeType: 'application/vnd.google-apps.folder' }),
     });
-    id = (await created.json()).id as string;
+    id = (await readJson(created)).id as string;
   }
   await chrome.storage.local.set({ driveFolderId: id });
   return id;
@@ -103,7 +114,7 @@ export const newestFirst = <F extends { createdTime: string }>(files: F[]): F[] 
 export async function list(): Promise<CloudFile[]> {
   const q = `'${await folderId()}' in parents and trashed=false`;
   const fields = 'files(id,name,size,createdTime,appProperties)';
-  const res = await (await api(`${API}/files?q=${encodeURIComponent(q)}&orderBy=createdTime desc&fields=${fields}`)).json();
+  const res = await readJson(await api(`${API}/files?q=${encodeURIComponent(q)}&orderBy=createdTime desc&fields=${fields}`));
   // Drive returns size and appProperties as strings
   return newestFirst(res.files.map((f: { id: string; name: string; size: string; createdTime: string; appProperties?: { dials?: string } }) => ({ ...f, size: Number(f.size), dials: Number(f.appProperties?.dials ?? 0) })));
 }
@@ -113,11 +124,11 @@ export async function upload(name: string, json: string, dials: number) {
   const body = new FormData();
   body.append('metadata', new Blob([JSON.stringify(meta)], { type: 'application/json' }));
   body.append('file', new Blob([json], { type: 'application/json' }));
-  return (await api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', { method: 'POST', body })).json();
+  return readJson(await api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', { method: 'POST', body }));
 }
 
 export async function download(id: string): Promise<unknown> {
-  return (await api(`${API}/files/${id}?alt=media`)).json();
+  return readJson(await api(`${API}/files/${id}?alt=media`));
 }
 
 export const remove = (id: string) => api(`${API}/files/${id}`, { method: 'DELETE' });
