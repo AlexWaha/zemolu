@@ -1,0 +1,11 @@
+{
+  "extName": {
+    "message": "Zemolu - Szybkie wybieranie i wizualne zakładki"
+  },
+  "extDescription": {
+    "message": "Skróty na nowej karcie: grupy, podglądy stron, synchronizacja przeglądarki i automatyczna kopia zapasowa na Google Drive."
+  },
+  "actionTitle": {
+    "message": "Zemolu - nowa karta"
+  }
+}

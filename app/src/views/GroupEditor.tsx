@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { deleteGroup, globalBgImage } from '../actions.ts';
 import { type Group, type Palette, uid } from '../format.ts';
+import { t } from '../i18n/index.ts';
 import { readFile, shrinkImage } from '../image.ts';
 import { board, groupBgs, groupPreview, setGroupBg, settings, systemDark, update } from '../state.ts';
 import { Button } from '../ui/Button.tsx';
@@ -13,9 +14,7 @@ import { PaletteEditor } from '../ui/PaletteEditor.tsx';
 import { type ThemeOption, ThemePicks } from '../ui/ThemePicks.tsx';
 import { cssUrl, cx } from '../ui/util.ts';
 import './GroupEditor.css';
-import { groupPalette, paletteOf, PRESETS } from './theme.ts';
-
-const name = (id: string) => id[0].toUpperCase() + id.slice(1);
+import { groupPalette, paletteOf, PRESETS, themeLabel } from './theme.ts';
 
 /** Add or edit a group: name (up to 64 characters), an optional emoji, its own theme and background. */
 export function GroupEditor({ group, onClose }: { group: Group | null; onClose: () => void }) {
@@ -38,10 +37,10 @@ export function GroupEditor({ group, onClose }: { group: Group | null; onClose: 
   const s = settings.value;
   const fallback = paletteOf(s, s.theme === 'dark' || (s.theme === 'auto' && systemDark.value) ? 'dark' : 'light');
   const options: ThemeOption[] = [
-    { id: '', label: 'Default', palette: fallback },
-    ...Object.entries(PRESETS.light).map(([id, p]) => ({ id: 'light:' + id, label: name(id), palette: p })),
-    ...Object.entries(PRESETS.dark).map(([id, p]) => ({ id: 'dark:' + id, label: name(id), palette: p })),
-    { id: 'custom', label: 'Custom', palette: palette || fallback },
+    { id: '', label: t('theme.default'), palette: fallback },
+    ...Object.entries(PRESETS.light).map(([id, p]) => ({ id: 'light:' + id, label: themeLabel(id), palette: p })),
+    ...Object.entries(PRESETS.dark).map(([id, p]) => ({ id: 'dark:' + id, label: themeLabel(id), palette: p })),
+    { id: 'custom', label: themeLabel('custom'), palette: palette || fallback },
   ];
   const pickTheme = (id: string) => {
     // a custom theme starts from what is on screen
@@ -76,25 +75,25 @@ export function GroupEditor({ group, onClose }: { group: Group | null; onClose: 
   return (
     <Modal id="groupEditor" onClose={onClose}>
       <form id="groupForm" method="dialog" onSubmit={save}>
-        <ModalHead title={group ? 'Edit group' : 'Add group'} />
-        <Field label="Name">
+        <ModalHead title={group ? t('groupEditor.editTitle') : t('groupEditor.addTitle')} />
+        <Field label={t('groupEditor.name')}>
           <TextInput name="title" required maxLength={64} value={title} onValue={setTitle} autoFocus ref={nameInput} />
         </Field>
-        <div class="field">Icon
+        <div class="field">{t('groupEditor.icon')}
           <div class="group-icon-row">
             <span id="groupIconPreview" class="group-icon-preview">{emoji}</span>
-            <span class="hint">Shown before the group name</span>
+            <span class="hint">{t('groupEditor.iconHint')}</span>
             <span class="spacer" />
-            <Button id="groupIconClear" small disabled={!emoji} onClick={() => setEmoji('')}>No icon</Button>
+            <Button id="groupIconClear" small disabled={!emoji} onClick={() => setEmoji('')}>{t('groupEditor.noIcon')}</Button>
           </div>
           <EmojiPicker id="groupEmojiPicker" value={emoji} onPick={setEmoji} />
         </div>
-        <div class="field">Theme
+        <div class="field">{t('groupEditor.theme')}
           <ThemePicks id="groupThemes" options={options} value={theme} onPick={pickTheme} />
           {theme === 'custom' && palette && <PaletteEditor id="groupCustom" value={palette} onValue={setPalette} />}
-          <Hint>Default follows Settings. Any other theme is used for this group in light and dark mode alike.</Hint>
+          <Hint>{t('groupEditor.themeHint')}</Hint>
         </div>
-        <div class="field">Background
+        <div class="field">{t('groupEditor.background')}
           <DropZone id="groupBgPreview" class={cx('bg-preview', shownBg && 'has-image')}
             style={{ backgroundImage: shownBg ? cssUrl(shownBg) : undefined }}
             onImage={async ({ file, url }) => {
@@ -106,21 +105,21 @@ export function GroupEditor({ group, onClose }: { group: Group | null; onClose: 
             }}>
             <DropHint />
           </DropZone>
-          <TextInput name="bgImageUrl" placeholder="Paste image URL" value={bgUrl} onValue={setBgUrl} />
+          <TextInput name="bgImageUrl" placeholder={t('common.pasteImageUrl')} value={bgUrl} onValue={setBgUrl} />
           <div class="btn-row">
-            <FileButton id="groupBgUpload" accept="image/*" onFile={async (f) => setBgFile(await shrinkImage(await readFile(f), 2560))}>Upload</FileButton>
+            <FileButton id="groupBgUpload" accept="image/*" onFile={async (f) => setBgFile(await shrinkImage(await readFile(f), 2560))}>{t('common.upload')}</FileButton>
             <Button id="groupBgRemove" disabled={!shownBg} onClick={() => {
               setBgUrl('');
               setBgFile(null);
-            }}>Remove</Button>
+            }}>{t('common.remove')}</Button>
           </div>
-          <Hint>{globalBgImage() ? 'Without its own image the group uses the background from Settings.' : 'Without an image the group shows its theme colors.'}</Hint>
+          <Hint>{globalBgImage() ? t('groupEditor.bgHintGlobal') : t('groupEditor.bgHintTheme')}</Hint>
         </div>
         <Actions start={group && board.value.groups.length > 1 && (
-          <Button id="groupDelete" variant="danger" onClick={() => { onClose(); deleteGroup(group); }}>Delete</Button>
+          <Button id="groupDelete" variant="danger" onClick={() => { onClose(); deleteGroup(group); }}>{t('common.delete')}</Button>
         )}>
-          <Button data-close>Cancel</Button>
-          <Button type="submit" variant="primary">Save</Button>
+          <Button data-close>{t('common.cancel')}</Button>
+          <Button type="submit" variant="primary">{t('common.save')}</Button>
         </Actions>
       </form>
     </Modal>

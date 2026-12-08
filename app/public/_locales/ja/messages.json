@@ -1,0 +1,11 @@
+{
+  "extName": {
+    "message": "Zemolu - スピードダイヤルとビジュアルブックマーク"
+  },
+  "extDescription": {
+    "message": "グループ、サイトのプレビュー、ブラウザの同期、Google Driveへの自動バックアップに対応した、新しいタブのショートカット。"
+  },
+  "actionTitle": {
+    "message": "Zemolu 新しいタブ"
+  }
+}

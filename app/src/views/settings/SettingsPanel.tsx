@@ -1,6 +1,7 @@
 import type { JSX } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { loadCloudList, resetSettings } from '../../actions.ts';
+import { type Key, t } from '../../i18n/index.ts';
 import { backupMeta, previewKind, settingsOpen } from '../../state.ts';
 import { Button, GhostButton } from '../../ui/Button.tsx';
 import { Icon, type IconName } from '../../ui/Icon.tsx';
@@ -11,11 +12,11 @@ import { LookPane } from './LookPane.tsx';
 import './SettingsPanel.css';
 import { TilesPane } from './TilesPane.tsx';
 
-const TABS: { id: string; label: string; icon: IconName; Pane: () => JSX.Element }[] = [
-  { id: 'layout', label: 'Layout', icon: 'layout', Pane: LayoutPane },
-  { id: 'tiles', label: 'Tiles', icon: 'tiles', Pane: TilesPane },
-  { id: 'look', label: 'Look', icon: 'look', Pane: LookPane },
-  { id: 'backup', label: 'Backup', icon: 'backup', Pane: BackupPane },
+const TABS: { id: string; label: Key; icon: IconName; Pane: () => JSX.Element }[] = [
+  { id: 'layout', label: 'settings.tabLayout', icon: 'layout', Pane: LayoutPane },
+  { id: 'tiles', label: 'settings.tabTiles', icon: 'tiles', Pane: TilesPane },
+  { id: 'look', label: 'settings.tabLook', icon: 'look', Pane: LookPane },
+  { id: 'backup', label: 'settings.tabBackup', icon: 'backup', Pane: BackupPane },
 ];
 
 /** Shows the BETA badge next to the name. Set to false for the 1.0 release. */
@@ -30,7 +31,7 @@ export const closeSettings = () => {
 export function SettingsPanel() {
   const open = settingsOpen.value;
   const [tab, setTab] = useState('layout');
-  const { Pane } = TABS.find((t) => t.id === tab)!;
+  const { Pane } = TABS.find((x) => x.id === tab)!;
 
   useEffect(() => {
     if (open && backupMeta.value.driveConnected && !backupMeta.value.needsAuth) loadCloudList();
@@ -47,15 +48,15 @@ export function SettingsPanel() {
       <aside id="settings" class={cx('panel', open && 'open')} aria-hidden={!open}>
         <div class="panel-head">
           <img class="logo" src="/logo.svg" alt="" />
-          <h2>Settings</h2>
+          <h2>{t('settings.title')}</h2>
           <span class="spacer" />
-          <GhostButton id="closeSettings" icon="close" title="Close" onClick={closeSettings} />
+          <GhostButton id="closeSettings" icon="close" title={t('common.close')} onClick={closeSettings} />
         </div>
 
         <div class="tabs" role="tablist">
-          {TABS.map((t) => (
-            <button key={t.id} class={cx('tab', t.id === tab && 'active')} data-tab={t.id} onClick={() => setTab(t.id)}>
-              <Icon name={t.icon} />{t.label}
+          {TABS.map((x) => (
+            <button key={x.id} class={cx('tab', x.id === tab && 'active')} data-tab={x.id} onClick={() => setTab(x.id)}>
+              <Icon name={x.icon} />{t(x.label)}
             </button>
           ))}
         </div>
@@ -67,12 +68,12 @@ export function SettingsPanel() {
         <footer class="panel-foot">
           <img class="logo" src="/logo.svg" alt="" />
           <div class="about">
-            <b>Zemolu {BETA && <span id="betaBadge" class="beta">Beta</span>} <span id="appVersion">{chrome.runtime.getManifest().version}</span></b>
-            <small>Your sites, in orbit. By <a href="https://zemolu.alexwaha.com" target="_blank" rel="noopener">Alex Vakhovski</a></small>
+            <b>Zemolu {BETA && <span id="betaBadge" class="beta">{t('settings.beta')}</span>} <span id="appVersion">{chrome.runtime.getManifest().version}</span></b>
+            <small>{t('settings.tagline')} {t('settings.by')} <a href="https://zemolu.alexwaha.com" target="_blank" rel="noopener">Alex Vakhovski</a></small>
           </div>
-          <Button id="resetSettings" small onClick={resetSettings}>Reset settings</Button>
+          <Button id="resetSettings" small onClick={resetSettings}>{t('settings.reset')}</Button>
           <a id="kofiLink" class="btn kofi" href="https://ko-fi.com/alexwaha" target="_blank" rel="noopener">
-            <Icon name="cup" />Support on Ko-fi
+            <Icon name="cup" />{t('settings.kofi')}
           </a>
         </footer>
       </aside>

@@ -4,7 +4,8 @@
 // on their own when what they read changes.
 import { batch, computed, signal } from '@preact/signals';
 import type { CloudFile } from './drive.ts';
-import { type Dial, emptyState, type Group, normalizeState, type RawState, type Settings, type State, type Thumbs } from './format.ts';
+import { type Dial, emptyState, type Group, type RawState, type Settings, type State, type Thumbs } from './format.ts';
+import { resolveLang } from './i18n/lang.ts';
 import { dragging } from './sortable.ts';
 import * as store from './store.ts';
 
@@ -36,6 +37,8 @@ export const systemDark = signal(darkQuery.matches);
 darkQuery.addEventListener('change', (e) => (systemDark.value = e.matches));
 
 export const settings = computed(() => board.value.settings);
+/** The language the Zemolu setting asks for, resolved against the browser: the page, the menu item name and the first group name all follow it. */
+export const wantedLang = computed(() => resolveLang(board.value.settings.language, chrome.i18n.getUILanguage()));
 export const currentGroupId = computed(() => {
   const { groups, settings } = board.value;
   return groups.some((g) => g.id === settings.lastGroup) ? settings.lastGroup! : groups[0].id;
@@ -114,7 +117,7 @@ export function followStorage() {
       if (dragging) return void setTimeout(apply, 200);
       batch(() => {
         for (const [key, { newValue }] of Object.entries(changes)) {
-          if (key === 'state') board.value = normalizeState(newValue as RawState);
+          if (key === 'state') board.value = store.normalizeStored(newValue as RawState);
           else if (key === 'added') newValue && showAdded(newValue as string);
           else if (key === 'bg') bgData.value = (newValue as string) || null;
           else if (key === 'backupMeta') backupMeta.value = (newValue as store.BackupMeta) || {};

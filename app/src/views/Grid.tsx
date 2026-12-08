@@ -1,7 +1,9 @@
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { groupDials, moveDial, sortDials } from '../actions.ts';
+import { t } from '../i18n/index.ts';
+import { WORKER_STRINGS } from '../i18n/lang.ts';
 import { useSortable } from '../sortable.ts';
-import { board, currentGroupId, dialEditor } from '../state.ts';
+import { board, currentGroupId, dialEditor, wantedLang } from '../state.ts';
 import { Icon } from '../ui/Icon.tsx';
 import './Grid.css';
 import { Tile } from './Tile.tsx';
@@ -52,6 +54,9 @@ export function Grid() {
   const groupId = currentGroupId.value;
   const s = board.value.settings;
   const dials = groupDials(groupId);
+  // the empty-grid sentence is one translated string; the icon and the menu name replace {menu} in the middle
+  const menu = WORKER_STRINGS[wantedLang.value].ctxAddPage;
+  const [before, after = ''] = t(s.addTile === 'corner' ? 'grid.emptyCorner' : 'grid.emptyMenuOnly').split('{menu}');
   // animate tiles in only when switching groups, not on every save
   const enter = shownGroup.current !== groupId;
   shownGroup.current = groupId;
@@ -81,11 +86,11 @@ export function Grid() {
       <div id="grid" class={enter ? 'grid enter' : 'grid'} ref={grid}>
         {dials.map((d, i) => <Tile key={d.id} dial={d} index={i} newTab={s.openInNewTab} />)}
         {s.addTile === 'grid' ? (
-          <button type="button" id="addTile" class="add-tile" title="Add tile" onClick={() => (dialEditor.value = { dial: null })}>
+          <button type="button" id="addTile" class="add-tile" title={t('fab.addTile')} onClick={() => (dialEditor.value = { dial: null })}>
             <span class="thumb"><Icon name="plus" /></span>
           </button>
         ) : !dials.length && (
-          <div class="empty">No tiles yet. {s.addTile === 'corner' ? 'Press + or right-click' : 'Right-click'} any page and choose <img class="empty-icon" src="icons/16.png" alt="" width="16" height="16" />"Add page to Zemolu".</div>
+          <div class="empty">{before}<img class="empty-icon" src="icons/16.png" alt="" width="16" height="16" />{menu}{after}</div>
         )}
       </div>
     </main>

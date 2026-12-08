@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
+import { t } from '../i18n/index.ts';
 import { GhostButton } from './Button.tsx';
 import './Modal.css';
 import { cx } from './util.ts';
@@ -37,7 +38,7 @@ export function Modal({ id, small, onClose, children }: { id?: string; small?: b
 export const ModalHead = ({ title }: { title: string }) => (
   <div class="modal-head">
     <h2>{title}</h2>
-    <GhostButton icon="close" title="Close" data-close />
+    <GhostButton icon="close" title={t('common.close')} data-close />
   </div>
 );
 

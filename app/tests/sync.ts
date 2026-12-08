@@ -29,7 +29,9 @@ const local = {
   remove: (keys: string | string[]) => devices[current].remove(keys),
 };
 const syncArea = area();
-(globalThis as any).chrome = { storage: { local, sync: syncArea } };
+// The browser UI language is a hyphen tag, as chrome.i18n.getUILanguage() returns it; a test may change it.
+let uiLanguage = 'en-US';
+(globalThis as any).chrome = { storage: { local, sync: syncArea }, i18n: { getUILanguage: () => uiLanguage } };
 
 const { emptyState, uid } = await import('../src/format.ts');
 const store = await import('../src/store.ts');
@@ -235,10 +237,11 @@ assert.equal((await store.loadState()).dials.length, 119, 'incomplete remote dat
     backupMeta: { driveConnected: true, last: 123 },
     state: { ...base, dials: [bad] },
   });
-  await assert.rejects(runBackup({ force: true }), /structure check/);
+  await assert.rejects(runBackup({ force: true }), (e: Error) => e.message === 'msg.importBadStructure');
   const meta = await store.loadMeta();
   assert.equal(posts, 0, 'a malformed backup is never uploaded');
-  assert.match(meta.error!, /structure check/, 'the error shows in the Backup pane');
+  assert.equal(meta.error, 'msg.importBadStructure', 'the error is stored as a key the Backup pane translates');
+  assert.match(String(meta.errorParams?.problem), /tile 1: id is not text/, 'the English problem detail is its parameter');
   assert.equal(meta.last, 123, 'last is not stamped');
 }
 
@@ -632,8 +635,8 @@ assert.equal((await store.loadState()).dials.length, 119, 'incomplete remote dat
 
   // The Keep setting changed since the notice was recorded: refuse, nothing is touched
   await seed(5, { surplus: ['f7'], surplusKeep: 2 });
-  await assert.rejects(deleteSurplus(['f7']), /Keep/);
-  await assert.rejects(keepSurplus(['f7']), /Keep/);
+  await assert.rejects(deleteSurplus(['f7']), (e: Error) => e.message === 'msg.keepChanged');
+  await assert.rejects(keepSurplus(['f7']), (e: Error) => e.message === 'msg.keepChanged');
   assert.deepEqual(deletes, []);
   assert.deepEqual([(await store.loadMeta()).surplus, (await store.loadMeta()).kept ?? []], [['f7'], []]);
 
@@ -955,8 +958,8 @@ assert.equal((await store.loadState()).dials.length, 119, 'incomplete remote dat
   const alive = setInterval(() => {}, 10); // AbortSignal.timeout timers are unref'd: keep node running while they fire
   const hung = runBackup({ force: true });
   const next = keepSurplus(['x']);
-  await assert.rejects(hung, (e: Error) => e.message === 'Google Drive did not answer in time. Try again later.', 'the hung request fails with a plain message instead of waiting forever');
-  assert.equal((await store.loadMeta()).error, 'Google Drive did not answer in time. Try again later.', 'the notice shows the plain message');
+  await assert.rejects(hung, (e: Error) => e.message === 'msg.driveTimeout', 'the hung request fails with a plain message instead of waiting forever');
+  assert.equal((await store.loadMeta()).error, 'msg.driveTimeout', 'the notice shows the plain message');
   await next;
   assert.deepEqual((await store.loadMeta()).kept, ['x'], 'the request queued behind it still ran');
   assert.ok(timeouts.includes(20_000), 'ordinary requests time out after 20 s');
@@ -999,7 +1002,7 @@ assert.equal((await store.loadState()).dials.length, 119, 'incomplete remote dat
   const drive = await import('../src/drive.ts');
   await local.set({ driveToken: { token: 't', exp: Date.now() + 1e9 } });
   const alive = setInterval(() => {}, 10);
-  await assert.rejects(drive.download('x'), (e: Error) => e.message === 'Google Drive did not answer in time. Try again later.', 'a hung body read maps to the plain message');
+  await assert.rejects(drive.download('x'), (e: Error) => e.message === 'msg.driveTimeout', 'a hung body read maps to the plain message');
   assert.deepEqual(timeouts, [60_000], 'a download waits up to 60 s');
   clearInterval(alive);
   AbortSignal.timeout = realTimeout;
@@ -1030,6 +1033,85 @@ assert.equal((await store.loadState()).dials.length, 119, 'incomplete remote dat
   assert.deepEqual([(await store.loadMeta()).surplus, (await store.loadMeta()).kept ?? []], [['f6', 'f7'], []], 'nothing was kept either');
 }
 
+// The wipe-guard warning is stored as a key the page translates, and the quota error as a key plus the size
+{
+  use('a');
+  globalThis.fetch = (async (url: string, init: RequestInit = {}) => {
+    if (init.method === 'POST') return new Response(JSON.stringify({ id: 'new' }));
+    const files = [{ id: 'new', name: 'n', size: '1', createdTime: 'x', appProperties: { dials: '0' } }, { id: 'old', name: 'n', size: '1', createdTime: 'w', appProperties: { dials: '30' } }];
+    return new Response(JSON.stringify(url.includes('fields=id,trashed') ? { trashed: false } : { files }));
+  }) as typeof fetch;
+  const { runBackup } = await import('../src/backup.ts');
+  await local.set({ driveToken: { token: 't', exp: Date.now() + 1e9 }, driveFolderId: 'f', backupMeta: { driveConnected: true, last: 0 }, state: emptyState() });
+  await runBackup({ force: true });
+  assert.equal((await store.loadMeta()).warning, 'msg.backupShrunk', 'the wipe-guard warning is a key, not English prose');
+
+  const big = emptyState();
+  for (let i = 0; i < 700; i++) big.dials.push({ id: uid(), groupId: big.groups[0].id, title: 'Tile ' + i, url: `https://site${i}.example/some/long/path/${i}`, visits: i, createdAt: 1 });
+  await local.set({ state: big, syncMeta: {} });
+  await sync.push();
+  const quota = (await local.get('syncMeta')).syncMeta;
+  assert.equal(quota.error, 'msg.syncQuota', 'the quota error is a key');
+  assert.ok(quota.bytes > 90 * 1024, 'bytes is set in the same write, so the page can fill {used}');
+}
+
+// The first group of an empty board is named in the Zemolu language, not the browser one, and a first run follows the browser
+{
+  use('b');
+  const firstGroup = async () => (await store.loadState()).groups[0].title;
+  await local.remove('state');
+  assert.equal(await firstGroup(), 'Home', 'browser en-US: English name');
+  uiLanguage = 'de-DE';
+  assert.equal(await firstGroup(), 'Start', 'fresh install on a German browser');
+  uiLanguage = 'pt-PT';
+  assert.equal(await firstGroup(), 'Início', 'pt-PT follows pt-BR');
+  await local.set({ state: { groups: [], dials: [], settings: { language: 'ja' } } });
+  assert.equal(await firstGroup(), 'ホーム', 'the setting wins over the browser language when groups are recovered');
+  await local.set({ state: { groups: [], dials: [], settings: { language: 'xx' } } });
+  assert.equal(await firstGroup(), 'Início', 'a junk setting behaves as auto');
+  await local.set({ state: { groups: [{ id: 'g', title: 'Mine' }], dials: [], settings: { language: 'ja' } } });
+  assert.equal(await firstGroup(), 'Mine', 'a group the user named is never renamed');
+  uiLanguage = 'en-US';
+}
+
+// A board that arrives from browser sync with no groups gets its first group named in its own Zemolu language, like store.loadState does
+{
+  const arrive = async (remote: object, device: string) => {
+    const json = JSON.stringify(remote);
+    syncArea.reset();
+    await syncArea.set({ 'sd:meta': { chunks: 1, length: json.length, device, at: 1 }, 'sd:0': json });
+  };
+  use('a');
+  await local.remove('state');
+  await local.remove('syncMeta');
+  await arrive({ groups: [], dials: [], settings: { language: 'ja' } }, 'other-device');
+  assert.equal(await sync.restoreIfEmpty(), true);
+  assert.equal((await store.loadState()).groups[0].title, 'ホーム', 'restore after a reinstall names the first group in the board language');
+
+  uiLanguage = 'de-DE';
+  await store.saveState(emptyState());
+  await arrive({ groups: [], dials: [], settings: { language: 'auto' } }, 'another-device');
+  await sync.pull();
+  assert.equal((await store.loadState()).groups[0].title, 'Start', 'a pull of a board with no groups follows the browser language on auto');
+  uiLanguage = 'en-US';
+}
+
+// The one resolved setting language (wantedLang) that the menu name, the empty-grid text and the import default names read
+{
+  (globalThis as any).matchMedia = () => ({ matches: false, addEventListener() {} });
+  const { board, wantedLang } = await import('../src/state.ts');
+  const withLanguage = (language: 'auto' | 'ja' | 'de') => (board.value = { ...emptyState(), settings: { ...emptyState().settings, language } });
+  uiLanguage = 'de-DE';
+  withLanguage('ja');
+  assert.equal(wantedLang.value, 'ja', 'the setting wins over the browser language');
+  withLanguage('auto');
+  assert.equal(wantedLang.value, 'de', 'auto follows the browser language');
+  withLanguage('de');
+  uiLanguage = 'ja-JP';
+  assert.equal(wantedLang.value, 'de', 'an explicit setting is not changed by the browser');
+  uiLanguage = 'en-US';
+}
+
 // migrateMeta on update: a 0.9.x flag is cleared together with its refusal text, 0.10.x gets the sentence, 0.10.2 is left alone
 {
   use('a');
@@ -1044,6 +1126,9 @@ assert.equal((await store.loadState()).dials.length, 119, 'incomplete remote dat
   assert.deepEqual(await run('0.9.5'), { needsAuth: false, error: null }, 'no banner after the update, so no error text either');
   assert.deepEqual(await run('0.10.1'), { needsAuth: true, error: SIGN_IN_AGAIN }, 'banner stays, text becomes the sentence');
   assert.deepEqual(await run('0.10.2'), { needsAuth: true, error: 'interaction_required' }, 'already current: untouched');
+  await store.patchMeta({ needsAuth: true, error: 'Google needs you to sign in again.' });
+  await migrateMeta('0.10.2');
+  assert.equal((await store.loadMeta()).error, SIGN_IN_AGAIN, 'the English sentence stored by 0.10.2 becomes the key');
 }
 
 console.log('sync tests passed');

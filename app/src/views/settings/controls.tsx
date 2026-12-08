@@ -1,10 +1,14 @@
 // Controls bound to one settings key: they show the current value and save changes right away.
 import type { ComponentChildren } from 'preact';
 import type { Settings } from '../../format.ts';
+import { formatLocale } from '../../i18n/index.ts';
 import { setSetting, settings } from '../../state.ts';
 import { Slider, Switch } from '../../ui/Controls.tsx';
 import { Row } from '../../ui/List.tsx';
 import { Seg, type SegOption } from '../../ui/Seg.tsx';
+
+/** A fraction as a locale percent, for slider values. */
+export const percent = (fraction: number) => new Intl.NumberFormat(formatLocale(), { style: 'percent' }).format(fraction);
 
 type Keys<V> = { [K in keyof Settings]: Settings[K] extends V ? K : never }[keyof Settings];
 

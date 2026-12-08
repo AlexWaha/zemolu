@@ -30,6 +30,7 @@ const events: string[] = []; // what the worker did to windows and the shot, in 
 const USER_WINDOW = 7;
 let onMessage: (msg: unknown, sender: unknown, reply: (r: unknown) => void) => unknown = () => {};
 (globalThis as any).chrome = {
+  i18n: { getUILanguage: () => 'en-US' },
   storage: { local, sync: {}, onChanged: noop },
   runtime: { onInstalled: noop, onStartup: noop, onMessage: { addListener: (f: typeof onMessage) => (onMessage = f) } },
   alarms: { get: async () => ({ periodInMinutes: 15 }), create() {}, onAlarm: noop },

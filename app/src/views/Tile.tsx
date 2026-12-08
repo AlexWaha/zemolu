@@ -1,5 +1,6 @@
 import { countVisit, deleteDial, faviconUrl, refreshIcon, refreshPreview } from '../actions.ts';
 import { type Dial, hostOf, isAuto } from '../format.ts';
+import { t } from '../i18n/index.ts';
 import { addedDial, dialEditor, thumbs } from '../state.ts';
 import { showMenu } from '../ui/Menu.tsx';
 import { cssUrl } from '../ui/util.ts';
@@ -33,11 +34,11 @@ export function Tile({ dial: d, index, newTab }: { dial: Dial; index: number; ne
       }}
       onAuxClick={(e) => e.button === 1 && countVisit(d.id)}
       onContextMenu={(e) => showMenu(e, [
-        ['Open in new tab', () => chrome.tabs.create({ url: d.url, active: false })],
-        ['Edit', () => (dialEditor.value = { dial: d })],
-        isAuto(d) ? ['Refresh preview', () => refreshPreview(d)] : null,
-        d.thumb === 'icon' ? ['Refresh icon', () => refreshIcon(d)] : null,
-        ['Delete', () => deleteDial(d), 'danger'],
+        [t('tile.menuOpenNewTab'), () => chrome.tabs.create({ url: d.url, active: false })],
+        [t('common.edit'), () => (dialEditor.value = { dial: d })],
+        isAuto(d) ? [t('tile.menuRefreshPreview'), () => refreshPreview(d)] : null,
+        d.thumb === 'icon' ? [t('tile.menuRefreshIcon'), () => refreshIcon(d)] : null,
+        [t('common.delete'), () => deleteDial(d), 'danger'],
       ])}>
       <Thumb dial={d} />
       <div class="tile-title">{d.title}</div>

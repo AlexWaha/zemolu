@@ -2,12 +2,13 @@
 import { GOOGLE_CLIENT_ID } from './config.ts';
 
 const SCOPE = 'https://www.googleapis.com/auth/drive.file';
-const FOLDER_NAME = 'Zemolu Backups';
+export const FOLDER_NAME = 'Zemolu Backups';
 const API = 'https://www.googleapis.com/drive/v3';
 /** A hung request must not block the worker's queue (Dismiss, Disconnect, Keep, Delete behind it): uploads and downloads get longer. */
 const TIMEOUT = 20_000;
 const LONG_TIMEOUT = 60_000;
-const TIMED_OUT = 'Google Drive did not answer in time. Try again later.';
+/** Our own error texts are `msg.*` keys of the page translations; the page shows them through tMsg. */
+const TIMED_OUT = 'msg.driveTimeout';
 
 /** `.catch` for a request or a body read: Chrome's own text for an aborted request is "The operation was aborted due to timeout", say it plainly. */
 const plain = (e: Error): never => {
@@ -27,8 +28,8 @@ export class AuthError extends Error {
 /** Does this failure mean the user has to sign in again? */
 export const needsSignIn = (e: unknown) => e instanceof AuthError && e.expired;
 
-/** What the user sees for a silent sign-in refusal and for a repeated Drive 401: Google's raw code ("interaction_required") means nothing to them. */
-export const SIGN_IN_AGAIN = 'Google needs you to sign in again.';
+/** Key of the text shown for a silent sign-in refusal and for a repeated Drive 401: Google's raw code ("interaction_required") means nothing to the user. */
+export const SIGN_IN_AGAIN = 'msg.driveSignInAgain';
 export const REFUSALS = ['interaction_required', 'login_required', 'consent_required', 'account_selection_required', 'access_denied'];
 
 type Token = { token: string; exp: number };
@@ -59,12 +60,12 @@ async function getToken(interactive: boolean): Promise<string> {
     if (refused && !interactive) console.warn('Silent sign-in refused:', (e as Error).message);
     throw new AuthError(refused && !interactive ? SIGN_IN_AGAIN : (e as Error).message, refused);
   }
-  if (!res) throw new AuthError('Sign-in was cancelled');
+  if (!res) throw new AuthError('msg.signInCancelled');
   const p = new URLSearchParams(new URL(res).hash.slice(1));
   if (!p.get('access_token')) {
     const refused = REFUSALS.includes(p.get('error') ?? '');
     if (refused && !interactive) console.warn('Silent sign-in refused:', p.get('error'));
-    throw new AuthError(refused && !interactive ? SIGN_IN_AGAIN : p.get('error') || 'No access token', refused);
+    throw new AuthError(refused && !interactive ? SIGN_IN_AGAIN : p.get('error') || 'msg.noAccessToken', refused);
   }
   const token: Token = { token: p.get('access_token')!, exp: Date.now() + Number(p.get('expires_in')) * 1000 };
   await chrome.storage.local.set({ driveToken: token });

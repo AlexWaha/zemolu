@@ -1,0 +1,11 @@
+{
+  "extName": {
+    "message": "Zemolu - 快速拨号与可视化书签"
+  },
+  "extDescription": {
+    "message": "新标签页快捷方式，支持分组、网站预览、浏览器同步和 Google Drive 自动备份。"
+  },
+  "actionTitle": {
+    "message": "Zemolu 新标签页"
+  }
+}

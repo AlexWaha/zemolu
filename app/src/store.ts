@@ -4,14 +4,18 @@
 //               'custom' user image, 'icon' site icon. 'emoji' tiles keep dial.emoji and store no image.
 //   bg          uploaded background image (data URL)
 //   gb:<groupId> a group's own uploaded background image (data URL)
-//   backupMeta  { driveConnected, last, error, needsAuth, warning, surplus, surplusKeep, kept, lastFailure, cleanupFailed }
+//   backupMeta  { driveConnected, last, error, errorParams, needsAuth, warning, surplus, surplusKeep, kept, lastFailure, cleanupFailed }
 import { type BackupData, normalizeState, type RawState, type State, type Thumbs } from './format.ts';
+import { resolveLang, WORKER_STRINGS } from './i18n/lang.ts';
 
 export type BackupMeta = {
   driveConnected?: boolean;
   last?: number;
+  /** A `msg.*` key (shown through tMsg with `errorParams`) or foreign text (Chrome, Google), shown as it is. */
   error?: string | null;
+  errorParams?: Record<string, string | number>;
   needsAuth?: boolean;
+  /** A `msg.*` key, or English prose stored before translations. */
   warning?: string | null;
   /** Drive files beyond the Keep limit that rotation left alone, waiting for the user to delete or keep them. */
   surplus?: string[];
@@ -28,9 +32,15 @@ export type BackupMeta = {
 const local = chrome.storage.local;
 export const thumbKey = (id: string) => 't:' + id;
 
+/** A stored or incoming state made valid. A first run names its group in the Zemolu language, the same one the context menu uses (the worker cannot read the page tables). */
+export function normalizeStored(state: RawState | null | undefined): State {
+  const { defaultGroup } = WORKER_STRINGS[resolveLang(state?.settings?.language, chrome.i18n.getUILanguage())];
+  return normalizeState(state, defaultGroup);
+}
+
 export async function loadState(): Promise<State> {
   const { state } = await local.get<{ state?: RawState }>('state');
-  return normalizeState(state);
+  return normalizeStored(state);
 }
 
 export const saveState = (state: State) => local.set({ state });

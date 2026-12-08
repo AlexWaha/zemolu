@@ -80,6 +80,8 @@ if (import.meta.env.DEV && !(globalThis as any).chrome?.storage) {
       },
     },
     tabs: { create: ({ url }: { url: string }) => void window.open(url, '_blank') },
+    // Fixed browser language so the page opens in English; set localStorage 'chrome-mock-ui-language' (for example 'de-DE') to try another.
+    i18n: { getUILanguage: () => localStorage.getItem('chrome-mock-ui-language') || 'en-US' },
     identity: {
       getRedirectURL: () => 'https://example.chromiumapp.org/',
       launchWebAuthFlow: async () => {

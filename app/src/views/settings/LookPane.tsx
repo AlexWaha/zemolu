@@ -1,5 +1,6 @@
 import { currentGroup, globalBgImage, setBgImage } from '../../actions.ts';
 import type { Palette } from '../../format.ts';
+import { t } from '../../i18n/index.ts';
 import { readFile } from '../../image.ts';
 import { type Kind, previewKind, setSetting, settings } from '../../state.ts';
 import { Button } from '../../ui/Button.tsx';
@@ -11,8 +12,8 @@ import { PaletteEditor } from '../../ui/PaletteEditor.tsx';
 import { Row, Section } from '../../ui/List.tsx';
 import { ThemePicks } from '../../ui/ThemePicks.tsx';
 import { cssUrl, cx } from '../../ui/util.ts';
-import { CUSTOM_KEY, PRESETS, THEME_KEY } from '../theme.ts';
-import { SegRow, SliderRow } from './controls.tsx';
+import { CUSTOM_KEY, PRESETS, THEME_KEY, themeLabel } from '../theme.ts';
+import { percent, SegRow, SliderRow } from './controls.tsx';
 import './LookPane.css';
 
 /** Preset themes of one kind plus "Custom" with its seven colors. Touching it previews that kind in Auto mode. */
@@ -23,10 +24,10 @@ function ThemeSection({ kind }: { kind: Kind }) {
   const all: [string, Palette][] = [...Object.entries(PRESETS[kind]), ['custom', custom]];
   return (
     <div id={kind + 'Section'}>
-      <Section title={kind === 'light' ? 'Light theme' : 'Dark theme'}>
+      <Section title={kind === 'light' ? t('look.lightTheme') : t('look.darkTheme')}>
         <Row>
           <ThemePicks id={kind + 'Themes'} value={current}
-            options={all.map(([id, palette]) => ({ id, palette, label: id[0].toUpperCase() + id.slice(1) }))}
+            options={all.map(([id, palette]) => ({ id, palette, label: themeLabel(id) }))}
             onPick={(id) => {
               previewKind.value = kind;
               setSetting(THEME_KEY[kind], id as never);
@@ -48,12 +49,12 @@ export function LookPane() {
   const image = globalBgImage();
   return (
     <>
-      {currentGroup().theme && <Hint id="groupThemeHint">This group has its own theme. Change it in Edit group.</Hint>}
-      <Section title="Theme">
+      {currentGroup().theme && <Hint id="groupThemeHint">{t('look.groupThemeHint')}</Hint>}
+      <Section title={t('look.sectionTheme')}>
         <SegRow k="theme" wide options={[
-          { value: 'auto', label: <><Icon name="monitor" />Auto</> },
-          { value: 'light', label: <><Icon name="sun" />Light</> },
-          { value: 'dark', label: <><Icon name="moon" />Dark</> },
+          { value: 'auto', label: <><Icon name="monitor" />{t('look.themeAuto')}</> },
+          { value: 'light', label: <><Icon name="sun" />{t('look.themeLight')}</> },
+          { value: 'dark', label: <><Icon name="moon" />{t('look.themeDark')}</> },
         ]} />
       </Section>
 
@@ -61,18 +62,18 @@ export function LookPane() {
       {s.theme !== 'dark' && <ThemeSection kind="light" />}
       {s.theme !== 'light' && <ThemeSection kind="dark" />}
 
-      <Section title="Background">
-        <Row stack label="Image">
+      <Section title={t('look.sectionBackground')}>
+        <Row stack label={t('look.image')}>
           <DropZone id="bgPreview" class={cx('bg-preview', image && 'has-image')} style={{ backgroundImage: image ? cssUrl(image) : undefined }} onImage={setBgImage}>
             <DropHint />
           </DropZone>
-          <TextInput placeholder="Paste image URL" data-setting="bgImageUrl" value={s.bgImageUrl} onValue={(v) => setSetting('bgImageUrl', v)} />
+          <TextInput placeholder={t('common.pasteImageUrl')} data-setting="bgImageUrl" value={s.bgImageUrl} onValue={(v) => setSetting('bgImageUrl', v)} />
           <div class="btn-row">
-            <FileButton id="bgUpload" inputId="bgFile" accept="image/*" onFile={async (f) => setBgImage({ file: await readFile(f) })}>Upload</FileButton>
-            <Button id="bgRemove" onClick={() => setBgImage({ url: '' })}>Remove</Button>
+            <FileButton id="bgUpload" inputId="bgFile" accept="image/*" onFile={async (f) => setBgImage({ file: await readFile(f) })}>{t('common.upload')}</FileButton>
+            <Button id="bgRemove" onClick={() => setBgImage({ url: '' })}>{t('common.remove')}</Button>
           </div>
         </Row>
-        <SliderRow k="bgDim" label="Dim image" min={0} max={0.8} step={0.05} format={(v) => Math.round(v * 100) + '%'} />
+        <SliderRow k="bgDim" label={t('look.dimImage')} min={0} max={0.8} step={0.05} format={percent} />
       </Section>
     </>
   );
