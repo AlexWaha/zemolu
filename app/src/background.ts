@@ -52,8 +52,13 @@ chrome.storage.onChanged.addListener((changes, area) => {
 
 // ---------- previews ----------
 
+const CAPTURE_TIMEOUT = 5000; // captureVisibleTab never answers for a window Chrome has stopped painting
+const FLASH_MS = 250; // how long the capture window is in front before the shot: enough frames for the page to paint (a blank frame was seen at 0 ms, 50 ms was enough in measurements, the rest is margin for slower machines)
+
 async function capture(windowId: number): Promise<string> {
-  const shot = await chrome.tabs.captureVisibleTab(windowId, { format: 'png' });
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new Error('Capture timed out')), CAPTURE_TIMEOUT)));
+  const shot = await Promise.race([chrome.tabs.captureVisibleTab(windowId, { format: 'png' }), timeout]).finally(() => clearTimeout(timer));
   return resizeImage(await (await fetch(shot)).blob(), PREVIEW_WIDTH, 'image/jpeg');
 }
 
@@ -151,31 +156,55 @@ chrome.tabs.onUpdated.addListener(async (tabId, info, tab) => {
 
 // "Refresh preview": open the site in its own window, capture it, close the window.
 // A separate window leaves the user's tabs alone and gives every preview the same size.
+// The window loads unfocused, behind the user's window. Chrome stops painting a covered window and captureVisibleTab
+// then hangs, so the window comes to the front only for the shot (FLASH_MS) and the user's window gets focus back.
 // Falls back to the page's og:image.
 const pendingRefresh = new Set<number>();
 
-async function refreshPreview(dialId: string): Promise<boolean> {
+// One capture window at a time: two refreshes would otherwise open two windows that cover each other.
+let refreshQueue: Promise<unknown> = Promise.resolve();
+function refreshPreview(dialId: string): Promise<boolean> {
+  const run = refreshQueue.then(() => captureWindow(dialId));
+  refreshQueue = run.catch(() => {});
+  return run;
+}
+
+async function captureWindow(dialId: string): Promise<boolean> {
   const state = await loadState();
   const dial = state.dials.find((d) => d.id === dialId);
   if (!dial || !/^https?:/.test(dial.url)) return false;
   // an existing image or picked look is only replaced by a new screenshot: og:image is a fallback for a tile that has none
   const had = hasLook(dial, (await loadThumbs([dialId]))[dialId]);
   const up = reachable(dial.url);
-  const win = (await chrome.windows.create({ url: dial.url, type: 'popup', width: 1280, height: 800, focused: true }))!;
+  let user: chrome.windows.Window | null = null; // the focused window the flash covered, set only when a flash happens
+  const win = (await chrome.windows.create({ url: dial.url, type: 'popup', width: 1280, height: 800, focused: false }))!;
   const tab = win.tabs![0];
   pendingRefresh.add(tab.id!);
-  let ok = false;
+  let image: string | undefined;
   try {
     // The window is ours, so wherever the site finally settles is what gets captured.
     if ((await settled(tab.id!)) && (await up)) {
-      await savePreview([dialId], await capture(win.id!), 'capture', true);
-      ok = true;
+      const last = await chrome.windows.getLastFocused().catch(() => null);
+      if (last?.focused) user = last;
+      await chrome.windows.update(win.id!, { focused: true });
+      await sleep(FLASH_MS);
+      image = await capture(win.id!);
     }
   } catch (e) {
     console.warn('Capture failed:', (e as Error).message);
   } finally {
     pendingRefresh.delete(tab.id!);
     await chrome.windows.remove(win.id!).catch(() => {});
+    if (user?.id != null) await chrome.windows.update(user.id, { focused: true }).catch(() => {}); // the window may be gone
+  }
+  let ok = false;
+  if (image) {
+    try {
+      await savePreview([dialId], image, 'capture', true);
+      ok = true;
+    } catch (e) {
+      console.warn('Capture failed:', (e as Error).message);
+    }
   }
   return ok || (!had && ogPreview(dialId));
 }
