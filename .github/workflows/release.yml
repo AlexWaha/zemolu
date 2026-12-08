@@ -18,10 +18,29 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      # full history: the Latest check below needs every tag
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
 
       - name: Tag matches the manifest version
         run: test "v$(jq -r .version app/public/manifest.json)" = "$GITHUB_REF_NAME"
+
+      # body = the "## X.Y.Z - date" section of app/CHANGELOG.md without its heading, CR stripped,
+      # leading and trailing blank lines dropped; a missing or empty section fails the job
+      - name: Release notes from CHANGELOG
+        run: |
+          awk -v v="${GITHUB_REF_NAME#v}" '
+            { sub(/\r$/, "") }
+            /^## / { if (found) exit; found = ($2 == v); next }
+            found {
+              if ($0 ~ /^[ \t]*$/) { if (started) blank++; next }
+              while (blank > 0) { print ""; blank-- }
+              started = 1
+              print
+            }
+          ' app/CHANGELOG.md > release-notes.md
+          test -s release-notes.md
 
       - name: Setup Node.js 24
         uses: actions/setup-node@v5
@@ -49,8 +68,20 @@ jobs:
           jq 'del(.key)' manifest.json > manifest.tmp && mv manifest.tmp manifest.json
           zip -qr "../../zemolu-$GITHUB_REF_NAME.zip" .
 
+      # Latest follows the highest version tag, not the order the runs finish in
+      - name: Latest release check
+        id: latest
+        run: |
+          git fetch --tags --force origin
+          if [ "$GITHUB_REF_NAME" = "$(git tag -l 'v[0-9]*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n1)" ]; then
+            echo "latest=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "latest=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: GitHub release
         uses: softprops/action-gh-release@v2
         with:
           files: zemolu-*.zip
-          generate_release_notes: true
+          body_path: release-notes.md
+          make_latest: ${{ steps.latest.outputs.latest }}

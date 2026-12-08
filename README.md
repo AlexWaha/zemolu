@@ -129,7 +129,7 @@ Build details and the Google Drive setup for your own build: [app/README.md](app
 
 **Releases**: the version lives in `app/public/manifest.json`. Every release gets a `CHANGELOG.md` entry and a tag
 `vX.Y.Z`; pushing the tag builds the Web Store zip and attaches it to a GitHub release. To get an equivalent package locally,
-run `npm run zip` in `app/` (writes `app/release/zemolu-<version>.zip`).
+run `npm run zip` in `app/` (writes `app/release/zemolu-<version>.zip`). The GitHub release text is that version's `## X.Y.Z - date` section of `app/CHANGELOG.md` (a missing section fails the release), and the release of the highest version is marked Latest.
 
 ## License
 
