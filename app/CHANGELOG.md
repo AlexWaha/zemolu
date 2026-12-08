@@ -9,6 +9,12 @@ Versions follow [Semantic Versioning](https://semver.org/). The version in `publ
 - The right-click "Add page to Zemolu" item, the name of the first group and the extension name, description and toolbar tooltip are translated too. The menu item and the first group follow the Language setting, not only the browser language; the name and description follow the browser language.
 - Warnings and errors Zemolu saves itself (the backup size warning, the browser sync size error, import and Google sign-in errors) are stored as keys and shown in the current language; text saved by an older version is shown as written. The Google Drive folder is still named "Zemolu Backups" in every language.
 
+### Fixed
+- A closed Settings panel no longer takes Tab and arrow keys, and closing it puts keyboard focus back on the gear.
+- Escape on a confirmation opened from Settings now closes only the confirmation, not Settings.
+- While Settings is open, keyboard focus stays inside it and does not wander to the page behind.
+- Fit to screen now honors the narrow-window column limits and gap, so a narrow window no longer scrolls when the tiles could fit, it uses the full width, not a strip of minimum-size tiles, when the tiles cannot fit, and it refits when the backup banner appears or goes.
+
 ## 0.10.2 - 2026-12-07
 
 ### Fixed

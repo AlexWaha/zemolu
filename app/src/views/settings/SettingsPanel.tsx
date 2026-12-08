@@ -1,5 +1,5 @@
 import type { JSX } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { loadCloudList, resetSettings } from '../../actions.ts';
 import { type Key, t } from '../../i18n/index.ts';
 import { backupMeta, previewKind, settingsOpen } from '../../state.ts';
@@ -37,15 +37,29 @@ export function SettingsPanel() {
     if (open && backupMeta.value.driveConnected && !backupMeta.value.needsAuth) loadCloudList();
   }, [open]);
   useEffect(() => {
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && closeSettings();
+    // Escape belongs to an open dialog (a confirm opened from here) or to whoever already handled it
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('dialog[open]')) closeSettings();
+    };
     addEventListener('keydown', esc);
     return () => removeEventListener('keydown', esc);
   }, []);
+  // The page behind the panel is inert while it is open, and the panel is inert while it is closed, so focus never has
+  // anywhere to stay through the swap: move it in on open, and back to the gear on close.
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (open) document.getElementById('closeSettings')!.focus({ preventScroll: true });
+    else if (wasOpen.current) {
+      const at = document.activeElement;
+      if (!at || at === document.body || at.closest('#settings')) document.getElementById('openSettings')!.focus({ preventScroll: true });
+    }
+    wasOpen.current = open;
+  }, [open]);
 
   return (
     <>
-      <div id="scrim" class={cx('scrim', open && 'open')} onClick={closeSettings} />
-      <aside id="settings" class={cx('panel', open && 'open')} aria-hidden={!open}>
+      <div id="scrim" class={cx('scrim', open && 'open')} inert={!open} onClick={closeSettings} />
+      <aside id="settings" class={cx('panel', open && 'open')} aria-hidden={!open} inert={!open}>
         <div class="panel-head">
           <img class="logo" src="/logo.svg" alt="" />
           <h2>{t('settings.title')}</h2>

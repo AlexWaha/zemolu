@@ -63,7 +63,7 @@ export function GroupsBar() {
 
   const hidden = shown ? groups.filter((g) => !shown.includes(g.id)) : [];
   return (
-    <header class="top">
+    <header class="top" inert={settingsOpen.value}>
       <nav id="groups" class="groups" ref={nav}>
         {groups.map((g) => (
           <button key={g.id} class={cx('group-tab', g.id === active && 'active', shown && !shown.includes(g.id) && 'over')} data-id={g.id} title={g.title}

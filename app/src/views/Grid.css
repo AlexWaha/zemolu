@@ -8,7 +8,8 @@ body.nav-bottom .board { padding-top: 24px; padding-bottom: 24px; }
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  --max-cols: 12; /* the most columns at this window width; fitGrid reads it */
+  grid-template-columns: repeat(min(var(--cols), var(--max-cols)), minmax(0, 1fr));
   gap: var(--gap);
   width: 100%;
   max-width: var(--maxw);
@@ -152,17 +153,17 @@ body.is-dragging * { cursor: grabbing !important; user-select: none; }
 @keyframes tile-in { from { opacity: 0; transform: translateY(10px) scale(0.98); } }
 
 @media (max-width: 1000px) {
-  .grid { grid-template-columns: repeat(min(var(--cols), 4), minmax(0, 1fr)); }
+  .grid { --max-cols: 4; }
 }
 
 @media (max-width: 760px) {
-  .grid { grid-template-columns: repeat(min(var(--cols), 3), minmax(0, 1fr)); gap: min(var(--gap), 14px); max-width: 100%; }
+  .grid { --max-cols: 3; gap: min(var(--gap), 14px); max-width: 100%; }
   .board { padding: 8px 12px 32px; }
   .board.centered { align-items: flex-start; }
 }
 
 @media (max-width: 480px) {
-  .grid { grid-template-columns: repeat(min(var(--cols), 2), minmax(0, 1fr)); }
+  .grid { --max-cols: 2; }
   .tile-title { font-size: 12px; }
 }
 

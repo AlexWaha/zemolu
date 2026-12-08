@@ -3,7 +3,7 @@ import { groupDials, moveDial, sortDials } from '../actions.ts';
 import { t } from '../i18n/index.ts';
 import { WORKER_STRINGS } from '../i18n/lang.ts';
 import { useSortable } from '../sortable.ts';
-import { board, currentGroupId, dialEditor, wantedLang } from '../state.ts';
+import { backupMeta, board, currentGroupId, dialEditor, settingsOpen, wantedLang } from '../state.ts';
 import { Icon } from '../ui/Icon.tsx';
 import './Grid.css';
 import { Tile } from './Tile.tsx';
@@ -12,11 +12,13 @@ const MIN_TILE = 110;
 
 /** "Fit to screen": pick columns and tile width so the whole group fits the window, tiles not narrower than MIN_TILE. */
 function fitGrid(grid: HTMLElement) {
-  grid.style.removeProperty('--cols');
   grid.style.removeProperty('max-width');
   const s = board.value.settings;
   const n = grid.querySelectorAll('.tile, .add-tile').length;
-  if (!s.fitScreen || !n) return;
+  if (!s.fitScreen || !n) {
+    grid.style.removeProperty('--cols');
+    return;
+  }
 
   const board_ = getComputedStyle(grid.parentElement!);
   const banner = document.getElementById('banner');
@@ -31,15 +33,19 @@ function fitGrid(grid: HTMLElement) {
   const label = s.showTitles ? [...grid.querySelectorAll<HTMLElement>('.tile-title')].find((l) => l.offsetHeight) : undefined;
   const lineHeight = label ? Math.ceil(parseFloat(getComputedStyle(label).lineHeight) || label.offsetHeight) : 0;
   const title = first && s.showTitles ? lineHeight + parseFloat(getComputedStyle(first).rowGap) : 0;
-  const g = s.gap;
-  for (let c = s.columns; c <= 12; c++) {
+  // Grid.css caps the columns on narrow windows (--max-cols) and shrinks the gap: ask the grid, so the numbers live in one place
+  const style = getComputedStyle(grid);
+  const cap = parseInt(style.getPropertyValue('--max-cols'), 10) || 12;
+  const g = parseFloat(style.columnGap) || 0;
+  for (let c = Math.min(Math.max(Math.round(Number(s.columns)) || 2, 1), cap); c <= cap; c++) {
     const rows = Math.ceil(n / c);
     const byWidth = (availW - (c - 1) * g) / c;
     const byHeight = ((availH - (rows - 1) * g) / rows - title) * (rw / rh);
     const w = Math.min(byWidth, byHeight);
     // done when it fits, or when more columns would only make tiles too narrow
-    if (w >= MIN_TILE || byWidth < MIN_TILE * 1.2 || c === 12) {
-      const tile = Math.max(w, Math.min(MIN_TILE, byWidth));
+    if (w >= MIN_TILE || byWidth < MIN_TILE * 1.2 || c === cap) {
+      // tiles that cannot reach MIN_TILE even at the most columns the window allows: the page scrolls, so use the full width
+      const tile = c === cap && w < MIN_TILE ? byWidth : Math.max(w, Math.min(MIN_TILE, byWidth));
       grid.style.setProperty('--cols', String(c));
       grid.style.maxWidth = c * tile + (c - 1) * g + 'px';
       return;
@@ -71,6 +77,8 @@ export function Grid() {
   });
 
   useLayoutEffect(() => fitGrid(grid.current!));
+  // the banner above the grid comes and goes with the backup state; it renders in its own pass, so refit once that has settled
+  useEffect(() => fitGrid(grid.current!), [backupMeta.value]);
   useEffect(() => {
     let frame = 0;
     const onResize = () => {
@@ -82,7 +90,7 @@ export function Grid() {
   }, []);
 
   return (
-    <main id="board" class={s.centered ? 'board centered' : 'board'}>
+    <main id="board" class={s.centered ? 'board centered' : 'board'} inert={settingsOpen.value}>
       <div id="grid" class={enter ? 'grid enter' : 'grid'} ref={grid}>
         {dials.map((d, i) => <Tile key={d.id} dial={d} index={i} newTab={s.openInNewTab} />)}
         {s.addTile === 'grid' ? (
