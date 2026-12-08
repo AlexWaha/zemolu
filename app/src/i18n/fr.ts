@@ -269,7 +269,7 @@ export const fr: Table = {
     other: '{count} sauvegardes ont été conservées car elles sont protégées',
   },
   'msg.driveTimeout': 'Google Drive n\'a pas répondu à temps. Réessayez plus tard.',
-  'msg.driveSignInRefused': 'Google Drive a refusé la connexion (401)',
+  'msg.driveSignInAgain': 'Google vous demande de vous reconnecter.',
   'msg.keepChanged': 'Votre réglage Conserver a changé depuis la création de cette liste, rien n\'a été modifié.',
   'msg.structureMore': 'et {count} autres',
   'toast.deleteOlderFailed': {

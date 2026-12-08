@@ -269,7 +269,7 @@ export const it: Table = {
     other: '{count} backup sono stati mantenuti perché protetti',
   },
   'msg.driveTimeout': 'Google Drive non ha risposto in tempo. Riprova più tardi.',
-  'msg.driveSignInRefused': 'Google Drive ha rifiutato l\'accesso (401)',
+  'msg.driveSignInAgain': 'Google richiede di accedere di nuovo.',
   'msg.keepChanged': 'L\'impostazione Mantieni è cambiata dopo la creazione di questo elenco, non è stato modificato nulla.',
   'msg.structureMore': 'e altri {count}',
   'toast.deleteOlderFailed': {

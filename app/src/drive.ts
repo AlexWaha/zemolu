@@ -28,7 +28,9 @@ export class AuthError extends Error {
 /** Does this failure mean the user has to sign in again? */
 export const needsSignIn = (e: unknown) => e instanceof AuthError && e.expired;
 
-const REFUSALS = ['interaction_required', 'login_required', 'consent_required', 'account_selection_required', 'access_denied'];
+/** Key of the text shown for a silent sign-in refusal and for a repeated Drive 401: Google's raw code ("interaction_required") means nothing to the user. */
+export const SIGN_IN_AGAIN = 'msg.driveSignInAgain';
+export const REFUSALS = ['interaction_required', 'login_required', 'consent_required', 'account_selection_required', 'access_denied'];
 
 type Token = { token: string; exp: number };
 export type CloudFile = { id: string; name: string; size: number; createdTime: string; dials: number };
@@ -39,24 +41,32 @@ async function getToken(interactive: boolean): Promise<string> {
   const { driveToken } = await chrome.storage.local.get<{ driveToken?: Token }>('driveToken');
   if (driveToken && driveToken.exp > Date.now() + 60_000) return driveToken.token;
 
+  // With several Google accounts signed in, a silent request without a hint is refused: ask for the account that was connected.
+  const { driveAccount } = interactive ? {} : await chrome.storage.local.get<{ driveAccount?: string }>('driveAccount');
   const url = new URL('https://accounts.google.com/o/oauth2/v2/auth');
   url.search = new URLSearchParams({
     client_id: GOOGLE_CLIENT_ID,
     response_type: 'token',
     redirect_uri: chrome.identity.getRedirectURL(),
     scope: SCOPE,
-    ...(interactive ? { prompt: 'select_account' } : { prompt: 'none' }),
+    ...(interactive ? { prompt: 'select_account' } : { prompt: 'none', ...(driveAccount && { login_hint: driveAccount }) }),
   }).toString();
   let res: string | undefined;
   try {
     res = await chrome.identity.launchWebAuthFlow({ url: url.href, interactive });
   } catch (e) {
     // Chrome throws this when the silent sign-in needs the user; any other message (page not loaded, offline) is not a refusal.
-    throw new AuthError((e as Error).message, /interaction required/i.test((e as Error).message));
+    const refused = /interaction required/i.test((e as Error).message);
+    if (refused && !interactive) console.warn('Silent sign-in refused:', (e as Error).message);
+    throw new AuthError(refused && !interactive ? SIGN_IN_AGAIN : (e as Error).message, refused);
   }
   if (!res) throw new AuthError('msg.signInCancelled');
   const p = new URLSearchParams(new URL(res).hash.slice(1));
-  if (!p.get('access_token')) throw new AuthError(p.get('error') || 'msg.noAccessToken', REFUSALS.includes(p.get('error') ?? ''));
+  if (!p.get('access_token')) {
+    const refused = REFUSALS.includes(p.get('error') ?? '');
+    if (refused && !interactive) console.warn('Silent sign-in refused:', p.get('error'));
+    throw new AuthError(refused && !interactive ? SIGN_IN_AGAIN : p.get('error') || 'msg.noAccessToken', refused);
+  }
   const token: Token = { token: p.get('access_token')!, exp: Date.now() + Number(p.get('expires_in')) * 1000 };
   await chrome.storage.local.set({ driveToken: token });
   return token.token;
@@ -70,26 +80,42 @@ async function api(url: string, opts: RequestInit = {}, retry = true): Promise<R
     await chrome.storage.local.remove('driveToken');
     return api(url, opts, false);
   }
-  if (res.status === 401) throw new AuthError('msg.driveSignInRefused', true);
+  if (res.status === 401) {
+    console.warn('Google Drive answered 401 twice');
+    throw new AuthError(SIGN_IN_AGAIN, true);
+  }
   if (!res.ok) throw new Error(`Google Drive ${res.status}: ${(await res.text().catch(plain)).slice(0, 200)}`);
   return res;
 }
 
 export async function connect() {
   await chrome.storage.local.remove('driveToken');
-  await getToken(true);
+  const token = await getToken(true);
+  await chrome.storage.local.remove('driveAccount');
+  // The email only becomes the login_hint of later silent sign-ins: any failure here leaves them without one.
+  try {
+    const res = await fetch(`${API}/about?fields=user(emailAddress)`, { signal: AbortSignal.timeout(TIMEOUT), headers: { Authorization: 'Bearer ' + token } });
+    if (!res.ok) console.warn('Account lookup failed:', res.status);
+    const email = res.ok ? (await res.json()).user?.emailAddress : undefined;
+    if (typeof email === 'string' && email) await chrome.storage.local.set({ driveAccount: email });
+  } catch (e) {
+    console.warn('Account lookup failed:', (e as Error).message);
+  }
 }
 
 export async function disconnect() {
   const { driveToken } = await chrome.storage.local.get<{ driveToken?: Token }>('driveToken');
-  await chrome.storage.local.remove(['driveToken', 'driveFolderId']);
+  await chrome.storage.local.remove(['driveToken', 'driveAccount', 'driveFolderId']);
   if (driveToken) fetch('https://oauth2.googleapis.com/revoke?token=' + driveToken.token, { method: 'POST' }).catch(() => {});
 }
 
 async function folderId(): Promise<string> {
   const { driveFolderId } = await chrome.storage.local.get<{ driveFolderId?: string }>('driveFolderId');
   if (driveFolderId) {
-    const r = await api(`${API}/files/${driveFolderId}?fields=id,trashed`).catch(() => null);
+    const r = await api(`${API}/files/${driveFolderId}?fields=id,trashed`).catch((e) => {
+      if (e instanceof AuthError) throw e;
+      return null;
+    });
     if (r && !(await readJson(r)).trashed) return driveFolderId;
   }
   const q = `name='${FOLDER_NAME}' and mimeType='application/vnd.google-apps.folder' and trashed=false`;

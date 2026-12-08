@@ -276,7 +276,7 @@ export const ko: Table = {
     other: '보호된 백업 {count}개는 그대로 보관했습니다',
   },
   'msg.driveTimeout': 'Google Drive가 제때 응답하지 않았습니다. 나중에 다시 시도하세요.',
-  'msg.driveSignInRefused': 'Google Drive가 로그인을 거부했습니다(401)',
+  'msg.driveSignInAgain': 'Google에서 다시 로그인해야 합니다.',
   'msg.keepChanged': '이 목록을 만든 뒤 "보관 개수" 설정이 바뀌어 아무것도 변경하지 않았습니다.',
   'msg.structureMore': '외 {count}개',
   'toast.deleteOlderFailed': {

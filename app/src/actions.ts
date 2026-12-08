@@ -144,6 +144,7 @@ export async function restoreCloud(f: drive.CloudFile) {
     await applyImport(await drive.download(f.id));
   } catch (e) {
     toast(t('toast.restoreFailed', { error: errorText(e) }));
+    if (drive.needsSignIn(e)) await inWorker({ type: 'meta', patch: { error: (e as Error).message, needsAuth: true } });
   }
 }
 

@@ -276,7 +276,7 @@ export const ja: Table = {
     other: '保護されているため、バックアップ{count}件は残されました',
   },
   'msg.driveTimeout': 'Google Driveから応答がありませんでした。しばらくしてからもう一度お試しください。',
-  'msg.driveSignInRefused': 'Google Driveがログインを拒否しました（401）',
+  'msg.driveSignInAgain': 'Googleで再度ログインする必要があります。',
   'msg.keepChanged': 'このリストの作成後に「保持数」の設定が変更されたため、何も変更されませんでした。',
   'msg.structureMore': '他{count}件',
   'toast.deleteOlderFailed': {

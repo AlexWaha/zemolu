@@ -1,8 +1,8 @@
-import { connected, deleteSurplus, disconnect, keepSurplus, runBackup, updateMeta } from './backup.ts';
-import { ADD_PAGE, addPageGroup, addPageMenu, adoptPreview, type Dial, hasLook, hostOf, isAuto, isInterstitial, type MsgError, normalizeState, older, type RawState, shouldClearNeedsAuth, type State, uid, urlMatches } from './format.ts';
+import { connected, deleteSurplus, disconnect, keepSurplus, migrateMeta, runBackup, updateMeta } from './backup.ts';
+import { ADD_PAGE, addPageGroup, addPageMenu, adoptPreview, type Dial, hasLook, hostOf, isAuto, isInterstitial, type MsgError, normalizeState, older, type RawState, type State, uid, urlMatches } from './format.ts';
 import { resolveLang, WORKER_STRINGS } from './i18n/lang.ts';
 import { fetchOgImage, PREVIEW_WIDTH, resizeImage } from './site.ts';
-import { type BackupMeta, loadMeta, loadState, loadThumbs, saveState, setThumb } from './store.ts';
+import { type BackupMeta, loadState, loadThumbs, saveState, setThumb } from './store.ts';
 import * as browserSync from './sync.ts';
 
 const REFRESH_AFTER = 14 * 24 * 3600 * 1000;
@@ -21,8 +21,7 @@ chrome.runtime.onInstalled.addListener(async ({ reason, previousVersion }) => {
     for (const d of state.dials) if (d.thumb === 'capture') d.thumbAt = 0;
     await saveState(state);
   }
-  // 0.9.5 set needsAuth for every sign-in failure, offline included: clear it once, a real expiry sets it again on the next silent sign-in.
-  if (reason === 'update' && shouldClearNeedsAuth(previousVersion) && (await loadMeta()).needsAuth) await updateMeta({ needsAuth: false });
+  if (reason === 'update') migrateMeta(previousVersion).catch(warn('Backup meta migration failed:'));
   await browserSync.restoreIfEmpty().catch(warn('Sync restore failed:'));
   checkBackup();
 });

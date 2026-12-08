@@ -81,6 +81,14 @@ export const older = (v: string, than: string) => {
 /** 0.10.0 changed what `needsAuth` means (a real refusal only): only updates from an older version reset a flag set under the old meaning. */
 export const shouldClearNeedsAuth = (previousVersion: string | undefined): boolean => !!previousVersion && older(previousVersion, '0.10.0');
 
+/** 0.10.2 shows a sign-in refusal as a sentence. For an update from a version older than 0.10.2 where the stored error is a refusal (a raw code, Chrome's text or the old 401 text): returns the sentence when needsAuth survives the migration, null otherwise (no banner, so the error goes too). Any other error text, or an update from 0.10.2 or later: undefined, leave the meta alone. */
+export const refusalRewrite = (previousVersion: string | undefined, meta: Pick<BackupMeta, 'error' | 'needsAuth'>, sentence: string, codes: readonly string[]): string | null | undefined => {
+  const raw = meta.error ?? '';
+  const refusal = codes.includes(raw) || /interaction required/i.test(raw) || raw === 'Google Drive refused the sign-in (401)';
+  if (!previousVersion || !older(previousVersion, '0.10.2') || !refusal) return undefined;
+  return meta.needsAuth && !shouldClearNeedsAuth(previousVersion) ? sentence : null;
+};
+
 /** The backupMeta fields the page may write; anything else in a `meta` message is dropped. */
 const PAGE_FIELDS = ['warning', 'error', 'needsAuth'] as const;
 export const pageMetaPatch = (patch: BackupMeta): BackupMeta => Object.fromEntries(PAGE_FIELDS.filter((k) => k in patch).map((k) => [k, patch[k]]));

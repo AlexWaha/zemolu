@@ -9,6 +9,12 @@ Versions follow [Semantic Versioning](https://semver.org/). The version in `publ
 - The right-click "Add page to Zemolu" item, the name of the first group and the extension name, description and toolbar tooltip are translated too. The menu item and the first group follow the Language setting, not only the browser language; the name and description follow the browser language.
 - Warnings and errors Zemolu saves itself (the backup size warning, the browser sync size error, import and Google sign-in errors) are stored as keys and shown in the current language; text saved by an older version is shown as written. The Google Drive folder is still named "Zemolu Backups" in every language.
 
+## 0.10.2 - 2026-12-07
+
+### Fixed
+- Google Drive background (silent) sign-in refusals now show a readable message ("Google needs you to sign in again.") instead of a raw code, also for a message saved before the update.
+- With several Google accounts signed in, the background sign-in now asks for the account you connected (if Google Drive asks you to reconnect, do it once).
+
 ## 0.10.1 - 2026-12-07
 
 ### Fixed

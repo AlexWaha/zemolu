@@ -286,7 +286,7 @@ export const hi: Table = {
     other: '{count} बैकअप सुरक्षित होने के कारण रखे गए',
   },
   'msg.driveTimeout': 'Google Drive ने समय पर जवाब नहीं दिया। बाद में दोबारा कोशिश करें।',
-  'msg.driveSignInRefused': 'Google Drive ने साइन-इन अस्वीकार कर दिया (401)',
+  'msg.driveSignInAgain': 'Google चाहता है कि आप दोबारा साइन-इन करें।',
   'msg.keepChanged': 'यह सूची बनने के बाद आपकी "रखने की संख्या" सेटिंग बदल गई, इसलिए कुछ नहीं बदला गया।',
   'msg.structureMore': 'और {count} अन्य',
   'toast.deleteOlderFailed': {

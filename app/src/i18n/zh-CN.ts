@@ -276,7 +276,7 @@ export const zhCN: Table = {
     other: '有 {count} 个备份因受保护而被保留',
   },
   'msg.driveTimeout': 'Google Drive 未及时响应，请稍后再试。',
-  'msg.driveSignInRefused': 'Google Drive 拒绝了登录（401）',
+  'msg.driveSignInAgain': 'Google 需要你重新登录。',
   'msg.keepChanged': '生成此列表后，“保留数量”设置已被更改，因此未做任何更改。',
   'msg.structureMore': '另有 {count} 项',
   'toast.deleteOlderFailed': {

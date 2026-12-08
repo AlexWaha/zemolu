@@ -260,7 +260,7 @@ export const de: Table = {
     other: '{count} Sicherungen wurden behalten, weil sie geschützt sind',
   },
   'msg.driveTimeout': 'Google Drive hat nicht rechtzeitig geantwortet. Versuche es später erneut.',
-  'msg.driveSignInRefused': 'Google Drive hat die Anmeldung abgelehnt (401)',
+  'msg.driveSignInAgain': 'Google verlangt eine erneute Anmeldung.',
   'msg.keepChanged': 'Die Einstellung Behalten wurde geändert, seit diese Liste erstellt wurde. Es wurde nichts geändert.',
   'msg.structureMore': 'und {count} weitere',
   'toast.deleteOlderFailed': {

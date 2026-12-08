@@ -306,7 +306,7 @@ export const uk: Table = {
     other: '{count} копії залишено, бо вони захищені',
   },
   'msg.driveTimeout': 'Google Drive не відповів вчасно. Спробуйте пізніше.',
-  'msg.driveSignInRefused': 'Google Drive відхилив вхід (401)',
+  'msg.driveSignInAgain': 'Google просить вас увійти знову.',
   'msg.keepChanged': 'Налаштування «Зберігати» змінилося з моменту створення списку, нічого не змінено.',
   'msg.structureMore': 'і ще {count}',
   'toast.deleteOlderFailed': {

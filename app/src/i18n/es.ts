@@ -269,7 +269,7 @@ export const es: Table = {
     other: 'Se conservaron {count} copias porque están protegidas',
   },
   'msg.driveTimeout': 'Google Drive no respondió a tiempo. Inténtalo de nuevo más tarde.',
-  'msg.driveSignInRefused': 'Google Drive rechazó el inicio de sesión (401)',
+  'msg.driveSignInAgain': 'Google necesita que vuelvas a iniciar sesión.',
   'msg.keepChanged': 'El ajuste Conservar cambió desde que se creó esta lista, no se cambió nada.',
   'msg.structureMore': 'y {count} más',
   'toast.deleteOlderFailed': {

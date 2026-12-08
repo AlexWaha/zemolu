@@ -276,7 +276,7 @@ export const id: Table = {
     other: '{count} cadangan dipertahankan karena dilindungi',
   },
   'msg.driveTimeout': 'Google Drive tidak merespons tepat waktu. Coba lagi nanti.',
-  'msg.driveSignInRefused': 'Google Drive menolak proses masuk (401)',
+  'msg.driveSignInAgain': 'Google meminta Anda masuk lagi.',
   'msg.keepChanged': 'Setelan “Pertahankan” berubah sejak daftar ini dibuat, tidak ada yang diubah.',
   'msg.structureMore': 'dan {count} lainnya',
   'toast.deleteOlderFailed': {

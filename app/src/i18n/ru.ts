@@ -306,7 +306,7 @@ export const ru: Table = {
     other: '{count} копии оставлено, так как защищены',
   },
   'msg.driveTimeout': 'Google Drive не ответил вовремя. Повторите попытку позже.',
-  'msg.driveSignInRefused': 'Google Drive отклонил вход (401)',
+  'msg.driveSignInAgain': 'Google просит вас войти снова.',
   'msg.keepChanged': 'Настройка «Хранить» изменилась с момента создания списка, ничего не изменено.',
   'msg.structureMore': 'и ещё {count}',
   'toast.deleteOlderFailed': {

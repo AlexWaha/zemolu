@@ -286,7 +286,7 @@ export const tr: Table = {
     other: '{count} yedek korumalı olduğu için saklandı',
   },
   'msg.driveTimeout': 'Google Drive zamanında yanıt vermedi. Daha sonra tekrar deneyin.',
-  'msg.driveSignInRefused': 'Google Drive oturum açmayı reddetti (401)',
+  'msg.driveSignInAgain': 'Google yeniden oturum açmanızı istiyor.',
   'msg.keepChanged': 'Bu liste oluşturulduktan sonra “Sakla” ayarı değişti, hiçbir şey değiştirilmedi.',
   'msg.structureMore': 've {count} tane daha',
   'toast.deleteOlderFailed': {

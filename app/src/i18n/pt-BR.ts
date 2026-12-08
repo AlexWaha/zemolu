@@ -269,7 +269,7 @@ export const ptBR: Table = {
     other: '{count} backups foram mantidos porque estão protegidos',
   },
   'msg.driveTimeout': 'O Google Drive não respondeu a tempo. Tente novamente mais tarde.',
-  'msg.driveSignInRefused': 'O Google Drive recusou o login (401)',
+  'msg.driveSignInAgain': 'O Google precisa que você faça login novamente.',
   'msg.keepChanged': 'A configuração Manter mudou depois que esta lista foi criada, nada foi alterado.',
   'msg.structureMore': 'e mais {count}',
   'toast.deleteOlderFailed': {

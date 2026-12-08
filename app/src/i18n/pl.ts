@@ -306,7 +306,7 @@ export const pl: Table = {
     other: 'Zachowano {count} kopii, bo są chronione',
   },
   'msg.driveTimeout': 'Google Drive nie odpowiedział na czas. Spróbuj ponownie później.',
-  'msg.driveSignInRefused': 'Google Drive odrzucił logowanie (401)',
+  'msg.driveSignInAgain': 'Google wymaga ponownego zalogowania.',
   'msg.keepChanged': 'Ustawienie „Przechowuj” zmieniło się od utworzenia tej listy, nic nie zmieniono.',
   'msg.structureMore': 'i jeszcze {count}',
   'toast.deleteOlderFailed': {

@@ -585,8 +585,8 @@ export const en = {
   'msg.extensionNoAnswer': 'The extension did not answer',
   // Error when a Google Drive request took too long and was cancelled. Shown in the Google Drive card error line and inside toasts such as toast.backupFailed. Keep "Google Drive". Error text, up to two lines.
   'msg.driveTimeout': 'Google Drive did not answer in time. Try again later.',
-  // Error when Google Drive rejected the saved sign-in and the user must connect again. Keep "Google Drive" and the code (401). Error text, one line.
-  'msg.driveSignInRefused': 'Google Drive refused the sign-in (401)',
+  // Error when Google refused a background (silent) sign-in, or Google Drive rejected the saved sign-in twice, and the user must connect again. Keep "Google". Error text, one line.
+  'msg.driveSignInAgain': 'Google needs you to sign in again.',
   // Error when the Keep setting was changed while the older-backups notice was open, so Delete them or Keep them did nothing. "Keep" is the label of the control backup.keepLabel, name it the same way. Shown inside toast.deleteFailed or toast.saveChoiceFailed. Error text, up to two lines.
   'msg.keepChanged': 'Your Keep setting changed since this list was made, nothing was changed.',
   // Ending of the list of problems found by the backup structure check, after the first five, as in "tile 3: id is not text; and 4 more". {count} is how many problems were left out. Inline text, short.
