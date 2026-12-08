@@ -87,7 +87,9 @@ title, icon and share image) and, if you connect it, to your Google Drive.
 | `contextMenus` | "Add page to Zemolu" on any page |
 | `favicon` | Site icons from the browser's own cache |
 
-Google Drive access is limited to the files Zemolu creates (`drive.file` scope). Full policy:
+Google Drive access is limited to the files Zemolu creates (`drive.file` scope). When you connect Google Drive, the
+extension reads your Google account email from Drive and keeps it only on this device and sends it only to Google's sign-in page as an
+account hint. Full policy:
 https://zemolu.alexwaha.com/privacy/
 
 ## Install
