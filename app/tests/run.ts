@@ -2,8 +2,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  addPageGroup, addPageMenu, adoptPreview, applyLook, buildBackup, chunksSize, compactForSync, DARK_THEMES, DEFAULT_SETTINGS, type Dial, emptyState, fromSpeedDial2, isBackupDue, isInterstitial, LIGHT_THEMES, normalizeState, older, pageMetaPatch, parseImport, planRotation, serializeBackup, shouldClearNeedsAuth, SYNC_QUOTA, toChunks, urlMatches,
+  addPageGroup, addPageMenu, adoptPreview, applyLook, buildBackup, chunksSize, compactForSync, DARK_THEMES, DEFAULT_SETTINGS, type Dial, emptyState, fromSpeedDial2, isBackupDue, isInterstitial, LIGHT_THEMES, normalizeState, older, pageMetaPatch, parseImport, planRotation, refusalRewrite, serializeBackup, shouldClearNeedsAuth, SYNC_QUOTA, toChunks, urlMatches,
 } from '../src/format.ts';
+import { REFUSALS, SIGN_IN_AGAIN } from '../src/drive.ts';
 
 const sd2 = {
   groups: [
@@ -136,6 +137,26 @@ const sd2 = {
   assert.equal(shouldClearNeedsAuth('1.0.0'), false);
   assert.equal(shouldClearNeedsAuth(undefined), false, 'no previous version known');
   assert.equal(older('0.9.5', '0.10.0'), true, 'compared as numbers, not text');
+}
+
+// 0.10.2 shows a refusal as a sentence: an older message is rewritten once, on update only
+{
+  const SENTENCE = SIGN_IN_AGAIN;
+  const rewrite = (version: string | undefined, meta: { needsAuth?: boolean; error?: string | null }) => refusalRewrite(version, meta, SENTENCE, REFUSALS);
+  assert.equal(rewrite('0.10.1', { needsAuth: true, error: 'interaction_required' }), SENTENCE, 'raw Google code');
+  assert.equal(rewrite('0.10.0', { needsAuth: true, error: 'access_denied' }), SENTENCE);
+  assert.equal(rewrite('0.10.1', { needsAuth: true, error: 'User interaction required.' }), SENTENCE, "Chrome's text");
+  assert.equal(rewrite('0.10.1', { needsAuth: true, error: 'Google Drive refused the sign-in (401)' }), SENTENCE, 'old 401 text');
+  assert.equal(rewrite('0.10.2', { needsAuth: true, error: 'interaction_required' }), undefined, 'already 0.10.2');
+  assert.equal(rewrite('0.11.0', { needsAuth: true, error: 'interaction_required' }), undefined);
+  assert.equal(rewrite(undefined, { needsAuth: true, error: 'interaction_required' }), undefined, 'no previous version known');
+  assert.equal(rewrite('0.9.5', { needsAuth: true, error: 'interaction_required' }), null, 'needsAuth is cleared by the same update: no banner, so the error is cleared too');
+  assert.equal(rewrite('0.9.5', { needsAuth: false, error: 'interaction_required' }), null);
+  assert.equal(rewrite('0.10.1', { error: 'interaction_required' }), null, 'no needsAuth, no banner: the refusal text goes');
+  assert.equal(rewrite('0.10.1', { needsAuth: false, error: 'interaction_required' }), null, 'needsAuth false: cleared');
+  assert.equal(rewrite('0.10.1', { needsAuth: false, error: 'User interaction required.' }), null);
+  assert.equal(rewrite('0.10.1', { needsAuth: true, error: 'Google Drive 500: boom' }), undefined, 'other text stays');
+  assert.equal(rewrite('0.10.1', { needsAuth: true, error: null }), undefined);
 }
 
 // The page may patch only warning, error and needsAuth (the dev mock uses the same filter as the worker)

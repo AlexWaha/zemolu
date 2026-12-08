@@ -2,6 +2,12 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). The version in `public/manifest.json` is the source of truth; every release gets a git tag `vX.Y.Z`.
 
+## 0.10.2 - 2026-12-07
+
+### Fixed
+- Google Drive background (silent) sign-in refusals now show a readable message ("Google needs you to sign in again.") instead of a raw code, also for a message saved before the update.
+- With several Google accounts signed in, the background sign-in now asks for the account you connected (if Google Drive asks you to reconnect, do it once).
+
 ## 0.10.1 - 2026-12-07
 
 ### Fixed

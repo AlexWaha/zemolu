@@ -1,6 +1,6 @@
 // Automatic Google Drive backup (frequency and number kept come from settings). Runs in the background worker; the page asks it by message.
 import * as drive from './drive.ts';
-import { isBackupDue, pageMetaPatch, planRotation, serializeBackup } from './format.ts';
+import { isBackupDue, pageMetaPatch, planRotation, refusalRewrite, serializeBackup, shouldClearNeedsAuth } from './format.ts';
 import { type BackupMeta, loadMeta, loadState, patchMeta } from './store.ts';
 
 /** After a failed attempt the automatic backup waits this long before it tries again. */
@@ -137,6 +137,15 @@ export const keepSurplus = (ids: string[]) =>
 
 /** Page-side writes to backupMeta go through the same queue, so a running backup cannot overwrite them. Only the page's own fields get through. */
 export const updateMeta = (patch: BackupMeta) => exclusive(() => patchMeta(pageMetaPatch(patch)));
+
+/** On update: one queued read-modify-write of backupMeta for what older versions stored differently (needsAuth before 0.10.0, a raw refusal code before 0.10.2). */
+export const migrateMeta = (previousVersion: string | undefined) =>
+  exclusive(async () => {
+    const meta = await loadMeta();
+    const error = refusalRewrite(previousVersion, meta, drive.SIGN_IN_AGAIN, drive.REFUSALS);
+    const patch: BackupMeta = { ...(shouldClearNeedsAuth(previousVersion) && meta.needsAuth && { needsAuth: false }), ...(error !== undefined && { error }) };
+    if (Object.keys(patch).length) await patchMeta(patch);
+  });
 
 /** Signed in (maybe as another account): clears the sign-in and failure state, and the previous account's backup time and notices, so the next backup is not held back. */
 export const connected = () =>

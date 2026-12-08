@@ -1030,4 +1030,20 @@ assert.equal((await store.loadState()).dials.length, 119, 'incomplete remote dat
   assert.deepEqual([(await store.loadMeta()).surplus, (await store.loadMeta()).kept ?? []], [['f6', 'f7'], []], 'nothing was kept either');
 }
 
+// migrateMeta on update: a 0.9.x flag is cleared together with its refusal text, 0.10.x gets the sentence, 0.10.2 is left alone
+{
+  use('a');
+  const { migrateMeta } = await import('../src/backup.ts');
+  const { SIGN_IN_AGAIN } = await import('../src/drive.ts');
+  const run = async (version: string) => {
+    await store.patchMeta({ needsAuth: true, error: 'interaction_required' });
+    await migrateMeta(version);
+    const { needsAuth, error } = await store.loadMeta();
+    return { needsAuth, error };
+  };
+  assert.deepEqual(await run('0.9.5'), { needsAuth: false, error: null }, 'no banner after the update, so no error text either');
+  assert.deepEqual(await run('0.10.1'), { needsAuth: true, error: SIGN_IN_AGAIN }, 'banner stays, text becomes the sentence');
+  assert.deepEqual(await run('0.10.2'), { needsAuth: true, error: 'interaction_required' }, 'already current: untouched');
+}
+
 console.log('sync tests passed');
