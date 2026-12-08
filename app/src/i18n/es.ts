@@ -246,17 +246,16 @@ export const es: Table = {
   'toast.backupFailed': 'Error al hacer la copia: {error}',
   'toast.backupSaved': 'Copia guardada en Google Drive',
   'msg.backupShrunk': 'La última copia tiene muchos menos accesos directos que una anterior. Se han conservado las copias antiguas. Si la reducción es intencionada, elimina las copias antiguas de la carpeta {folder} en Google Drive.',
-  'msg.syncQuota': 'Demasiados accesos directos para la sincronización del navegador ({used} kB de 100 kB)',
+  'msg.syncQuota': 'Demasiados accesos directos para la sincronización del navegador ({used} de {total})',
   'msg.importBadStructure': 'La copia no superó la comprobación de estructura ({problem}) y no se subió.',
   'msg.importUnknownFormat': 'Formato de archivo desconocido',
   'msg.signInCancelled': 'Se canceló el inicio de sesión',
   'msg.noAccessToken': 'Sin token de acceso',
   'msg.extensionNoAnswer': 'La extensión no respondió',
-  'import.defaultGroup': 'Grupo',
 
   // Added after the first draft of this table.
   'backup.latest': 'Última',
-  'backup.cleanupFailed': 'Copia guardada; no se pudieron limpiar las copias antiguas',
+  'backup.cleanupFailed': 'Copia guardada; no se pudieron eliminar las copias antiguas',
   'toast.connectFailed': 'No se pudo completar la conexión: {error}',
   'toast.disconnectFailed': 'Error al desconectar: {error}',
   'toast.backupNotConnected': 'Google Drive no está conectado, no se hizo ninguna copia',
@@ -270,11 +269,11 @@ export const es: Table = {
   },
   'msg.driveTimeout': 'Google Drive no respondió a tiempo. Inténtalo de nuevo más tarde.',
   'msg.driveSignInAgain': 'Google necesita que vuelvas a iniciar sesión.',
-  'msg.keepChanged': 'El ajuste Conservar cambió desde que se creó esta lista, no se cambió nada.',
-  'msg.structureMore': 'y {count} más',
+  'msg.keepChanged': 'El ajuste “Conservar” cambió desde que se creó esta lista; no se modificó nada.',
   'toast.deleteOlderFailed': {
     one: 'No se pudo eliminar {count} copia antigua',
     many: 'No se pudieron eliminar {count} copias antiguas',
     other: 'No se pudieron eliminar {count} copias antiguas',
   },
+  'toast.join': '. ',
 };

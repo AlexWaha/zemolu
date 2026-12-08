@@ -254,14 +254,12 @@ export const zhCN: Table = {
   'toast.backupSaved': '备份已保存到 Google Drive',
 
   'msg.backupShrunk': '最近一次备份包含的快捷方式数量比之前的备份少得多。较早的备份已保留。如果确实要使用数量较少的数据，请删除 Google Drive 上 {folder} 文件夹中较早的副本。',
-  'msg.syncQuota': '快捷方式过多，无法使用浏览器同步（{used} KB / 100 KB）',
+  'msg.syncQuota': '快捷方式过多，无法使用浏览器同步（{used} / {total}）',
   'msg.importBadStructure': '备份未通过结构检查（{problem}），未上传。',
   'msg.importUnknownFormat': '未知的文件格式',
   'msg.signInCancelled': '登录已取消',
   'msg.noAccessToken': '没有访问令牌',
   'msg.extensionNoAnswer': '扩展程序没有响应',
-
-  'import.defaultGroup': '分组',
 
   // Added after the first draft of this table.
   'backup.latest': '最新',
@@ -269,7 +267,7 @@ export const zhCN: Table = {
   'toast.connectFailed': '未能完成连接：{error}',
   'toast.disconnectFailed': '断开连接失败：{error}',
   'toast.backupNotConnected': '未连接 Google Drive，没有进行备份',
-  'toast.dismissWarningFailed': '无法关闭该警告：{error}',
+  'toast.dismissWarningFailed': '无法忽略该警告：{error}',
   'toast.saveChoiceFailed': '无法保存所做的选择：{error}',
   'toast.deleteFailed': '删除失败：{error}',
   'toast.backupsProtected': {
@@ -277,9 +275,9 @@ export const zhCN: Table = {
   },
   'msg.driveTimeout': 'Google Drive 未及时响应，请稍后再试。',
   'msg.driveSignInAgain': 'Google 需要你重新登录。',
-  'msg.keepChanged': '生成此列表后，“保留数量”设置已被更改，因此未做任何更改。',
-  'msg.structureMore': '另有 {count} 项',
+  'msg.keepChanged': '生成此列表后，“保留数量”设置已更改，因此未执行任何操作。',
   'toast.deleteOlderFailed': {
     other: '有 {count} 个较早的备份无法删除',
   },
+  'toast.join': '。',
 };

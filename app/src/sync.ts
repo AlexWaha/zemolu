@@ -1,15 +1,15 @@
 // Mirror of the board (no images) in chrome.storage.sync: survives reinstall, follows the browser account.
 // Layout in sync: 'sd:meta' = { chunks, length, device, at }, 'sd:0'..'sd:N' = pieces of the JSON.
 // Local 'syncMeta' = { lastJson, last, bytes, error }.
-import { chunksSize, compactForSync, normalizeState, type RawState, SYNC_QUOTA, toChunks, uid } from './format.ts';
-import { loadState, loadThumbs, saveState, thumbKey } from './store.ts';
+import { chunksSize, compactForSync, type RawState, SYNC_QUOTA, toChunks, uid } from './format.ts';
+import { loadState, loadThumbs, normalizeStored, saveState, thumbKey } from './store.ts';
 
 type SyncMeta = { lastJson?: string; last?: number; bytes?: number; error?: string | null };
 type RemoteMeta = { chunks: number; length: number; device: string; at: number };
 
 const local = chrome.storage.local;
 const sync = chrome.storage.sync;
-const parseState = (json: string) => normalizeState(JSON.parse(json) as RawState);
+const parseState = (json: string) => normalizeStored(JSON.parse(json) as RawState);
 
 async function deviceId(): Promise<string> {
   let { deviceId } = await local.get<{ deviceId?: string }>('deviceId');

@@ -32,11 +32,15 @@ export type BackupMeta = {
 const local = chrome.storage.local;
 export const thumbKey = (id: string) => 't:' + id;
 
-export async function loadState(): Promise<State> {
-  const { state } = await local.get<{ state?: RawState }>('state');
-  // A first run names its group in the Zemolu language, the same one the context menu uses (the worker cannot read the page tables).
+/** A stored or incoming state made valid. A first run names its group in the Zemolu language, the same one the context menu uses (the worker cannot read the page tables). */
+export function normalizeStored(state: RawState | null | undefined): State {
   const { defaultGroup } = WORKER_STRINGS[resolveLang(state?.settings?.language, chrome.i18n.getUILanguage())];
   return normalizeState(state, defaultGroup);
+}
+
+export async function loadState(): Promise<State> {
+  const { state } = await local.get<{ state?: RawState }>('state');
+  return normalizeStored(state);
 }
 
 export const saveState = (state: State) => local.set({ state });

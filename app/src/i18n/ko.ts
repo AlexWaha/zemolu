@@ -254,14 +254,12 @@ export const ko: Table = {
   'toast.backupSaved': 'Google Drive에 백업을 저장했습니다',
 
   'msg.backupShrunk': '마지막 백업의 타일 수가 이전 백업보다 훨씬 적습니다. 이전 백업은 그대로 보관되었습니다. 타일 수가 줄어든 것이 의도한 것이라면 Google Drive의 {folder} 폴더에서 이전 사본을 삭제하세요.',
-  'msg.syncQuota': '타일이 너무 많아 브라우저 동기화를 사용할 수 없습니다({used} KB / 100 KB)',
-  'msg.importBadStructure': '백업이 구조 검사를 통과하지 못해({problem}) 업로드되지 않았습니다.',
+  'msg.syncQuota': '타일이 너무 많아 브라우저 동기화를 사용할 수 없습니다({used} / {total})',
+  'msg.importBadStructure': '백업이 구조 검사를 통과하지 못해 업로드되지 않았습니다({problem}).',
   'msg.importUnknownFormat': '알 수 없는 파일 형식',
   'msg.signInCancelled': '로그인이 취소되었습니다',
   'msg.noAccessToken': '액세스 토큰이 없습니다',
   'msg.extensionNoAnswer': '확장 프로그램이 응답하지 않았습니다',
-
-  'import.defaultGroup': '그룹',
 
   // Added after the first draft of this table.
   'backup.latest': '최신',
@@ -276,10 +274,10 @@ export const ko: Table = {
     other: '보호된 백업 {count}개는 그대로 보관했습니다',
   },
   'msg.driveTimeout': 'Google Drive가 제때 응답하지 않았습니다. 나중에 다시 시도하세요.',
-  'msg.driveSignInAgain': 'Google에서 다시 로그인해야 합니다.',
+  'msg.driveSignInAgain': 'Google에 다시 로그인해야 합니다.',
   'msg.keepChanged': '이 목록을 만든 뒤 "보관 개수" 설정이 바뀌어 아무것도 변경하지 않았습니다.',
-  'msg.structureMore': '외 {count}개',
   'toast.deleteOlderFailed': {
     other: '이전 백업 {count}개를 삭제하지 못했습니다',
   },
+  'toast.join': '. ',
 };

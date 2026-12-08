@@ -281,20 +281,18 @@ export const uk: Table = {
   'toast.backupSaved': 'Копію збережено в Google Drive',
 
   'msg.backupShrunk': 'В останній копії значно менше плиток, ніж у попередній. Старі копії збережено. Якщо зменшення навмисне, видаліть старі копії з папки «{folder}» у Google Drive.',
-  'msg.syncQuota': 'Забагато плиток для синхронізації браузера ({used} КБ зі 100 КБ)',
-  'msg.importBadStructure': 'Копія не пройшла перевірку структури ({problem}) й не була завантажена.',
+  'msg.syncQuota': 'Забагато плиток для синхронізації браузера ({used} зі {total})',
+  'msg.importBadStructure': 'Копія не пройшла перевірку структури ({problem}) і не була завантажена.',
   'msg.importUnknownFormat': 'Невідомий формат файлу',
   'msg.signInCancelled': 'Вхід скасовано',
   'msg.noAccessToken': 'Немає токена доступу',
   'msg.extensionNoAnswer': 'Розширення не відповіло',
 
-  'import.defaultGroup': 'Група',
-
   // Added after the first draft of this table.
   'backup.latest': 'Остання',
   'backup.cleanupFailed': 'Копію збережено, але старі видалити не вдалося',
   'toast.connectFailed': 'Не вдалося завершити підключення: {error}',
-  'toast.disconnectFailed': 'Не вдалося відключити: {error}',
+  'toast.disconnectFailed': 'Не вдалося відключити Google Drive: {error}',
   'toast.backupNotConnected': 'Google Drive не підключено, копію не створено',
   'toast.dismissWarningFailed': 'Не вдалося приховати попередження: {error}',
   'toast.saveChoiceFailed': 'Не вдалося зберегти вибір: {error}',
@@ -308,11 +306,11 @@ export const uk: Table = {
   'msg.driveTimeout': 'Google Drive не відповів вчасно. Спробуйте пізніше.',
   'msg.driveSignInAgain': 'Google просить вас увійти знову.',
   'msg.keepChanged': 'Налаштування «Зберігати» змінилося з моменту створення списку, нічого не змінено.',
-  'msg.structureMore': 'і ще {count}',
   'toast.deleteOlderFailed': {
     one: 'Не вдалося видалити {count} стару копію',
     few: 'Не вдалося видалити {count} старі копії',
     many: 'Не вдалося видалити {count} старих копій',
     other: 'Не вдалося видалити {count} старої копії',
   },
+  'toast.join': '. ',
 };

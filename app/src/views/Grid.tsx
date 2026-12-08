@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { groupDials, moveDial, sortDials } from '../actions.ts';
-import { lang, t } from '../i18n/index.ts';
+import { t } from '../i18n/index.ts';
 import { WORKER_STRINGS } from '../i18n/lang.ts';
 import { useSortable } from '../sortable.ts';
-import { board, currentGroupId, dialEditor } from '../state.ts';
+import { board, currentGroupId, dialEditor, wantedLang } from '../state.ts';
 import { Icon } from '../ui/Icon.tsx';
 import './Grid.css';
 import { Tile } from './Tile.tsx';
@@ -55,7 +55,7 @@ export function Grid() {
   const s = board.value.settings;
   const dials = groupDials(groupId);
   // the empty-grid sentence is one translated string; the icon and the menu name replace {menu} in the middle
-  const menu = WORKER_STRINGS[lang.value].ctxAddPage;
+  const menu = WORKER_STRINGS[wantedLang.value].ctxAddPage;
   const [before, after = ''] = t(s.addTile === 'corner' ? 'grid.emptyCorner' : 'grid.emptyMenuOnly').split('{menu}');
   // animate tiles in only when switching groups, not on every save
   const enter = shownGroup.current !== groupId;

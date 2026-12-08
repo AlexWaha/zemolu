@@ -81,9 +81,10 @@ export const older = (v: string, than: string) => {
 /** 0.10.0 changed what `needsAuth` means (a real refusal only): only updates from an older version reset a flag set under the old meaning. */
 export const shouldClearNeedsAuth = (previousVersion: string | undefined): boolean => !!previousVersion && older(previousVersion, '0.10.0');
 
-/** 0.10.2 shows a sign-in refusal as a sentence. For an update from a version older than 0.10.2 where the stored error is a refusal (a raw code, Chrome's text or the old 401 text): returns the sentence when needsAuth survives the migration, null otherwise (no banner, so the error goes too). Any other error text, or an update from 0.10.2 or later: undefined, leave the meta alone. */
+/** 0.10.2 shows a sign-in refusal as a sentence. For an update from a version older than 0.10.2 where the stored error is a refusal (a raw code, Chrome's text or the old 401 text): returns the sentence when needsAuth survives the migration, null otherwise (no banner, so the error goes too). The English sentence 0.10.2 itself stored becomes the `sentence` key whatever the previous version. Any other error text, or an update from 0.10.2 or later: undefined, leave the meta alone. */
 export const refusalRewrite = (previousVersion: string | undefined, meta: Pick<BackupMeta, 'error' | 'needsAuth'>, sentence: string, codes: readonly string[]): string | null | undefined => {
   const raw = meta.error ?? '';
+  if (raw === 'Google needs you to sign in again.') return sentence;
   const refusal = codes.includes(raw) || /interaction required/i.test(raw) || raw === 'Google Drive refused the sign-in (401)';
   if (!previousVersion || !older(previousVersion, '0.10.2') || !refusal) return undefined;
   return meta.needsAuth && !shouldClearNeedsAuth(previousVersion) ? sentence : null;
@@ -279,13 +280,14 @@ export function serializeBackup(state: State): string {
 /**
  * Accepts our own backup (older ones also carry thumbs and bg) or a Speed Dial 2 export.
  * `home` and `group` name the first group and a nameless group when the file has none; the page passes them in the active language.
+ * A Speed Dial 2 file has no interface language, so it keeps `language`, the one the board has now.
  */
-export function parseImport(json: any, home = 'Home', group = 'Group'): BackupData {
+export function parseImport(json: any, home = 'Home', group = 'Group', language: Settings['language'] = 'auto'): BackupData {
   if (json && json.app === APP_ID && json.state) {
     return { state: normalizeState(json.state, home), thumbs: json.thumbs || {}, bg: json.bg || null };
   }
   if (json && Array.isArray(json.dials) && Array.isArray(json.groups)) {
-    return { state: fromSpeedDial2(json, home, group), thumbs: {}, bg: null };
+    return { state: fromSpeedDial2(json, home, group, language), thumbs: {}, bg: null };
   }
   throw new MsgError('msg.importUnknownFormat');
 }
@@ -302,7 +304,7 @@ type SD2Item = { id: number; position?: number };
 const byPosition = (a: SD2Item, b: SD2Item) => (a.position ?? 999) - (b.position ?? 999) || a.id - b.id;
 
 /** Speed Dial 2 export: { groups, dials, preferences }, loosely typed. */
-export function fromSpeedDial2(src: any, home = 'Home', group = 'Group'): State {
+export function fromSpeedDial2(src: any, home = 'Home', group = 'Group', language: Settings['language'] = 'auto'): State {
   const prefs = src.preferences || {};
   const groups = [...src.groups].sort(byPosition);
   if (!groups.some((g) => g.id === 0)) groups.unshift({ id: 0, title: prefs.defaultGroupName || home });
@@ -324,7 +326,7 @@ export function fromSpeedDial2(src: any, home = 'Home', group = 'Group'): State 
       createdAt: d.ts_created ? d.ts_created * 1000 : Date.now(),
     }));
 
-  const settings: Settings = { ...DEFAULT_SETTINGS, lastGroup: outGroups[0].id };
+  const settings: Settings = { ...DEFAULT_SETTINGS, lastGroup: outGroups[0].id, language };
   if (prefs.columns) settings.columns = prefs.columns;
   if (prefs.spacing != null) settings.gap = prefs.spacing;
   if (prefs.bookmarks) {
@@ -427,6 +429,12 @@ export const isAuto = (d: Dial) => !d.thumb || d.thumb === 'capture' || d.thumb 
 
 /** Does the tile already have an image or a look the user picked? Then the og:image fallback must leave it alone. */
 export const hasLook = (d: Dial, stored?: string) => !isAuto(d) || !!d.image || !!stored;
+
+/** Comparator for sorting tiles by title in `locale`: one collator for the whole sort. */
+export const byName = (locale: string) => {
+  const { compare } = new Intl.Collator(locale);
+  return (a: Pick<Dial, 'title'>, b: Pick<Dial, 'title'>) => compare(a.title, b.title);
+};
 
 export const ADD_PAGE = 'add-page';
 

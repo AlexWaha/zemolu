@@ -254,18 +254,16 @@ export const ja: Table = {
   'toast.backupSaved': 'Google Driveにバックアップを保存しました',
 
   'msg.backupShrunk': '前回のバックアップは、以前のものよりタイルの数が大幅に少なくなっています。古いバックアップは保持されています。タイルが少ない状態が意図したものであれば、Google Drive上の{folder}フォルダ内の古いコピーを削除してください。',
-  'msg.syncQuota': 'タイルが多すぎてブラウザの同期を利用できません（{used} KB / 100 KB）',
-  'msg.importBadStructure': 'バックアップが構造チェックに失敗したため（{problem}）、アップロードされませんでした。',
+  'msg.syncQuota': 'タイルが多すぎてブラウザの同期を利用できません（{used} / {total}）',
+  'msg.importBadStructure': 'バックアップが構造チェックに失敗したため、アップロードされませんでした（{problem}）。',
   'msg.importUnknownFormat': '不明なファイル形式です',
   'msg.signInCancelled': 'ログインがキャンセルされました',
   'msg.noAccessToken': 'アクセストークンがありません',
   'msg.extensionNoAnswer': '拡張機能から応答がありませんでした',
 
-  'import.defaultGroup': 'グループ',
-
   // Added after the first draft of this table.
   'backup.latest': '最新',
-  'backup.cleanupFailed': 'バックアップを保存しました。古いコピーは整理できませんでした',
+  'backup.cleanupFailed': 'バックアップを保存しました。古いコピーは削除できませんでした',
   'toast.connectFailed': '接続を完了できませんでした：{error}',
   'toast.disconnectFailed': '接続解除に失敗しました：{error}',
   'toast.backupNotConnected': 'Google Driveに接続されていないため、バックアップは行われませんでした',
@@ -273,13 +271,13 @@ export const ja: Table = {
   'toast.saveChoiceFailed': '選択を保存できませんでした：{error}',
   'toast.deleteFailed': '削除に失敗しました：{error}',
   'toast.backupsProtected': {
-    other: '保護されているため、バックアップ{count}件は残されました',
+    other: '保護されているため、バックアップ{count}件は保持されました',
   },
-  'msg.driveTimeout': 'Google Driveから応答がありませんでした。しばらくしてからもう一度お試しください。',
-  'msg.driveSignInAgain': 'Googleで再度ログインする必要があります。',
+  'msg.driveTimeout': 'Google Driveから時間内に応答がありませんでした。しばらくしてからもう一度お試しください。',
+  'msg.driveSignInAgain': 'Googleへの再ログインが必要です。',
   'msg.keepChanged': 'このリストの作成後に「保持数」の設定が変更されたため、何も変更されませんでした。',
-  'msg.structureMore': '他{count}件',
   'toast.deleteOlderFailed': {
     other: '古いバックアップ{count}件を削除できませんでした',
   },
+  'toast.join': '。',
 };

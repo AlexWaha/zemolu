@@ -246,17 +246,16 @@ export const it: Table = {
   'toast.backupFailed': 'Backup non riuscito: {error}',
   'toast.backupSaved': 'Backup salvato su Google Drive',
   'msg.backupShrunk': 'L\'ultimo backup contiene molte meno scorciatoie di uno precedente. I backup precedenti sono stati mantenuti. Se la riduzione è voluta, elimina le copie precedenti nella cartella {folder} su Google Drive.',
-  'msg.syncQuota': 'Troppe scorciatoie per la sincronizzazione del browser ({used} kB su 100 kB)',
+  'msg.syncQuota': 'Troppe scorciatoie per la sincronizzazione del browser ({used} su {total})',
   'msg.importBadStructure': 'Il backup non ha superato il controllo della struttura ({problem}) e non è stato caricato.',
   'msg.importUnknownFormat': 'Formato file sconosciuto',
   'msg.signInCancelled': 'Accesso annullato',
   'msg.noAccessToken': 'Nessun token di accesso',
   'msg.extensionNoAnswer': 'L\'estensione non ha risposto',
-  'import.defaultGroup': 'Gruppo',
 
   // Added after the first draft of this table.
   'backup.latest': 'Ultimo',
-  'backup.cleanupFailed': 'Backup salvato; non è stato possibile eliminare i backup precedenti',
+  'backup.cleanupFailed': 'Backup salvato; backup precedenti non eliminati',
   'toast.connectFailed': 'Impossibile completare la connessione: {error}',
   'toast.disconnectFailed': 'Disconnessione non riuscita: {error}',
   'toast.backupNotConnected': 'Google Drive non è connesso, nessun backup eseguito',
@@ -270,11 +269,11 @@ export const it: Table = {
   },
   'msg.driveTimeout': 'Google Drive non ha risposto in tempo. Riprova più tardi.',
   'msg.driveSignInAgain': 'Google richiede di accedere di nuovo.',
-  'msg.keepChanged': 'L\'impostazione Mantieni è cambiata dopo la creazione di questo elenco, non è stato modificato nulla.',
-  'msg.structureMore': 'e altri {count}',
+  'msg.keepChanged': 'L\'impostazione “Mantieni” è cambiata dopo la creazione di questo elenco, non è stato modificato nulla.',
   'toast.deleteOlderFailed': {
     one: 'Non è stato possibile eliminare {count} backup precedente',
     many: 'Non è stato possibile eliminare {count} backup precedenti',
     other: 'Non è stato possibile eliminare {count} backup precedenti',
   },
+  'toast.join': '. ',
 };

@@ -22,6 +22,7 @@ src/
   ui/             reusable components, no knowledge of tiles or groups
   views/          screens built from ui/ components: GroupsBar, Grid, Tile, TileEditor, GroupEditor, settings/
   styles/base.css tokens, reset, shared keyframes
+  i18n/           en.ts source table, 14 language tables, t(), setLanguage(), lang.ts (worker strings)
 ```
 
 Rule: `ui/` never imports from `views/`, `state.ts` or `actions.ts`. `views/` may import anything.
@@ -85,7 +86,8 @@ The page scroller is `<body>`, not the window (so its scrollbar lane lies over t
 
 ## Copy
 
-- English, sentence case: "Add tile", "Take screenshot now".
+- All user-facing text goes through `t()` with a key in `app/src/i18n/en.ts` and the 14 other tables; the
+  English source text is sentence case: "Add tile", "Take screenshot now".
 - Buttons say what happens: "Delete", "Replace", "Refresh", not "OK" when the action is destructive.
 - Errors are toasts that say what failed and, if possible, what to do: "The site has no share image".
 - No em or en dashes anywhere; use a hyphen, a colon or a new sentence.
@@ -95,3 +97,4 @@ The page scroller is `<body>`, not the window (so its scrollbar lane lies over t
 1. `src/ui/Name.tsx` + `Name.css`, props typed, a one-line doc comment saying when to use it.
 2. Use tokens only. Hover, active and focus-visible states. Disabled state if it can be busy.
 3. Add it to `src/dev/ui-bible.tsx` with every state, and to the table above.
+4. Add every new text key to `en.ts` and all 14 other tables, then run the linguist pass.

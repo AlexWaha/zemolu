@@ -246,17 +246,16 @@ export const ptBR: Table = {
   'toast.backupFailed': 'Falha no backup: {error}',
   'toast.backupSaved': 'Backup salvo no Google Drive',
   'msg.backupShrunk': 'O último backup tem bem menos atalhos que um anterior. Os backups antigos foram mantidos. Se a redução for intencional, exclua as cópias antigas na pasta {folder} do Google Drive.',
-  'msg.syncQuota': 'Atalhos demais para a sincronização do navegador ({used} kB de 100 kB)',
+  'msg.syncQuota': 'Atalhos demais para a sincronização do navegador ({used} de {total})',
   'msg.importBadStructure': 'O backup não passou na verificação de estrutura ({problem}) e não foi enviado.',
   'msg.importUnknownFormat': 'Formato de arquivo desconhecido',
   'msg.signInCancelled': 'O login foi cancelado',
   'msg.noAccessToken': 'Sem token de acesso',
   'msg.extensionNoAnswer': 'A extensão não respondeu',
-  'import.defaultGroup': 'Grupo',
 
   // Added after the first draft of this table.
   'backup.latest': 'Último',
-  'backup.cleanupFailed': 'Backup salvo; não foi possível limpar os backups antigos',
+  'backup.cleanupFailed': 'Backup salvo; não foi possível excluir os backups antigos',
   'toast.connectFailed': 'Não foi possível concluir a conexão: {error}',
   'toast.disconnectFailed': 'Falha ao desconectar: {error}',
   'toast.backupNotConnected': 'O Google Drive não está conectado, nenhum backup foi feito',
@@ -270,11 +269,11 @@ export const ptBR: Table = {
   },
   'msg.driveTimeout': 'O Google Drive não respondeu a tempo. Tente novamente mais tarde.',
   'msg.driveSignInAgain': 'O Google precisa que você faça login novamente.',
-  'msg.keepChanged': 'A configuração Manter mudou depois que esta lista foi criada, nada foi alterado.',
-  'msg.structureMore': 'e mais {count}',
+  'msg.keepChanged': 'A configuração “Manter” mudou depois que esta lista foi criada; nada foi alterado.',
   'toast.deleteOlderFailed': {
     one: 'Não foi possível excluir {count} backup antigo',
     many: 'Não foi possível excluir {count} backups antigos',
     other: 'Não foi possível excluir {count} backups antigos',
   },
+  'toast.join': '. ',
 };

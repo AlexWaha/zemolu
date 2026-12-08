@@ -3,8 +3,8 @@ import { useState } from 'preact/hooks';
 import { backupNow, connectDrive, deleteSurplus, disconnectDrive, exportBoard, importFile, keepSurplus, restoreCloud } from '../../actions.ts';
 import { surplusFor } from '../../backup.ts';
 import * as drive from '../../drive.ts';
-import { BACKUP_KEEP_OPTIONS, type BackupKeep } from '../../format.ts';
-import { type Key, lang, t, tMsg } from '../../i18n/index.ts';
+import { BACKUP_KEEP_OPTIONS, type BackupKeep, SYNC_QUOTA } from '../../format.ts';
+import { formatLocale, type Key, t, tMsg } from '../../i18n/index.ts';
 import { backupMeta, cloudList, setSetting, settings, syncMeta } from '../../state.ts';
 import { Button } from '../../ui/Button.tsx';
 import { Hint } from '../../ui/Field.tsx';
@@ -15,11 +15,11 @@ import { Seg } from '../../ui/Seg.tsx';
 import './BackupPane.css';
 import { SegRow } from './controls.tsx';
 
-const fmtDate = (when: number | string) => new Date(when).toLocaleString(lang.value, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const fmtDate = (when: number | string) => new Date(when).toLocaleString(formatLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const fmtSize = (b: number) =>
   b > 1048576
-    ? new Intl.NumberFormat(lang.value, { style: 'unit', unit: 'megabyte', maximumFractionDigits: 1 }).format(b / 1048576)
-    : new Intl.NumberFormat(lang.value, { style: 'unit', unit: 'kilobyte' }).format(Math.max(1, Math.round(b / 1024)));
+    ? new Intl.NumberFormat(formatLocale(), { style: 'unit', unit: 'megabyte', maximumFractionDigits: 1 }).format(b / 1048576)
+    : new Intl.NumberFormat(formatLocale(), { style: 'unit', unit: 'kilobyte' }).format(Math.max(1, Math.round(b / 1024)));
 
 const BACKUP_HINTS: Record<'daily' | 'weekly' | 'monthly' | 'off', Key> = {
   daily: 'backup.hintDaily',
@@ -28,11 +28,14 @@ const BACKUP_HINTS: Record<'daily' | 'weekly' | 'monthly' | 'off', Key> = {
   off: 'backup.hintOff',
 };
 
+/** The gap between two sentences that each end with their own full stop: what toast.join has after its stop (a space, nothing in Japanese and Chinese). */
+const gap = () => t('toast.join').replace(/^\S+/, '');
+
 /** `now` adds the pointer to "Back up now", only for the card that has that button. The folder name is never translated. */
 const backupHint = (now = false) => {
   const { backupFrequency, backupKeep } = settings.value;
-  const off = now && backupFrequency === 'off' ? ' ' + t('backup.hintUseNow', { button: t('backup.backUpNow') }) : '';
-  return `${t(BACKUP_HINTS[backupFrequency], { folder: drive.FOLDER_NAME })}${off} ${t('backup.keepNewest', { count: backupKeep })}`;
+  const off = now && backupFrequency === 'off' ? gap() + t('backup.hintUseNow', { button: t('backup.backUpNow') }) : '';
+  return `${t(BACKUP_HINTS[backupFrequency], { folder: drive.FOLDER_NAME })}${off}${gap()}${t('backup.keepNewest', { count: backupKeep })}`;
 };
 
 /** Card with an icon, a name and a status line with a colored dot. */
@@ -53,10 +56,10 @@ function SyncCard() {
   return (
     <Card id="syncBox" icon="sync" name={t('backup.syncName')} dot={m.error ? 'bad' : m.last ? 'ok' : ''}
       status={m.error ? t('backup.syncFailed') : m.last ? t('backup.syncDone', { date: fmtDate(m.last) }) : t('backup.syncWaiting')}>
-      {m.error && <p class="drive-error">{tMsg(m.error, { used: Math.round((m.bytes ?? 0) / 1024) })}</p>}
+      {m.error && <p class="drive-error">{tMsg(m.error, { used: fmtSize(m.bytes ?? 0), total: fmtSize(SYNC_QUOTA) })}</p>}
       <Hint>
         {t('backup.syncHint')}
-        {m.bytes ? ' ' + t('backup.syncUsage', { used: fmtSize(m.bytes), total: fmtSize(100 * 1024) }) : ''}
+        {m.bytes ? gap() + t('backup.syncUsage', { used: fmtSize(m.bytes), total: fmtSize(SYNC_QUOTA) }) : ''}
       </Hint>
     </Card>
   );
@@ -91,7 +94,7 @@ function DriveCard() {
   }
   return (
     <Card id="driveBox" icon="cloud" name="Google Drive" status={m.last ? t('backup.driveLast', { date: fmtDate(m.last) }) : t('backup.driveNone')} dot={m.needsAuth || m.error ? 'bad' : 'ok'}>
-      {m.error && <p class="drive-error">{tMsg(m.error)}</p>}
+      {m.error && <p class="drive-error">{tMsg(m.error, m.errorParams)}</p>}
       {m.warning && <p class="drive-warn">{tMsg(m.warning, { folder: drive.FOLDER_NAME })}</p>}
       {m.cleanupFailed && <p class="drive-warn">{t('backup.cleanupFailed')}</p>}
       {!!surplus.length && <>

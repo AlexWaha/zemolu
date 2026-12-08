@@ -1,7 +1,7 @@
 // Page translations. English is bundled and is the fallback; every other language is its own chunk inside the
 // extension package, loaded when it is chosen. Components call t() while rendering and redraw when `active` changes.
 // The service worker never imports this file (see lang.ts).
-import { computed, signal } from '@preact/signals';
+import { signal } from '@preact/signals';
 import type { Language } from '../format.ts';
 import { en, type Key, type Plural, type Table } from './en.ts';
 import { resolveLang } from './lang.ts';
@@ -50,7 +50,6 @@ export const LOADERS: Record<Exclude<Language, 'en'>, () => Promise<Table>> = {
 
 /** The language on screen and its table, written together so a render never sees half of a switch. */
 export const active = signal<{ lang: Language; table: Table }>({ lang: 'en', table: en });
-export const lang = computed(() => active.value.lang);
 
 const loaded = new Map<Language, Table>([['en', en]]);
 let latest = 0;
@@ -61,6 +60,7 @@ let latest = 0;
  * current language in place. Never rejects.
  */
 export async function setLanguage(code: Language): Promise<void> {
+  if (code !== 'en' && !Object.hasOwn(LOADERS, code)) return;
   const call = ++latest;
   let table = loaded.get(code);
   if (!table) {
@@ -75,6 +75,18 @@ export async function setLanguage(code: Language): Promise<void> {
   if (call === latest) active.value = { lang: code, table };
 }
 
+/**
+ * The locale for dates, sizes, numbers and sorting. The browser's full tag (en-GB, pt-PT) is used when its base language is
+ * the one on screen, so the regional formats are kept; otherwise (sv on the English table, an empty tag) the table code.
+ * Plural rules stay on the table code.
+ */
+export function formatLocale(): string {
+  const ui = globalThis.chrome?.i18n?.getUILanguage();
+  const { lang } = active.value;
+  const tag = typeof ui === 'string' ? ui.replace(/_/g, '-') : '';
+  return tag && tag.split('-')[0].toLowerCase() === lang.split('-')[0].toLowerCase() ? tag : lang;
+}
+
 const isEmpty = (v: string | Plural | undefined) => !v || (typeof v === 'object' && !v.other);
 
 /** Text for `key` in the active language, English when that entry is missing. `{name}` is filled from `params`. */
@@ -84,17 +96,14 @@ export function t(key: Key, params?: Params): string {
   const entry: string | Plural = isEmpty(own) ? en[key] : own!;
   let text: string;
   if (typeof entry === 'string') text = entry;
-  else {
-    if (typeof params?.count !== 'number') throw new TypeError(`${key} needs a numeric count`);
-    text = entry[new Intl.PluralRules(lang).select(params.count) as keyof Plural] ?? entry.other;
-  }
+  else text = (typeof params?.count === 'number' ? entry[new Intl.PluralRules(lang).select(params.count) as keyof Plural] : undefined) ?? entry.other;
   if (!params) return text;
   return text.replace(/\{(\w+)\}/g, (whole, name: string) => {
     if (!Object.hasOwn(params, name)) return whole;
     const v = params[name];
-    return typeof v === 'number' ? new Intl.NumberFormat(lang).format(v) : v;
+    return typeof v === 'number' ? new Intl.NumberFormat(formatLocale()).format(v) : v;
   });
 }
 
-/** A stored or thrown text: a key of the English table is translated, anything else (old prose, foreign errors) is shown as it is. */
-export const tMsg = (s: string, params?: Params): string => (Object.hasOwn(en, s) ? t(s as Key, params) : s);
+/** A stored or thrown text: a `msg.*` key of the English table is translated, anything else (old prose, foreign errors) is shown as it is. */
+export const tMsg = (s: string, params?: Params): string => (Object.hasOwn(en, s) && s.startsWith('msg.') ? t(s as Key, params) : s);

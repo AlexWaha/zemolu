@@ -4,7 +4,7 @@ import './EmojiPicker.css';
 
 const BATCH = 40; // 8 columns x 5 rows
 
-/** Category names, indexed like EMOJI_GROUPS in emoji-data.ts. */
+/** Category names, indexed by the group number that leads each line of EMOJI_DATA. */
 const CATEGORIES: Key[] = ['emoji.cat0', 'emoji.cat1', 'emoji.cat2', 'emoji.cat3', 'emoji.cat4', 'emoji.cat5', 'emoji.cat6', 'emoji.cat7', 'emoji.cat8'];
 
 type Item = { emoji: string; group: number; words: string };

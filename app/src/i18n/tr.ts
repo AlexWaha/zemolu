@@ -263,14 +263,12 @@ export const tr: Table = {
   'toast.backupSaved': 'Yedek Google Drive’a kaydedildi',
 
   'msg.backupShrunk': 'Son yedekte önceki yedeğe göre çok daha az kutucuk var. Eski yedekler saklandı. Küçük içerik bilerek seçildiyse eski kopyaları Google Drive’daki “{folder}” klasöründen silin.',
-  'msg.syncQuota': 'Tarayıcı senkronizasyonu için çok fazla kutucuk ({used} KB / 100 KB)',
+  'msg.syncQuota': 'Tarayıcı senkronizasyonu için çok fazla kutucuk ({used} / {total})',
   'msg.importBadStructure': 'Yedek yapı denetiminden geçemedi ({problem}) ve yüklenmedi.',
   'msg.importUnknownFormat': 'Bilinmeyen dosya biçimi',
   'msg.signInCancelled': 'Oturum açma iptal edildi',
   'msg.noAccessToken': 'Erişim belirteci yok',
   'msg.extensionNoAnswer': 'Uzantı yanıt vermedi',
-
-  'import.defaultGroup': 'Grup',
 
   // Added after the first draft of this table.
   'backup.latest': 'En yeni',
@@ -288,9 +286,9 @@ export const tr: Table = {
   'msg.driveTimeout': 'Google Drive zamanında yanıt vermedi. Daha sonra tekrar deneyin.',
   'msg.driveSignInAgain': 'Google yeniden oturum açmanızı istiyor.',
   'msg.keepChanged': 'Bu liste oluşturulduktan sonra “Sakla” ayarı değişti, hiçbir şey değiştirilmedi.',
-  'msg.structureMore': 've {count} tane daha',
   'toast.deleteOlderFailed': {
     one: '{count} eski yedek silinemedi',
     other: '{count} eski yedek silinemedi',
   },
+  'toast.join': '. ',
 };

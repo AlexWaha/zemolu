@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  addPageGroup, addPageMenu, adoptPreview, applyLook, buildBackup, chunksSize, compactForSync, DARK_THEMES, DEFAULT_SETTINGS, type Dial, emptyState, fromSpeedDial2, isBackupDue, isInterstitial, LIGHT_THEMES, type MsgError, normalizeState, older, pageMetaPatch, parseImport, planRotation, refusalRewrite, serializeBackup, shouldClearNeedsAuth, type State, SYNC_QUOTA, toChunks, urlMatches,
+  addPageGroup, addPageMenu, adoptPreview, applyLook, buildBackup, byName, chunksSize, compactForSync, DARK_THEMES, DEFAULT_SETTINGS, type Dial, emptyState, fromSpeedDial2, isBackupDue, isInterstitial, LIGHT_THEMES, type MsgError, normalizeState, older, pageMetaPatch, parseImport, planRotation, refusalRewrite, serializeBackup, shouldClearNeedsAuth, type State, SYNC_QUOTA, toChunks, urlMatches,
 } from '../src/format.ts';
 import { REFUSALS, SIGN_IN_AGAIN } from '../src/drive.ts';
 import { resolveLang, WORKER_STRINGS } from '../src/i18n/lang.ts';
@@ -64,6 +64,9 @@ const sd2 = {
   assert.deepEqual(own.thumbs, {}, 'backup carries no images');
   assert.equal(parseImport({ app: 'zemolu', state, thumbs: { a: 'data:x' } }).thumbs.a, 'data:x', 'old backups still restore images');
   assert.equal(parseImport(sd2).state.groups.length, 4);
+  assert.equal(parseImport(sd2).state.settings.language, 'auto', 'a Speed Dial 2 file on an automatic board stays automatic');
+  assert.equal(parseImport(sd2, 'Home', 'Group', 'ja').state.settings.language, 'ja', 'a Speed Dial 2 file has no language: the one chosen now is kept');
+  assert.equal(parseImport({ app: 'zemolu', state: { ...state, settings: { ...state.settings, language: 'de' } } }, 'Home', 'Group', 'ja').state.settings.language, 'de', 'a Zemolu file brings its own language');
   assert.throws(() => parseImport({ hello: 1 }), (e: Error) => e.message === 'msg.importUnknownFormat', 'our own error is a key the page translates');
   assert.equal(normalizeState(null).groups.length, 1);
   assert.equal(normalizeState({ groups: [{ id: 'g', title: 'G' }], settings: { columns: 7 } }).settings.gap, 20, 'defaults merged');
@@ -167,6 +170,10 @@ const sd2 = {
   assert.equal(rewrite('0.10.1', { error: 'interaction_required' }), null, 'no needsAuth, no banner: the refusal text goes');
   assert.equal(rewrite('0.10.1', { needsAuth: false, error: 'interaction_required' }), null, 'needsAuth false: cleared');
   assert.equal(rewrite('0.10.1', { needsAuth: false, error: 'User interaction required.' }), null);
+  for (const version of ['0.10.2', '0.11.0', '0.10.1', undefined]) {
+    assert.equal(rewrite(version, { needsAuth: true, error: 'Google needs you to sign in again.' }), SENTENCE, `the English sentence 0.10.2 stored becomes the key (from ${version})`);
+  }
+  assert.equal(rewrite('0.10.2', { needsAuth: true, error: 'Google needs you to sign in again' }), undefined, 'only the exact stored sentence');
   assert.equal(rewrite('0.10.1', { needsAuth: true, error: 'Google Drive 500: boom' }), undefined, 'other text stays');
   assert.equal(rewrite('0.10.1', { needsAuth: true, error: null }), undefined);
 }
@@ -535,6 +542,14 @@ if (process.argv[2]) {
   const size = chunksSize(toChunks(JSON.stringify(compactForSync(s))));
   assert.ok(size < SYNC_QUOTA * 0.9, 'real board fits browser sync');
   console.log(`real export: ${s.groups.length} groups, ${s.dials.length} dials, sync size ${(size / 1024).toFixed(1)} KB`);
+}
+
+// Name sort: one collator for the locale, accents sort with their base letter in de and after Z in sv
+{
+  const sorted = (locale: string, titles: string[]) => titles.map((title) => ({ title })).sort(byName(locale)).map((d) => d.title);
+  assert.deepEqual(sorted('de', ['Z', 'Ä', 'A', 'B']), ['A', 'Ä', 'B', 'Z'], 'de: Ä sorts with A');
+  assert.deepEqual(sorted('sv', ['Ä', 'Z', 'A']), ['A', 'Z', 'Ä'], 'sv: Ä sorts after Z');
+  assert.deepEqual(sorted('en-GB', ['b', 'A', 'a']), ['a', 'A', 'b'], 'a regional tag works');
 }
 
 console.log('all tests passed');

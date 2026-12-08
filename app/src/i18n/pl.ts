@@ -281,14 +281,12 @@ export const pl: Table = {
   'toast.backupSaved': 'Kopia zapisana w Google Drive',
 
   'msg.backupShrunk': 'Ostatnia kopia zawiera znacznie mniej kafelków niż poprzednia. Starsze kopie zachowano. Jeśli mniejszy zestaw jest zamierzony, usuń starsze kopie z folderu „{folder}” na Google Drive.',
-  'msg.syncQuota': 'Za dużo kafelków do synchronizacji przeglądarki ({used} KB ze 100 KB)',
+  'msg.syncQuota': 'Za dużo kafelków do synchronizacji przeglądarki ({used} ze {total})',
   'msg.importBadStructure': 'Kopia nie przeszła kontroli struktury ({problem}) i nie została przesłana.',
   'msg.importUnknownFormat': 'Nieznany format pliku',
   'msg.signInCancelled': 'Logowanie anulowano',
   'msg.noAccessToken': 'Brak tokenu dostępu',
   'msg.extensionNoAnswer': 'Rozszerzenie nie odpowiedziało',
-
-  'import.defaultGroup': 'Grupa',
 
   // Added after the first draft of this table.
   'backup.latest': 'Najnowsza',
@@ -306,13 +304,13 @@ export const pl: Table = {
     other: 'Zachowano {count} kopii, bo są chronione',
   },
   'msg.driveTimeout': 'Google Drive nie odpowiedział na czas. Spróbuj ponownie później.',
-  'msg.driveSignInAgain': 'Google wymaga ponownego zalogowania.',
+  'msg.driveSignInAgain': 'Google wymaga ponownego zalogowania się.',
   'msg.keepChanged': 'Ustawienie „Przechowuj” zmieniło się od utworzenia tej listy, nic nie zmieniono.',
-  'msg.structureMore': 'i jeszcze {count}',
   'toast.deleteOlderFailed': {
-    one: 'Nie udało się usunąć {count} starszą kopię',
-    few: 'Nie udało się usunąć {count} starsze kopie',
+    one: 'Nie udało się usunąć {count} starszej kopii',
+    few: 'Nie udało się usunąć {count} starszych kopii',
     many: 'Nie udało się usunąć {count} starszych kopii',
     other: 'Nie udało się usunąć {count} starszej kopii',
   },
+  'toast.join': '. ',
 };

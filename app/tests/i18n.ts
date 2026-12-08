@@ -2,19 +2,20 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { FOLDER_NAME } from '../src/drive.ts';
-import { DEFAULT_SETTINGS, emptyState, LANGUAGES, type Language, normalizeState } from '../src/format.ts';
+import { FOLDER_NAME, SIGN_IN_AGAIN } from '../src/drive.ts';
+import { DEFAULT_SETTINGS, emptyState, LANGUAGES, type Language, MsgError, normalizeState } from '../src/format.ts';
 import { de } from '../src/i18n/de.ts';
 import { en, type Plural } from '../src/i18n/en.ts';
 import { es } from '../src/i18n/es.ts';
 import { fr } from '../src/i18n/fr.ts';
 import { hi } from '../src/i18n/hi.ts';
 import { id } from '../src/i18n/id.ts';
-import { active, LOADERS, NATIVE_NAMES, resolveLang, setLanguage, t, tMsg } from '../src/i18n/index.ts';
+import { active, formatLocale, LOADERS, NATIVE_NAMES, resolveLang, setLanguage, t, tMsg } from '../src/i18n/index.ts';
 import { it } from '../src/i18n/it.ts';
 import { ja } from '../src/i18n/ja.ts';
 import { ko } from '../src/i18n/ko.ts';
 import { WORKER_STRINGS } from '../src/i18n/lang.ts';
+import { EMOJI_DATA } from '../src/emoji-data.ts';
 import { pl } from '../src/i18n/pl.ts';
 import { ptBR } from '../src/i18n/pt-BR.ts';
 import { ru } from '../src/i18n/ru.ts';
@@ -36,6 +37,17 @@ const TRANSLITERATED_BRANDS: Partial<Record<Language, string[]>> = {};
 // Languages whose menu title writes the brand "Zemolu" in another script (FR-28.10). None yet.
 const TRANSLITERATED_MENU: Language[] = [];
 
+const collectSources = () => {
+  const out: { name: string; text: string }[] = [];
+  const walk = (dir: string) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      if (e.isDirectory()) walk(join(dir, e.name));
+      else if (/\.tsx?$/.test(e.name) && e.name !== 'emoji-data.ts') out.push({ name: join(dir, e.name).slice(SRC.length + 1).replaceAll('\\', '/'), text: readFileSync(join(dir, e.name), 'utf8') });
+    }
+  };
+  walk(SRC);
+  return out;
+};
 const forms = (e: Entry): string[] => (typeof e === 'string' ? [e] : Object.values(e));
 const placeholders = (s: string) => [...new Set([...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]))].sort().join(',');
 const base = (e: Entry) => (typeof e === 'string' ? e : e.other);
@@ -174,6 +186,11 @@ for (const [code, tbl] of [['en', EN] as const, ...NON_EN.map((c) => [c, TABLES[
     assert.ok(warned.some((w) => w.includes('ja') && w.includes('chunk is gone')), 'a warning names the language and the cause');
     Object.assign(rt.LOADERS, real);
 
+    // a code that is not a language (an inherited name, junk) is ignored and cancels nothing
+    const kept = rt.active.value;
+    for (const junk of ['toString', 'constructor', '__proto__', 'xx', '', 'pt']) await assert.doesNotReject(rt.setLanguage(junk as never));
+    assert.equal(rt.active.value, kept, 'a code that is not a language changes nothing');
+
     // every language loads, applies its own table, and English restores
     for (const code of NON_EN) {
       await rt.setLanguage(code);
@@ -195,6 +212,13 @@ for (const code of NON_EN) {
   const rules = new Intl.PluralRules(code);
   for (const [k, e] of Object.entries(TABLES[code])) {
     if (typeof e === 'string') continue;
+    // Slavic and Polish need their own forms: every category a count can reach (the Keep values 2, 5, 10 for backup.keepNewest, 0 to 200 for the rest) is written out
+    if (['ru', 'uk', 'pl'].includes(code)) {
+      const counts = k === 'backup.keepNewest' ? [2, 5, 10] : Array.from({ length: 201 }, (_, n) => n);
+      for (const form of new Set(counts.map((n) => rules.select(n)).filter((f) => f !== 'other'))) {
+        assert.ok(Object.hasOwn(e, form) && typeof e[form as keyof Plural] === 'string', `${code} ${k}: no own "${form}" form`);
+      }
+    }
     for (let n = 0; n <= 200; n++) {
       const form = rules.select(n) as keyof Plural;
       assert.equal(typeof (e[form] ?? e.other), 'string', `${code} ${k}: no text for ${n}`);
@@ -229,8 +253,9 @@ for (const code of NON_EN) {
   assert.equal(t('confirm.deleteDial', { title: 'Mail {x}' }), 'Delete "Mail {x}"?', 'a value that looks like a placeholder is left alone');
   assert.equal(t('toast.importFailed', {}), 'Import failed: {error}', 'a missing param stays visible');
   assert.equal(t('toast.importFailed', { error: 'bad' }), 'Import failed: bad');
-  assert.throws(() => t('phrase.tiles', {}), TypeError, 'a plural needs a numeric count');
-  assert.throws(() => t('phrase.tiles', { count: '2' }), TypeError);
+  assert.equal(t('phrase.tiles', {}), '{count} tiles', 'a plural without a count reads its other form and leaves the placeholder visible');
+  assert.equal(t('phrase.tiles'), '{count} tiles');
+  assert.equal(t('phrase.tiles', { count: '2' }), '2 tiles', 'a count that is text is not a number: other form');
 
   await setLanguage('de');
   assert.equal(t('phrase.tiles', { count: 1234 }), `${new Intl.NumberFormat('de').format(1234)} ${(de['phrase.tiles'] as Plural).other.replace('{count} ', '')}`);
@@ -247,11 +272,15 @@ for (const code of NON_EN) {
   assert.equal(tMsg('Google Drive 403: x'), 'Google Drive 403: x', 'foreign text is shown as it is');
   assert.equal(tMsg('Unknown file format'), 'Unknown file format', 'old stored English prose is shown as it is');
   assert.equal(tMsg('toString'), 'toString', 'a name from Object.prototype is not a key');
-  assert.equal(tMsg('msg.syncQuota', { used: 97 }), t('msg.syncQuota', { used: 97 }));
-  assert.ok(tMsg('msg.syncQuota', { used: 97 }).includes('97'));
-  assert.notEqual(tMsg('msg.syncQuota', { used: 97 }), 'Too many tiles for browser sync (97 KB of 100 KB)');
+  assert.equal(tMsg('msg.toString'), 'msg.toString', 'nor is a msg. name from it');
+  assert.equal(tMsg('common.save'), 'common.save', 'only msg.* keys are translated: a page label key stored as text is shown as it is');
+  assert.equal(tMsg(undefined as never), undefined, 'a thrown value without a message does not crash the handler');
+  const quota = { used: '97 kB', total: '100 kB' };
+  assert.equal(tMsg('msg.syncQuota', quota), t('msg.syncQuota', quota));
+  assert.ok(tMsg('msg.syncQuota', quota).includes('97 kB') && tMsg('msg.syncQuota', quota).includes('100 kB'), 'the sizes come from the caller, in one unit text with the hint');
+  assert.notEqual(tMsg('msg.syncQuota', quota), 'Too many tiles for browser sync (97 kB of 100 kB)');
   await setLanguage('en');
-  assert.equal(tMsg('msg.syncQuota', { used: 97 }), 'Too many tiles for browser sync (97 KB of 100 KB)');
+  assert.equal(tMsg('msg.syncQuota', { used: '97 KB', total: '100 KB' }), 'Too many tiles for browser sync (97 KB of 100 KB)');
 }
 
 // FR-28.10, FR-36: the worker strings
@@ -298,6 +327,183 @@ for (const code of NON_EN) {
     assert.ok(m.actionTitle.message.includes('Zemolu'), `${folder}: actionTitle keeps the brand`);
     if (folder !== 'en') assert.notEqual(m.extDescription.message, english.extDescription.message, `${folder}: extDescription is still English`);
   }
+}
+
+// FR-24, FR-16: every stored or thrown text is a msg.* key; each renders in all 15 languages with its params filled
+{
+  const MSG_KEYS = Object.keys(EN).filter((k) => k.startsWith('msg.'));
+  assert.ok(MSG_KEYS.includes('msg.driveSignInAgain'), 'the Drive sign-in sentence is a key');
+  const PARAMS = { used: '97 KB', total: '100 KB', problem: 'tile 1: id is not text', folder: FOLDER_NAME };
+  await setLanguage('en');
+  const english = Object.fromEntries(MSG_KEYS.map((k) => [k, tMsg(k, PARAMS)]));
+  for (const code of LANGUAGES) {
+    await setLanguage(code);
+    const digits = new Intl.NumberFormat(code);
+    for (const key of MSG_KEYS) {
+      const out = tMsg(key, PARAMS);
+      assert.ok(out.trim().length > 0 && !/[{}]/.test(out), `${code} ${key}: unfilled placeholder in "${out}"`);
+      if (code !== 'en') assert.notEqual(out, english[key], `${code} ${key}: still the English sentence`);
+      for (const [name, value] of Object.entries(PARAMS)) {
+        if (!(EN[key] as string).includes(`{${name}}`)) continue;
+        assert.ok(out.includes(typeof value === 'number' ? digits.format(value) : value), `${code} ${key}: {${name}} is missing in "${out}"`);
+      }
+    }
+    // tMsg shows any text that is not a key as written: the sentence 0.10.2 stored is turned into the key by migrateMeta (tests/run.ts), not here
+    assert.equal(tMsg('Google needs you to sign in again.'), 'Google needs you to sign in again.', `${code}: old stored English prose is shown as written`);
+    assert.equal(tMsg('User interaction required.'), 'User interaction required.', `${code}: a foreign text is shown as written`);
+    assert.equal(tMsg(SIGN_IN_AGAIN), t('msg.driveSignInAgain'), `${code}: the sign-in sentence of the worker is the key of the table`);
+  }
+  await setLanguage('en');
+  assert.equal(tMsg(SIGN_IN_AGAIN), 'Google needs you to sign in again.');
+  // an error object as the page gets it: the message is the key, the params fill it
+  const thrown = new MsgError('msg.importBadStructure', { problem: 'group 2: title is not text' });
+  await setLanguage('ru');
+  assert.ok(tMsg(thrown.message, thrown.params).includes('group 2: title is not text'), 'the English problem detail is carried into the Russian sentence');
+  assert.ok(!tMsg(thrown.message, thrown.params).includes('{'), 'and nothing is left open');
+  await setLanguage('en');
+
+  // Every msg.* literal that source code stores or throws is a key of the table, and every key is used somewhere
+  const sources = collectSources().filter((f) => !f.name.startsWith('i18n/') && !f.name.startsWith('dev/'));
+  const used = new Set(sources.flatMap((f) => [...f.text.matchAll(/['"`](msg\.\w+)['"`]/g)].map((m) => m[1])));
+  for (const key of used) assert.ok(key in EN, `${key} is used in source but missing in en.ts`);
+  for (const key of MSG_KEYS) assert.ok(used.has(key), `${key} is in en.ts but no source file uses it`);
+}
+
+// FR-10, FR-14: exact plural texts of the two spec examples (Refresh previews for N tiles, N newest backups kept), n = 1, 2, 5, 11, 21, 22, 25
+{
+  const COUNTS = [1, 2, 5, 11, 21, 22, 25];
+  const expected: Record<string, Record<string, string[]>> = {
+    ru: {
+      'confirm.refreshPreviews': COUNTS.map((n, i) => `Обновить превью для ${n} ${['плитки', 'плиток', 'плиток', 'плиток', 'плитки', 'плиток', 'плиток'][i]}? Каждый сайт ненадолго откроется в отдельном окне.`),
+      'backup.keepNewest': ['Хранится 1 последняя копия.', 'Хранятся 2 последние копии.', 'Хранится 5 последних копий.', 'Хранится 11 последних копий.', 'Хранится 21 последняя копия.', 'Хранятся 22 последние копии.', 'Хранится 25 последних копий.'],
+    },
+    uk: {
+      'confirm.refreshPreviews': COUNTS.map((n, i) => `Оновити прев’ю для ${n} ${['плитки', 'плиток', 'плиток', 'плиток', 'плитки', 'плиток', 'плиток'][i]}? Кожен сайт на мить відкриється в окремому вікні.`),
+      'backup.keepNewest': ['Зберігається 1 остання копія.', 'Зберігаються 2 останні копії.', 'Зберігається 5 останніх копій.', 'Зберігається 11 останніх копій.', 'Зберігається 21 остання копія.', 'Зберігаються 22 останні копії.', 'Зберігається 25 останніх копій.'],
+    },
+    pl: {
+      'confirm.refreshPreviews': COUNTS.map((n, i) => `Odświeżyć podglądy dla ${n} ${['kafelka', 'kafelków', 'kafelków', 'kafelków', 'kafelków', 'kafelków', 'kafelków'][i]}? Każda witryna na chwilę otworzy się we własnym oknie.`),
+      'backup.keepNewest': ['Przechowywana jest 1 najnowsza kopia.', 'Przechowywane są 2 najnowsze kopie.', 'Przechowywanych jest 5 najnowszych kopii.', 'Przechowywanych jest 11 najnowszych kopii.', 'Przechowywanych jest 21 najnowszych kopii.', 'Przechowywane są 22 najnowsze kopie.', 'Przechowywanych jest 25 najnowszych kopii.'],
+    },
+  };
+  for (const [code, keys] of Object.entries(expected)) {
+    await setLanguage(code as Language);
+    for (const [key, texts] of Object.entries(keys)) {
+      assert.deepEqual(COUNTS.map((count) => t(key as never, { count })), texts, `${code} ${key}`);
+    }
+  }
+  await setLanguage('en');
+  assert.equal(t('confirm.refreshPreviews', { count: 1 }), 'Refresh previews for 1 tile? Each site opens for a moment in its own window.');
+  assert.equal(t('confirm.refreshPreviews', { count: 2 }), 'Refresh previews for 2 tiles? Each site opens for a moment in its own window.');
+  // ja, zh-CN and ko have one form: every count reads the same
+  for (const code of ['ja', 'zh-CN', 'ko'] as const) {
+    await setLanguage(code);
+    assert.equal(t('phrase.tiles', { count: 1 }).replace('1', 'N'), t('phrase.tiles', { count: 2 }).replace('2', 'N'), `${code}: one form for every count`);
+  }
+  await setLanguage('en');
+}
+
+// FR-15, FR-17: no key of en.ts is left unused, and the homonyms (same English word, different control) are separate keys
+{
+  const all = collectSources().filter((f) => !f.name.startsWith('i18n/') && !f.name.startsWith('dev/')).map((f) => f.text).join(' ');
+  const unused = Object.keys(EN).filter((k) => !['\'', '"', '`'].some((q) => all.includes(q + k + q)));
+  assert.deepEqual(unused, [], 'keys of en.ts that no source file uses');
+  const HOMONYMS = [
+    ['tile.menuOpenNewTab', 'tiles.openInNewTab'], ['backup.exportLabel', 'backup.exportButton'], ['backup.importLabel', 'backup.importButton'],
+    ['groupEditor.name', 'tiles.sortName'], ['settings.tabLook', 'tileEditor.look'],
+  ];
+  for (const keys of HOMONYMS) {
+    assert.equal(new Set(keys).size, keys.length);
+    for (const k of keys) assert.ok(k in EN, `${k} is a key of its own`);
+  }
+}
+
+// FR-17, FR-28.9: no English text is left in JSX text, title, placeholder or aria-label outside the allow-list
+{
+  // Brand, author, dev hint and the example domain are not translated (Non-Goals); 'Promise' and 'new Promise' are generic type arguments the regex mistakes for JSX text. Text with code characters is code, not JSX text.
+  const ALLOWED = new Set(['Alex Vakhovski', 'Set GOOGLE_CLIENT_ID in src/config.ts to enable cloud backup.', 'example.com', 'Promise', 'new Promise']);
+  const found: string[] = [];
+  for (const f of collectSources().filter((x) => x.name.endsWith('.tsx') && !x.name.startsWith('dev/'))) {
+    for (const m of f.text.matchAll(/>([^<>{}]*[A-Za-z][^<>{}]*)</g)) {
+      const text = m[1].trim();
+      if (!/[=|&;+'"`()]/.test(text) && !ALLOWED.has(text)) found.push(`${f.name}: text "${text}"`);
+    }
+    for (const m of f.text.matchAll(/\b(title|placeholder|aria-label|alt)=(?:"([^"]*)"|'([^']*)')/g)) {
+      const value = (m[2] ?? m[3]).trim();
+      if (value && !ALLOWED.has(value)) found.push(`${f.name}: ${m[1]}="${value}"`);
+    }
+  }
+  assert.deepEqual(found, [], 'untranslated literal in a page component');
+}
+
+// FR-18: dates, sizes, numbers and sorting use the browser's regional tag while the browser language is the one on screen, the table code otherwise
+{
+  let ui: unknown = 'en-GB';
+  (globalThis as any).chrome = { i18n: { getUILanguage: () => ui } };
+  try {
+    await setLanguage('en');
+    assert.equal(formatLocale(), 'en-GB', 'English page on an en-GB browser');
+    ui = 'en-US';
+    assert.equal(formatLocale(), 'en-US');
+    ui = 'de-CH';
+    assert.equal(formatLocale(), 'en', 'English chosen on a German browser: no German region');
+    for (const odd of ['sv', 'sv-SE', 'ar', 'ar-EG', '']) {
+      ui = odd;
+      assert.equal(formatLocale(), 'en', `English table on a browser language of ${JSON.stringify(odd)}: the table code, never the foreign tag`);
+    }
+    ui = 'en_GB';
+    assert.equal(formatLocale(), 'en-GB', 'an underscore tag is normalised');
+    ui = 'de-CH';
+    await setLanguage('de');
+    assert.equal(formatLocale(), 'de-CH', 'German page on a de-CH browser');
+    assert.equal(t('phrase.tiles', { count: 1234 }).split(' ')[0], new Intl.NumberFormat('de-CH').format(1234), 'a number param follows the regional tag');
+    assert.notEqual(new Intl.NumberFormat('de-CH').format(1234), new Intl.NumberFormat('de').format(1234), 'the two tags really differ here');
+    ui = 'pt-PT';
+    await setLanguage('pt-BR');
+    assert.equal(formatLocale(), 'pt-PT', 'auto resolves pt-PT to pt-BR, so the browser tag is kept');
+    await setLanguage('ja');
+    assert.equal(formatLocale(), 'ja', 'Japanese chosen on a pt-PT browser: the table code');
+    for (const odd of [undefined, 5, '']) {
+      ui = odd;
+      assert.equal(formatLocale(), 'ja', `a browser language of ${JSON.stringify(odd)} falls back to the table code`);
+    }
+    delete (globalThis as any).chrome;
+    assert.equal(formatLocale(), 'ja', 'no chrome object (Node): the table code');
+    // plural rules stay on the table code, not on the regional tag
+    ui = 'de-CH';
+    (globalThis as any).chrome = { i18n: { getUILanguage: () => ui } };
+    await setLanguage('de');
+    assert.equal(t('phrase.tiles', { count: 1 }), (de['phrase.tiles'] as Plural).one!.replace('{count}', '1'));
+  } finally {
+    delete (globalThis as any).chrome;
+    await setLanguage('en');
+  }
+}
+
+// One notion of the page language: the menu name, the empty-grid sentence and the import default names read the setting (wantedLang), never the table on screen
+{
+  const read = (file: string) => readFileSync(join(SRC, file), 'utf8');
+  assert.ok(read('views/Grid.tsx').includes('WORKER_STRINGS[wantedLang.value].ctxAddPage'), 'the empty-grid menu name follows the setting');
+  assert.ok(read('actions.ts').includes('WORKER_STRINGS[wantedLang.value]'), 'applyImport names groups in the setting language');
+  for (const f of collectSources()) assert.ok(!f.text.includes('WORKER_STRINGS[lang.value]'), `${f.name}: WORKER_STRINGS is indexed by the setting language, not by the table on screen`);
+}
+
+// The first group and the nameless group of an import come from WORKER_STRINGS, so en.ts has no key of its own for them; the page reads every stored state through normalizeStored
+{
+  assert.ok(!('import.defaultGroup' in EN), 'import.defaultGroup is gone from en.ts');
+  for (const code of NON_EN) assert.ok(!('import.defaultGroup' in TABLES[code]), `${code}: import.defaultGroup is gone`);
+  const sources = Object.fromEntries(collectSources().map((f) => [f.name, f.text]));
+  assert.ok(sources['actions.ts'].includes('groupFallback') && !sources['actions.ts'].includes('import.defaultGroup'), 'applyImport uses WORKER_STRINGS.groupFallback');
+  for (const name of ['state.ts', 'sync.ts']) assert.ok(!sources[name].includes('normalizeState('), `${name} names a first group through store.normalizeStored`);
+}
+
+// FR-17: the generated emoji data never points past the category names of the emoji picker
+{
+  const names = readFileSync(join(SRC, 'ui', 'EmojiPicker.tsx'), 'utf8').match(/CATEGORIES: Key\[\] = \[([^\]]*)\]/)?.[1].match(/'emoji\.cat\d+'/g) ?? [];
+  assert.ok(names.length > 0, 'EmojiPicker.tsx lists its categories');
+  const highest = Math.max(...EMOJI_DATA.split('\n').map((line) => Number(line[0])));
+  assert.ok(highest < names.length, `the highest emoji group is ${highest} but the picker names ${names.length} categories`);
+  for (const k of names) assert.ok(k.slice(1, -1) in EN, `${k} is a key of en.ts`);
 }
 
 console.log('i18n tests passed');

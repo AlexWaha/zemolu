@@ -281,20 +281,18 @@ export const ru: Table = {
   'toast.backupSaved': 'Копия сохранена в Google Drive',
 
   'msg.backupShrunk': 'В последней копии намного меньше плиток, чем в предыдущей. Старые копии сохранены. Если уменьшение задумано, удалите старые копии из папки «{folder}» в Google Drive.',
-  'msg.syncQuota': 'Слишком много плиток для синхронизации браузера ({used} КБ из 100 КБ)',
+  'msg.syncQuota': 'Слишком много плиток для синхронизации браузера ({used} из {total})',
   'msg.importBadStructure': 'Копия не прошла проверку структуры ({problem}) и не была загружена.',
   'msg.importUnknownFormat': 'Неизвестный формат файла',
   'msg.signInCancelled': 'Вход отменён',
   'msg.noAccessToken': 'Нет токена доступа',
   'msg.extensionNoAnswer': 'Расширение не ответило',
 
-  'import.defaultGroup': 'Группа',
-
   // Added after the first draft of this table.
   'backup.latest': 'Последняя',
   'backup.cleanupFailed': 'Копия сохранена, но старые удалить не удалось',
   'toast.connectFailed': 'Не удалось завершить подключение: {error}',
-  'toast.disconnectFailed': 'Не удалось отключить: {error}',
+  'toast.disconnectFailed': 'Не удалось отключить Google Drive: {error}',
   'toast.backupNotConnected': 'Google Drive не подключён, копия не создана',
   'toast.dismissWarningFailed': 'Не удалось скрыть предупреждение: {error}',
   'toast.saveChoiceFailed': 'Не удалось сохранить выбор: {error}',
@@ -308,11 +306,11 @@ export const ru: Table = {
   'msg.driveTimeout': 'Google Drive не ответил вовремя. Повторите попытку позже.',
   'msg.driveSignInAgain': 'Google просит вас войти снова.',
   'msg.keepChanged': 'Настройка «Хранить» изменилась с момента создания списка, ничего не изменено.',
-  'msg.structureMore': 'и ещё {count}',
   'toast.deleteOlderFailed': {
     one: 'Не удалось удалить {count} старую копию',
     few: 'Не удалось удалить {count} старые копии',
     many: 'Не удалось удалить {count} старых копий',
     other: 'Не удалось удалить {count} старой копии',
   },
+  'toast.join': '. ',
 };

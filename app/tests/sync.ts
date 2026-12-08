@@ -1074,6 +1074,44 @@ assert.equal((await store.loadState()).dials.length, 119, 'incomplete remote dat
   uiLanguage = 'en-US';
 }
 
+// A board that arrives from browser sync with no groups gets its first group named in its own Zemolu language, like store.loadState does
+{
+  const arrive = async (remote: object, device: string) => {
+    const json = JSON.stringify(remote);
+    syncArea.reset();
+    await syncArea.set({ 'sd:meta': { chunks: 1, length: json.length, device, at: 1 }, 'sd:0': json });
+  };
+  use('a');
+  await local.remove('state');
+  await local.remove('syncMeta');
+  await arrive({ groups: [], dials: [], settings: { language: 'ja' } }, 'other-device');
+  assert.equal(await sync.restoreIfEmpty(), true);
+  assert.equal((await store.loadState()).groups[0].title, 'ホーム', 'restore after a reinstall names the first group in the board language');
+
+  uiLanguage = 'de-DE';
+  await store.saveState(emptyState());
+  await arrive({ groups: [], dials: [], settings: { language: 'auto' } }, 'another-device');
+  await sync.pull();
+  assert.equal((await store.loadState()).groups[0].title, 'Start', 'a pull of a board with no groups follows the browser language on auto');
+  uiLanguage = 'en-US';
+}
+
+// The one resolved setting language (wantedLang) that the menu name, the empty-grid text and the import default names read
+{
+  (globalThis as any).matchMedia = () => ({ matches: false, addEventListener() {} });
+  const { board, wantedLang } = await import('../src/state.ts');
+  const withLanguage = (language: 'auto' | 'ja' | 'de') => (board.value = { ...emptyState(), settings: { ...emptyState().settings, language } });
+  uiLanguage = 'de-DE';
+  withLanguage('ja');
+  assert.equal(wantedLang.value, 'ja', 'the setting wins over the browser language');
+  withLanguage('auto');
+  assert.equal(wantedLang.value, 'de', 'auto follows the browser language');
+  withLanguage('de');
+  uiLanguage = 'ja-JP';
+  assert.equal(wantedLang.value, 'de', 'an explicit setting is not changed by the browser');
+  uiLanguage = 'en-US';
+}
+
 // migrateMeta on update: a 0.9.x flag is cleared together with its refusal text, 0.10.x gets the sentence, 0.10.2 is left alone
 {
   use('a');
@@ -1088,6 +1126,9 @@ assert.equal((await store.loadState()).dials.length, 119, 'incomplete remote dat
   assert.deepEqual(await run('0.9.5'), { needsAuth: false, error: null }, 'no banner after the update, so no error text either');
   assert.deepEqual(await run('0.10.1'), { needsAuth: true, error: SIGN_IN_AGAIN }, 'banner stays, text becomes the sentence');
   assert.deepEqual(await run('0.10.2'), { needsAuth: true, error: 'interaction_required' }, 'already current: untouched');
+  await store.patchMeta({ needsAuth: true, error: 'Google needs you to sign in again.' });
+  await migrateMeta('0.10.2');
+  assert.equal((await store.loadMeta()).error, SIGN_IN_AGAIN, 'the English sentence stored by 0.10.2 becomes the key');
 }
 
 console.log('sync tests passed');

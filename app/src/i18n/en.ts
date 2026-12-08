@@ -1,4 +1,4 @@
-// English source table for Zemolu (draft for app/src/i18n/en.ts).
+// English source table for Zemolu.
 //
 // Reading guide for translators:
 // - Keys are flat: <screen>.<name>. The comment above each key says where the text appears and what kind
@@ -374,7 +374,7 @@ export const en = {
   'backup.syncWaiting': 'Waiting for first sync',
   // Hint in the sync card. Hint, up to three lines.
   'backup.syncHint': 'Tiles, groups and settings follow your browser account and come back after a reinstall. Previews are not synced.',
-  // Second sentence of the sync card hint, shown after backup.syncHint. {used} and {total} are sizes already formatted with their unit (for example "97 KB" and "100 KB"). Hint, one line.
+  // Second sentence of the sync card hint, shown after backup.syncHint. {used} and {total} are sizes already formatted with their unit (for example "97 kB" and "100 kB"). Hint, one line.
   'backup.syncUsage': 'Using {used} of {total}.',
 
   // ---------------------------------------------------------------- Backup tab: Google Drive card
@@ -566,13 +566,15 @@ export const en = {
     one: '{count} older backup could not be deleted',
     other: '{count} older backups could not be deleted',
   },
+  // Separator placed between two toast sentences shown together, here the parts of the Delete them result (toast.deleteOlderFailed and toast.backupsProtected). Include the trailing space when the language writes one after the sentence end, as in ". ". It is also the space between two sentences of one hint (the backup pane), so keep it a plain sentence separator. Inline text, a few characters.
+  'toast.join': '. ',
 
   // ---------------------------------------------------------------- stored and error messages (saved or thrown by the extension, shown through tMsg)
 
   // Warning kept in storage after a backup holds far fewer tiles than an earlier one. Shown in the Backup tab and in the banner. {folder} is the Google Drive folder name "Zemolu Backups", never translate it. Notice, up to four lines.
   'msg.backupShrunk': 'Last backup has far fewer tiles than a previous one. Older backups were kept. Delete the older copies in the {folder} folder on Google Drive if the smaller board is intended.',
-  // Error of the sync card when the board is too big for browser sync. {used} is a number of kilobytes. The limit is fixed at 100 KB. Error text, up to two lines.
-  'msg.syncQuota': 'Too many tiles for browser sync ({used} KB of 100 KB)',
+  // Error of the sync card when the board is too big for browser sync. {used} and {total} are sizes already formatted with their unit in the language of the page (for example "97 kB" and "100 kB"; the unit text differs by language, and the sync card hint uses the same text): do not add a unit. Error text, up to two lines.
+  'msg.syncQuota': 'Too many tiles for browser sync ({used} of {total})',
   // Error when a backup file fails its self-check before upload. {problem} is a short technical English diagnostic such as "group 3: id is not text", never translate it. Error text, up to two lines.
   'msg.importBadStructure': 'The backup failed its structure check ({problem}) and was not uploaded.',
   // Error when an imported file is neither a Zemolu backup nor a Speed Dial 2 export. Shown inside toast.importFailed. Error text, one line.
@@ -589,13 +591,6 @@ export const en = {
   'msg.driveSignInAgain': 'Google needs you to sign in again.',
   // Error when the Keep setting was changed while the older-backups notice was open, so Delete them or Keep them did nothing. "Keep" is the label of the control backup.keepLabel, name it the same way. Shown inside toast.deleteFailed or toast.saveChoiceFailed. Error text, up to two lines.
   'msg.keepChanged': 'Your Keep setting changed since this list was made, nothing was changed.',
-  // Ending of the list of problems found by the backup structure check, after the first five, as in "tile 3: id is not text; and 4 more". {count} is how many problems were left out. Inline text, short.
-  'msg.structureMore': 'and {count} more',
-
-  // ---------------------------------------------------------------- import defaults
-
-  // Name given to a group from an imported Speed Dial 2 file when it has no name. Group tab text, aim for 16 chars or fewer. The name of the first group "Home" is not here, it lives in WORKER_STRINGS.
-  'import.defaultGroup': 'Group',
 } satisfies Record<string, Entry>;
 
 export type Key = keyof typeof en;

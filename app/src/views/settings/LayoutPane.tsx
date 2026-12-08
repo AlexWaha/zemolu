@@ -1,20 +1,20 @@
 import { LANGUAGES, type Settings } from '../../format.ts';
 import { NATIVE_NAMES, t } from '../../i18n/index.ts';
 import { setSetting, settings } from '../../state.ts';
-import { Select } from '../../ui/Field.tsx';
+import { type Option, Select } from '../../ui/Field.tsx';
 import { Row, Section } from '../../ui/List.tsx';
 import { percent, SegRow, SliderRow, SwitchRow } from './controls.tsx';
 
-/** "Auto" first, then every language by its own name: the names are never translated. */
-const languageOptions = () => [
+/** "Auto" first, then every language by its own name, marked with its own `lang`: the names are never translated. */
+const languageOptions = (): Option[] => [
   { value: 'auto', label: t('settings.languageAuto') },
-  ...LANGUAGES.map((code) => ({ value: code as string, label: NATIVE_NAMES[code] })),
+  ...LANGUAGES.map((code) => ({ value: code as string, label: NATIVE_NAMES[code], lang: code })),
 ];
 
 export const LayoutPane = () => (
   <>
     <Section>
-      <Row stack label={t('settings.language')}>
+      <Row tag="label" stack label={t('settings.language')}>
         <Select name="language" value={settings.value.language} options={languageOptions()}
           onValue={(v) => setSetting('language', v as Settings['language'])} />
       </Row>

@@ -11,8 +11,10 @@ const REFRESH_AFTER = 14 * 24 * 3600 * 1000;
 // happens within minutes of the 24 h mark instead of hours after it.
 const BACKUP_CHECK_MINUTES = 15;
 
-const checkBackup = () => runBackup().catch((e) => console.warn('Backup failed:', e.message));
-const warn = (what: string) => (e: Error) => console.warn(what, e.message);
+// A `msg.*` key says little alone, so the console line carries its params too.
+const errorText = (e: Error) => ((e as MsgError).params ? `${e.message} ${JSON.stringify((e as MsgError).params)}` : e.message);
+const checkBackup = () => runBackup().catch((e) => console.warn('Backup failed:', errorText(e)));
+const warn = (what: string) => (e: Error) => console.warn(what, errorText(e));
 
 chrome.runtime.onInstalled.addListener(async ({ reason, previousVersion }) => {
   // before 0.8.1 screenshots were stored 480 px wide: let the next visit to each site take a sharp one

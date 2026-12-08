@@ -254,14 +254,12 @@ export const id: Table = {
   'toast.backupSaved': 'Cadangan disimpan ke Google Drive',
 
   'msg.backupShrunk': 'Cadangan terakhir berisi jauh lebih sedikit pintasan daripada sebelumnya. Cadangan lama dipertahankan. Jika isi yang lebih kecil memang disengaja, hapus salinan lama di folder “{folder}” di Google Drive.',
-  'msg.syncQuota': 'Terlalu banyak pintasan untuk sinkronisasi browser ({used} KB dari 100 KB)',
-  'msg.importBadStructure': 'Cadangan gagal pemeriksaan struktur ({problem}) dan tidak diunggah.',
+  'msg.syncQuota': 'Terlalu banyak pintasan untuk sinkronisasi browser ({used} dari {total})',
+  'msg.importBadStructure': 'Cadangan tidak lolos pemeriksaan struktur ({problem}) dan tidak diunggah.',
   'msg.importUnknownFormat': 'Format file tidak dikenal',
   'msg.signInCancelled': 'Proses masuk dibatalkan',
   'msg.noAccessToken': 'Tidak ada token akses',
   'msg.extensionNoAnswer': 'Ekstensi tidak merespons',
-
-  'import.defaultGroup': 'Grup',
 
   // Added after the first draft of this table.
   'backup.latest': 'Terbaru',
@@ -278,8 +276,8 @@ export const id: Table = {
   'msg.driveTimeout': 'Google Drive tidak merespons tepat waktu. Coba lagi nanti.',
   'msg.driveSignInAgain': 'Google meminta Anda masuk lagi.',
   'msg.keepChanged': 'Setelan “Pertahankan” berubah sejak daftar ini dibuat, tidak ada yang diubah.',
-  'msg.structureMore': 'dan {count} lainnya',
   'toast.deleteOlderFailed': {
     other: '{count} cadangan lama gagal dihapus',
   },
+  'toast.join': '. ',
 };

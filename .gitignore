@@ -25,3 +25,6 @@ __pycache__/
 
 # Session notes: local only, not part of the public repository.
 /docs/memory/
+
+# Playwright MCP browser sessions: local only.
+.playwright-mcp/

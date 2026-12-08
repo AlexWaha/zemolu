@@ -1,12 +1,12 @@
 // Things the user can do that touch more than one component: tiles, groups, previews, backup.
 import { surplusFor } from './backup.ts';
 import * as drive from './drive.ts';
-import { buildBackup, DEFAULT_SETTINGS, type Dial, type Group, isAuto, type MsgError, parseImport } from './format.ts';
-import { lang, type Params, resolveLang, t, tMsg } from './i18n/index.ts';
+import { buildBackup, byName, DEFAULT_SETTINGS, type Dial, type Group, isAuto, type MsgError, parseImport } from './format.ts';
+import { formatLocale, type Params, t, tMsg } from './i18n/index.ts';
 import { WORKER_STRINGS } from './i18n/lang.ts';
 import { shrinkImage } from './image.ts';
 import { fetchIcon } from './site.ts';
-import { backupMeta, bgData, board, cloudList, currentGroupId, groupBgs, loadAll, setBg, setGroupBg, setThumb, thumbs, update } from './state.ts';
+import { backupMeta, bgData, board, cloudList, currentGroupId, groupBgs, loadAll, setBg, setGroupBg, setThumb, thumbs, update, wantedLang } from './state.ts';
 import * as store from './store.ts';
 import { confirm } from './ui/Confirm.tsx';
 import { toast } from './ui/toast.ts';
@@ -21,7 +21,9 @@ export const faviconUrl = (url: string) => `${chrome.runtime.getURL('/_favicon/'
 export function groupDials(groupId: string) {
   const { dials, settings } = board.value;
   const list = dials.filter((d) => d.groupId === groupId);
-  if (settings.sortBy === 'name') return list.sort((a, b) => a.title.localeCompare(b.title, lang.value));
+  if (settings.sortBy === 'name') {
+    return list.sort(byName(formatLocale()));
+  }
   if (settings.sortBy === 'visits') return list.sort((a, b) => (b.visits || 0) - (a.visits || 0));
   return list;
 }
@@ -149,9 +151,9 @@ export async function restoreCloud(f: drive.CloudFile) {
 }
 
 async function applyImport(json: unknown) {
-  // The first group is named like the one a first run gets (store.loadState), a nameless group in the page language.
-  const { defaultGroup } = WORKER_STRINGS[resolveLang(board.value.settings.language, chrome.i18n.getUILanguage())];
-  const data = parseImport(json, defaultGroup, t('import.defaultGroup'));
+  // The first group is named like the one a first run gets (store.loadState), a nameless group the same way, both in the Zemolu language.
+  const { defaultGroup, groupFallback } = WORKER_STRINGS[wantedLang.value];
+  const data = parseImport(json, defaultGroup, groupFallback, board.value.settings.language);
   const tiles = t('phrase.tiles', { count: data.state.dials.length });
   const groups = t('phrase.groups', { count: data.state.groups.length });
   if (!(await confirm(t('confirm.replaceBoard', { tiles, groups }), t('confirm.replaceButton')))) return;
@@ -249,7 +251,7 @@ export async function deleteSurplus() {
     const notes = [];
     if (failed) notes.push(t('toast.deleteOlderFailed', { count: failed }));
     if (protectedCount) notes.push(t('toast.backupsProtected', { count: protectedCount }));
-    if (notes.length) toast(notes.join('. '));
+    if (notes.length) toast(notes.join(t('toast.join')));
   }
   loadCloudList();
 }

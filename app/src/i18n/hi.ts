@@ -263,34 +263,32 @@ export const hi: Table = {
   'toast.backupSaved': 'बैकअप Google Drive में सहेजा गया',
 
   'msg.backupShrunk': 'पिछले बैकअप में पहले वाले बैकअप से काफ़ी कम टाइल हैं। पुराने बैकअप रखे गए हैं। अगर टाइल का कम होना जान-बूझकर है, तो Google Drive पर {folder} फ़ोल्डर में पुरानी प्रतियां मिटा दें।',
-  'msg.syncQuota': 'ब्राउज़र सिंक के लिए बहुत ज़्यादा टाइल हैं ({used} KB / 100 KB)',
+  'msg.syncQuota': 'ब्राउज़र सिंक के लिए बहुत ज़्यादा टाइल हैं ({used} / {total})',
   'msg.importBadStructure': 'बैकअप संरचना की जांच में विफल रहा ({problem}), इसलिए अपलोड नहीं किया गया।',
   'msg.importUnknownFormat': 'फ़ाइल का फ़ॉर्मैट अज्ञात है',
   'msg.signInCancelled': 'साइन-इन रद्द कर दिया गया',
   'msg.noAccessToken': 'कोई एक्सेस टोकन नहीं है',
   'msg.extensionNoAnswer': 'एक्सटेंशन ने जवाब नहीं दिया',
 
-  'import.defaultGroup': 'समूह',
-
   // Added after the first draft of this table.
   'backup.latest': 'नवीनतम',
-  'backup.cleanupFailed': 'बैकअप सहेज लिया गया; पुरानी प्रतियां साफ़ नहीं हो सकीं',
+  'backup.cleanupFailed': 'बैकअप सहेज लिया गया, पर पुरानी प्रतियां मिटाई नहीं जा सकीं',
   'toast.connectFailed': 'कनेक्शन पूरा नहीं हो सका: {error}',
   'toast.disconnectFailed': 'डिस्कनेक्ट विफल: {error}',
-  'toast.backupNotConnected': 'Google Drive कनेक्ट नहीं है, कोई बैकअप नहीं बना',
-  'toast.dismissWarningFailed': 'चेतावनी हटाई नहीं जा सकी: {error}',
-  'toast.saveChoiceFailed': 'चुनाव सहेजा नहीं जा सका: {error}',
-  'toast.deleteFailed': 'मिटाना विफल: {error}',
+  'toast.backupNotConnected': 'Google Drive कनेक्ट नहीं है, इसलिए बैकअप नहीं लिया गया',
+  'toast.dismissWarningFailed': 'चेतावनी खारिज नहीं की जा सकी: {error}',
+  'toast.saveChoiceFailed': 'आपकी पसंद सहेजी नहीं जा सकी: {error}',
+  'toast.deleteFailed': 'मिटाने में विफल: {error}',
   'toast.backupsProtected': {
-    one: '{count} बैकअप सुरक्षित होने के कारण रखा गया',
-    other: '{count} बैकअप सुरक्षित होने के कारण रखे गए',
+    one: '{count} बैकअप संरक्षित होने के कारण रखा गया',
+    other: '{count} बैकअप संरक्षित होने के कारण रखे गए',
   },
   'msg.driveTimeout': 'Google Drive ने समय पर जवाब नहीं दिया। बाद में दोबारा कोशिश करें।',
   'msg.driveSignInAgain': 'Google चाहता है कि आप दोबारा साइन-इन करें।',
   'msg.keepChanged': 'यह सूची बनने के बाद आपकी "रखने की संख्या" सेटिंग बदल गई, इसलिए कुछ नहीं बदला गया।',
-  'msg.structureMore': 'और {count} अन्य',
   'toast.deleteOlderFailed': {
     one: '{count} पुराना बैकअप नहीं मिटाया जा सका',
     other: '{count} पुराने बैकअप नहीं मिटाए जा सके',
   },
+  'toast.join': '। ',
 };
