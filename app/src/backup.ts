@@ -1,6 +1,6 @@
 // Automatic Google Drive backup (frequency and number kept come from settings). Runs in the background worker; the page asks it by message.
 import * as drive from './drive.ts';
-import { isBackupDue, planRotation, serializeBackup } from './format.ts';
+import { isBackupDue, pageMetaPatch, planRotation, serializeBackup } from './format.ts';
 import { type BackupMeta, loadMeta, loadState, patchMeta } from './store.ts';
 
 /** After a failed attempt the automatic backup waits this long before it tries again. */
@@ -32,7 +32,7 @@ async function run({ force = false } = {}) {
       const keep = (await loadState()).settings.backupKeep;
       const kept = (await loadMeta()).kept ?? [];
       const { remove, surplus, suspicious } = planRotation(files, keep, kept);
-      for (const f of remove) await drive.remove(f.id);
+      for (const f of remove) await drive.remove(f.id).catch(ignoreGone);
       return await patchMeta({
         warning: suspicious ? 'Last backup has far fewer tiles than a previous one. Older backups were kept. Delete the older copies in the Zemolu Backups folder on Google Drive if the smaller board is intended.' : null,
         surplus: surplus.map((f) => f.id),
@@ -76,8 +76,14 @@ export function runBackup(opts: { force?: boolean } = {}): ReturnType<typeof run
 
 const isGone = (e: unknown) => /^Google Drive 404/.test((e as Error).message);
 
+/** For `.catch` on a delete: a file that is already gone (another device rotated it) is not a failure. */
+const ignoreGone = (e: unknown) => {
+  if (!isGone(e)) throw e;
+};
+
 /** The ids the user confirmed that are still in the notice. Refuses when Keep changed since the notice was recorded. */
 async function confirmedSurplus(ids: string[]) {
+  if (!Array.isArray(ids)) throw new Error('Bad request: ids must be a list');
   const meta = await loadMeta();
   const keep = (await loadState()).settings.backupKeep;
   if (meta.surplusKeep !== keep) throw new Error('Your Keep setting changed since this list was made, nothing was changed.');
@@ -88,14 +94,17 @@ async function confirmedSurplus(ids: string[]) {
 /**
  * "Delete them": removes the files the user confirmed, after listing Drive again and applying the rotation
  * protection to that list (never the newest `backupKeep`, a kept file, or a file the wipe guard protects).
- * A 404 counts as deleted; any other failure leaves the id in the notice. Returns how many could not be deleted.
+ * A 404 counts as deleted; any other failure leaves the id in the notice. Returns how many could not be deleted
+ * and how many were left alone because they are protected (on Drive, but inside the Keep window, kept, or guarded).
  */
 export const deleteSurplus = (ids: string[]) =>
   exclusive(async () => {
     const { meta, keep, surplus, confirmed } = await confirmedSurplus(ids);
     try {
-      const plan = planRotation(await drive.list(), keep, meta.kept ?? []);
+      const files = await drive.list();
+      const plan = planRotation(files, keep, meta.kept ?? []);
       const deletable = [...plan.remove, ...plan.surplus].map((f) => f.id);
+      const protectedCount = confirmed.filter((id) => files.some((f) => f.id === id) && !deletable.includes(id)).length;
       const left: string[] = [];
       let authError: Error | undefined;
       for (const id of confirmed.filter((x) => deletable.includes(x))) {
@@ -112,7 +121,7 @@ export const deleteSurplus = (ids: string[]) =>
         }
       }
       await patchMeta({ surplus: [...surplus.filter((id) => !confirmed.includes(id)), ...left], ...(authError && { error: authError.message, needsAuth: true }) });
-      return left.length;
+      return { failed: left.length, protectedCount };
     } catch (e) {
       await patchMeta({ error: (e as Error).message, ...(drive.needsSignIn(e) && { needsAuth: true }) });
       throw e;
@@ -126,15 +135,12 @@ export const keepSurplus = (ids: string[]) =>
     return patchMeta({ kept: [...new Set([...(meta.kept ?? []), ...confirmed])], surplus: surplus.filter((id) => !confirmed.includes(id)) });
   });
 
-/** The fields the page legitimately patches; anything else in a `meta` message is ignored. */
-const PAGE_FIELDS = ['warning', 'error', 'needsAuth'] as const;
+/** Page-side writes to backupMeta go through the same queue, so a running backup cannot overwrite them. Only the page's own fields get through. */
+export const updateMeta = (patch: BackupMeta) => exclusive(() => patchMeta(pageMetaPatch(patch)));
 
-/** Page-side writes to backupMeta go through the same queue, so a running backup cannot overwrite them. */
-export const updateMeta = (patch: BackupMeta) =>
-  exclusive(() => patchMeta(Object.fromEntries(PAGE_FIELDS.filter((k) => k in patch).map((k) => [k, patch[k]]))));
-
-/** Signed in again: clears the sign-in and failure state so the next backup is not held back. */
-export const connected = () => exclusive(() => patchMeta({ driveConnected: true, needsAuth: false, error: null, lastFailure: 0 }));
+/** Signed in (maybe as another account): clears the sign-in and failure state, and the previous account's backup time and notices, so the next backup is not held back. */
+export const connected = () =>
+  exclusive(() => patchMeta({ driveConnected: true, needsAuth: false, error: null, lastFailure: 0, last: 0, surplus: [], surplusKeep: undefined, warning: null, cleanupFailed: false }));
 
 /** Disconnect keeps `kept` (the next run drops the ids no longer on Drive) and clears `last`, so another account backs up at once. */
 export const disconnect = () =>

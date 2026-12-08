@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  adoptPreview, applyLook, buildBackup, chunksSize, compactForSync, DARK_THEMES, DEFAULT_SETTINGS, type Dial, emptyState, fromSpeedDial2, isBackupDue, isInterstitial, LIGHT_THEMES, normalizeState, parseImport, planRotation, serializeBackup, SYNC_QUOTA, toChunks, urlMatches,
+  adoptPreview, applyLook, buildBackup, chunksSize, compactForSync, DARK_THEMES, DEFAULT_SETTINGS, type Dial, emptyState, fromSpeedDial2, isBackupDue, isInterstitial, LIGHT_THEMES, normalizeState, older, pageMetaPatch, parseImport, planRotation, serializeBackup, shouldClearNeedsAuth, SYNC_QUOTA, toChunks, urlMatches,
 } from '../src/format.ts';
 
 const sd2 = {
@@ -115,6 +115,34 @@ const sd2 = {
   const badGroup = emptyState();
   (badGroup.groups[0] as any).id = 9;
   assert.throws(() => serializeBackup(badGroup), /structure check.*group 1: id is not text/);
+}
+
+// The structure check lists at most five problems, then how many more there are
+{
+  const many = emptyState();
+  for (let i = 0; i < 7; i++) many.dials.push({ id: i as never, groupId: many.groups[0].id, title: 'T' + i, url: 'https://a.test', visits: 0, createdAt: 0 });
+  assert.throws(() => serializeBackup(many), (e: Error) => /tile 5: id is not text; and 2 more\)/.test(e.message) && !/tile 6/.test(e.message), 'five shown, two more counted');
+  const five = emptyState();
+  for (let i = 0; i < 5; i++) five.dials.push({ id: i as never, groupId: five.groups[0].id, title: 'T' + i, url: 'https://a.test', visits: 0, createdAt: 0 });
+  assert.throws(() => serializeBackup(five), (e: Error) => /tile 5: id is not text\)/.test(e.message) && !/more/.test(e.message), 'exactly five: no "more"');
+}
+
+// 0.10.0 changed what needsAuth means: only an update from an older version resets it
+{
+  assert.equal(shouldClearNeedsAuth('0.9.5'), true, '0.9.5 set it for every failure');
+  assert.equal(shouldClearNeedsAuth('0.9.9'), true);
+  assert.equal(shouldClearNeedsAuth('0.10.0'), false, 'a later update keeps a real "sign-in expired"');
+  assert.equal(shouldClearNeedsAuth('0.10.1'), false);
+  assert.equal(shouldClearNeedsAuth('1.0.0'), false);
+  assert.equal(shouldClearNeedsAuth(undefined), false, 'no previous version known');
+  assert.equal(older('0.9.5', '0.10.0'), true, 'compared as numbers, not text');
+}
+
+// The page may patch only warning, error and needsAuth (the dev mock uses the same filter as the worker)
+{
+  const patch = { warning: null, error: 'e', needsAuth: true, driveConnected: false, last: 0, kept: [], surplus: [], surplusKeep: 2, lastFailure: 9, cleanupFailed: true };
+  assert.deepEqual(pageMetaPatch(patch), { warning: null, error: 'e', needsAuth: true });
+  assert.deepEqual(pageMetaPatch({ last: 1 }), {}, 'nothing allowed: empty patch');
 }
 
 // Rotation: the upload pushes one old copy out; keep everything if the new backup lost more than half of the dials

@@ -1,5 +1,6 @@
 // Minimal chrome.* stand-in so the new tab page runs under `npm run dev` in a normal browser tab.
 // Imported first by main.tsx and dev/ui-bible.tsx; the whole body is dropped from production builds.
+import { pageMetaPatch } from '../format.ts';
 import { fetchOgImage } from '../site.ts';
 
 if (import.meta.env.DEV && !(globalThis as any).chrome?.storage) {
@@ -58,7 +59,7 @@ if (import.meta.env.DEV && !(globalThis as any).chrome?.storage) {
         // There is no service worker here: backups and Drive changes cannot run, and the page must not claim they did.
         if (msg.type === 'meta') {
           const { backupMeta } = await area.get('backupMeta');
-          await area.set({ backupMeta: { ...backupMeta, ...msg.patch } });
+          await area.set({ backupMeta: { ...backupMeta, ...pageMetaPatch(msg.patch ?? {}) } });
           return {};
         }
         if (['backup', 'keepSurplus', 'deleteSurplus', 'connected', 'disconnect'].includes(msg.type)) return { error: 'Not available in dev' };

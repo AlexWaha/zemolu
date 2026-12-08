@@ -7,16 +7,18 @@ Versions follow [Semantic Versioning](https://semver.org/). The version in `publ
 ### Added
 - Backup settings: choose how often the automatic Google Drive backup runs (Daily, Weekly, Monthly or Off; default Weekly) and how many of the newest backups are kept (2, 5 or 10; default 2) in Settings > Backup. Off stops only the automatic backup, "Back up now" still works. Both choices sync with the other settings and travel in backups; older backups and existing installs keep Weekly and 2. Restoring or importing a backup keeps this device's own choices.
 - Daily means every 24 hours: whether a backup is due is checked every 15 minutes and at browser start, so it comes within minutes of the interval, not hours after it. Only one backup runs at a time.
-- The backup file is read back the way import reads it before it is uploaded; a file that does not pass is never uploaded and the error shows in Settings > Backup.
+- The backup file is read back the way import reads it before it is uploaded; a file that does not pass is never uploaded and the error shows in Settings > Backup (the first five problems, then how many more).
 - Lowering Keep does not clear old backups at once: each new backup removes only the one copy it pushes out, and Settings > Backup offers "Delete them" or "Keep them" for any further older copies. "Delete them" checks Drive again, never deletes inside the newest Keep, and keeps the ones that failed so you can retry.
 - The automatic backup does not retry while Google sign-in is needed, and waits an hour after a failed attempt; "Back up now" ignores both.
-- If the backup is uploaded but removing older copies fails, it still counts as saved and Settings > Backup says the older copies could not be cleaned up. A network failure of the silent sign-in is an ordinary failure, not "sign-in expired".
+- If the backup is uploaded but removing older copies fails, it still counts as saved and Settings > Backup says the older copies could not be cleaned up. A network failure of the silent sign-in is an ordinary failure, not "sign-in expired", and a copy that another device already deleted is not a failed cleanup. After updating from an older version a stale "sign-in expired" notice is reset once; later updates keep a real one.
 - Stronger wipe guard: an older backup with more than twice the tiles of the newest one is never deleted automatically, and Settings > Backup shows a warning once.
+- "Delete them" acts only on the copies shown in the notice and never on kept or protected ones; if it leaves protected copies alone it says how many. Disconnecting resets the last-backup time, and so does connecting, so a different Google account is backed up at once and never shows the previous account's notices.
 
 ### Fixed
 - The page no longer shakes while you drag the Columns slider in Settings: the page scrollbar now has a reserved lane of its own over the background, so it appearing or disappearing as the column count changes no longer shifts the settings panel under the pointer or changes the page width.
 - Google Drive backup list: backups are sorted newest first on our side, so the order no longer depends on the Drive response (backup rotation relies on it too), and the newest one is marked with an accent dot and "Latest".
 - A failed refresh no longer deletes a tile's image. A screenshot, site icon or share image is replaced only when a new one was actually obtained: if the icon cannot be fetched, the screenshot cannot be taken (bot check, timeout, closed window, site unreachable) or the site has no share image, the current image stays as it was. Switching a tile to Screenshot keeps its old look until the capture succeeds, and "Take screenshot now" no longer changes the tile before the capture. Switching to Emoji and deleting a tile still remove the image.
+- A Google Drive request that does not answer is stopped after 20 seconds (60 for the upload and the download of a backup) with the message "Google Drive did not answer in time. Try again later.", so it can no longer block Dismiss, Disconnect, Keep and Delete.
 
 ## 0.9.5 - 2026-12-05
 

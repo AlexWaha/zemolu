@@ -200,7 +200,7 @@ export async function disconnectDrive() {
 
 export const CLEANUP_FAILED = 'Backup saved; older copies could not be cleaned up';
 
-type WorkerReply = { error?: string; skipped?: string; failed?: number };
+type WorkerReply = { error?: string; skipped?: string; failed?: number; protectedCount?: number };
 
 /** Backups, "Keep them" and "Delete them" run in the service worker, so its one-at-a-time queue covers the page, the alarm and start-up. */
 async function inWorker(message: object): Promise<WorkerReply> {
@@ -235,9 +235,14 @@ export async function deleteSurplus() {
   const count = ids.length;
   const question = count === 1 ? 'Delete 1 older backup from Google Drive?' : `Delete ${count} older backups from Google Drive?`;
   if (!(await confirm(question, 'Delete'))) return;
-  const { error, failed = 0 } = await inWorker({ type: 'deleteSurplus', ids });
+  const { error, failed = 0, protectedCount = 0 } = await inWorker({ type: 'deleteSurplus', ids });
   if (error) toast('Delete failed: ' + error);
-  else if (failed) toast(failed === 1 ? '1 older backup could not be deleted' : `${failed} older backups could not be deleted`);
+  else {
+    const notes = [];
+    if (failed) notes.push(failed === 1 ? '1 older backup could not be deleted' : `${failed} older backups could not be deleted`);
+    if (protectedCount) notes.push(protectedCount === 1 ? '1 backup was kept because it is protected' : `${protectedCount} backups were kept because they are protected`);
+    if (notes.length) toast(notes.join('. '));
+  }
   loadCloudList();
 }
 
