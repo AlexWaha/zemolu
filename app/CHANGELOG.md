@@ -2,7 +2,7 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). The version in `public/manifest.json` is the source of truth; every release gets a git tag `vX.Y.Z`.
 
-## Unreleased
+## 0.10.1 - 2026-12-07
 
 ### Fixed
 - Refresh preview no longer jumps over your window: the capture window loads unfocused behind it and comes to the front only for the instant of the screenshot, then your window gets focus back; a capture that hangs is cancelled after 5 seconds and the old image stays.
