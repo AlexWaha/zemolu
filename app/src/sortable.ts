@@ -77,6 +77,7 @@ export function sortable(o: Options) {
     const home = item.nextSibling;
 
     const begin = () => {
+      o.onDragStart?.(); // before the measure: a tile still in its entrance would report the tile-in transform
       const r = item.getBoundingClientRect();
       offset = { x: start.x - r.left, y: start.y - r.top };
       ghost = item.cloneNode(true) as HTMLElement;
@@ -86,7 +87,6 @@ export function sortable(o: Options) {
       item.classList.add('drag-placeholder');
       document.body.classList.add('is-dragging');
       dragging = true;
-      o.onDragStart?.();
     };
 
     const move = (e: PointerEvent) => {
