@@ -24,6 +24,26 @@ const EDGE = 48;
 /** True while any drag is running; renders should wait until it ends. */
 export let dragging = false;
 
+/** The page's easing curve (--ease in base.css), for animations started from script. */
+const EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
+
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** True from the end of a drag until the next frame: what renders then was not painted yet (the drag put the DOM back), so it must not animate. */
+export let justDropped = false;
+
+/** Slide an element that was moved by (dx, dy) from where it was to where it is now. */
+export function slide(el: HTMLElement, dx: number, dy: number): Animation | undefined {
+  if (reduced()) return;
+  return el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 200, easing: EASE });
+}
+
+/** Fade in an element that just appeared. */
+export function fadeIn(el: HTMLElement): Animation | undefined {
+  if (reduced()) return;
+  return el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: EASE });
+}
+
 /** Animate siblings from their old positions to the new ones (FLIP). */
 function moveWithAnimation(items: HTMLElement[], move: () => void) {
   const before = new Map(items.map((el) => [el, el.getBoundingClientRect()]));
@@ -33,7 +53,7 @@ function moveWithAnimation(items: HTMLElement[], move: () => void) {
     const b = el.getBoundingClientRect();
     const dx = a.left - b.left;
     const dy = a.top - b.top;
-    if (dx || dy) el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 200, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+    if (dx || dy) slide(el, dx, dy);
   }
 }
 
@@ -101,9 +121,12 @@ export function sortable(o: Options) {
       addEventListener('click', swallow, { capture: true, once: true });
       setTimeout(() => removeEventListener('click', swallow, true), 0);
 
+      justDropped = true;
+      requestAnimationFrame(() => (justDropped = false));
       const g: HTMLElement = ghost;
       const r = item.getBoundingClientRect();
-      g.animate([{ transform: g.style.transform }, { transform: `translate(${r.left - parseFloat(g.style.left)}px, ${r.top - parseFloat(g.style.top)}px)` }], { duration: 160, easing: 'ease-out' })
+      if (reduced()) g.remove();
+      else g.animate([{ transform: g.style.transform }, { transform: `translate(${r.left - parseFloat(g.style.left)}px, ${r.top - parseFloat(g.style.top)}px)` }], { duration: 160, easing: 'ease-out' })
         .finished.finally(() => g.remove());
       item.classList.remove('drag-placeholder');
       document.body.classList.remove('is-dragging');

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { groupDials, moveDial, sortDials } from '../actions.ts';
 import { t } from '../i18n/index.ts';
 import { WORKER_STRINGS } from '../i18n/lang.ts';
-import { useSortable } from '../sortable.ts';
+import { dragging, fadeIn, justDropped, slide, useSortable } from '../sortable.ts';
 import { backupMeta, board, currentGroupId, dialEditor, settingsOpen, wantedLang } from '../state.ts';
 import { Icon } from '../ui/Icon.tsx';
 import './Grid.css';
@@ -37,7 +37,7 @@ function fitGrid(grid: HTMLElement) {
   const style = getComputedStyle(grid);
   const cap = parseInt(style.getPropertyValue('--max-cols'), 10) || 12;
   const g = parseFloat(style.columnGap) || 0;
-  for (let c = Math.min(Math.max(Math.round(Number(s.columns)) || 2, 1), cap); c <= cap; c++) {
+  for (let c = Math.min(s.columns, cap); c <= cap; c++) {
     const rows = Math.ceil(n / c);
     const byWidth = (availW - (c - 1) * g) / c;
     const byHeight = ((availH - (rows - 1) * g) / rows - title) * (rw / rh);
@@ -53,16 +53,62 @@ function fitGrid(grid: HTMLElement) {
   }
 }
 
+type Places = Map<string, readonly [x: number, y: number, width: number]>;
+
+/** Tile positions by id: x in window coordinates (so a refit that moves the whole grid counts), y inside the grid as laid out (the enter animation must not look like another row; a hover lift is on .thumb), and the laid out width. */
+function tilePlaces(grid: HTMLElement): Places {
+  const at: Places = new Map();
+  for (const el of grid.querySelectorAll<HTMLElement>('.tile, .add-tile')) {
+    at.set(el.dataset.id ?? 'add', [el.getBoundingClientRect().left, el.offsetTop - grid.offsetTop, el.offsetWidth]);
+  }
+  return at;
+}
+
+const oneRow = (at: Places) => [...at.values()].every(([, y], _, all) => Math.abs(y - all[0][1]) < 1);
+
+/** The columns the grid lays out now: the setting or the Fit pick, capped for the window width (--max-cols in Grid.css). */
+function columnsNow(grid: HTMLElement) {
+  const style = getComputedStyle(grid);
+  return Math.min(parseInt(style.getPropertyValue('--cols'), 10) || 12, parseInt(style.getPropertyValue('--max-cols'), 10) || 12);
+}
+
+/** The layout the tiles are drawn in: columns, the window cap and the gap. The settings reach the CSS variables before the grid renders, so a slide compares this with the layout of the last commit. */
+const layoutOf = (grid: HTMLElement) => columnsNow(grid) + '/' + getComputedStyle(grid).getPropertyValue('--max-cols') + '/' + getComputedStyle(grid).columnGap;
+
+/** The slides and fades this grid started for a changed row; a drag's own slides are not in here. */
+const mine = new WeakSet<Animation>();
+const own = (a: Animation | undefined) => a && mine.add(a);
+
+/** Cancel the slides and fades this grid started and that are still running, so no leftover offset plays over a new layout and the layout can be measured. */
+function settle(grid: HTMLElement) {
+  for (const a of grid.getAnimations({ subtree: true })) if (mine.has(a)) a.cancel();
+}
+
 /** Tiles of the current group. Drag to reorder, or onto a group tab to move. */
 export function Grid() {
   const grid = useRef<HTMLDivElement>(null);
   const shownGroup = useRef<string | null>(null);
+  const drawn = useRef<Places | null>(null); // where the tiles of a short single row are drawn now, read at the start of a render that changes the tiles
+  const laidOut = useRef(''); // layoutOf at the last commit or refit
+  const layoutChanged = useRef(false); // this commit changed the layout together with the tiles (Reset, restore): no slide
+  const lastIds = useRef('');
   const groupId = currentGroupId.value;
   const s = board.value.settings;
   const dials = groupDials(groupId);
+  const items = dials.length + (s.addTile === 'grid' ? 1 : 0); // the grid items, for CSS to center a row shorter than the columns
   // the empty-grid sentence is one translated string; the icon and the menu name replace {menu} in the middle
   const menu = WORKER_STRINGS[wantedLang.value].ctxAddPage;
   const [before, after = ''] = t(s.addTile === 'corner' ? 'grid.emptyCorner' : 'grid.emptyMenuOnly').split('{menu}');
+  // the tiles still show the old layout here (a resize, a refit, a slide in flight included): the starting points of the slide below.
+  // Only when the tiles of a short single row changed, and not for a drag: it put the DOM back before this render, so that layout was never painted
+  const ids = dials.map((d) => d.id).join() + (s.addTile === 'grid' ? ',add' : '');
+  drawn.current = null;
+  if (ids !== lastIds.current && grid.current) {
+    const shortRow = grid.current.querySelectorAll('.tile, .add-tile').length <= columnsNow(grid.current);
+    if (shortRow && shownGroup.current === groupId && !dragging && !justDropped) drawn.current = tilePlaces(grid.current);
+    if (!dragging && !justDropped) settle(grid.current);
+  }
+  lastIds.current = ids;
   // animate tiles in only when switching groups, not on every save
   const enter = shownGroup.current !== groupId;
   shownGroup.current = groupId;
@@ -76,14 +122,38 @@ export function Grid() {
     onDropOnTarget: (id, target) => moveDial(id, target.dataset.id!),
   });
 
-  useLayoutEffect(() => fitGrid(grid.current!));
+  const refit = () => {
+    fitGrid(grid.current!);
+    laidOut.current = layoutOf(grid.current!);
+  };
+  useLayoutEffect(() => {
+    const was = laidOut.current;
+    refit();
+    layoutChanged.current = !!was && was !== laidOut.current;
+  });
+  // a tile added to or removed from a short single row re-centers the row: slide the tiles that stay to their new place (FLIP); rows that wrap or unwrap, and the board's own vertical re-centering, are not animated
+  useLayoutEffect(() => {
+    const was = drawn.current;
+    if (!was || !oneRow(was) || layoutChanged.current) return;
+    const now = tilePlaces(grid.current!);
+    const added = [...now.keys()].some((id) => !was.has(id));
+    const removed = [...was.keys()].some((id) => !now.has(id));
+    if (!(added || removed) || !oneRow(now)) return;
+    if ([...now].some(([id, [, , w]]) => was.has(id) && Math.abs(w - was.get(id)![2]) > 1)) return; // Fit picked another column count: the tiles resize, a slide would only smear that
+    for (const el of grid.current!.querySelectorAll<HTMLElement>('.tile, .add-tile')) {
+      const id = el.dataset.id ?? 'add';
+      const from = was.get(id);
+      if (!from) own(fadeIn(el));
+      else if (Math.abs(from[0] - now.get(id)![0]) > 1) own(slide(el, from[0] - now.get(id)![0], 0));
+    }
+  });
   // the banner above the grid comes and goes with the backup state; it renders in its own pass, so refit once that has settled
-  useEffect(() => fitGrid(grid.current!), [backupMeta.value]);
+  useEffect(refit, [backupMeta.value]);
   useEffect(() => {
     let frame = 0;
     const onResize = () => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => fitGrid(grid.current!));
+      frame = requestAnimationFrame(refit);
     };
     addEventListener('resize', onResize);
     return () => removeEventListener('resize', onResize);
@@ -91,7 +161,7 @@ export function Grid() {
 
   return (
     <main id="board" class={s.centered ? 'board centered' : 'board'} inert={settingsOpen.value}>
-      <div id="grid" class={enter ? 'grid enter' : 'grid'} ref={grid}>
+      <div id="grid" class={enter ? 'grid enter' : 'grid'} style={{ '--items': items || undefined }} ref={grid}>
         {dials.map((d, i) => <Tile key={d.id} dial={d} index={i} newTab={s.openInNewTab} />)}
         {s.addTile === 'grid' ? (
           <button type="button" id="addTile" class="add-tile" title={t('fab.addTile')} onClick={() => (dialEditor.value = { dial: null })}>

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  addPageGroup, addPageMenu, adoptPreview, applyLook, buildBackup, byName, chunksSize, compactForSync, DARK_THEMES, DEFAULT_SETTINGS, type Dial, emptyState, fromSpeedDial2, isBackupDue, isInterstitial, LIGHT_THEMES, type MsgError, normalizeState, older, pageMetaPatch, parseImport, planRotation, refusalRewrite, serializeBackup, shouldClearNeedsAuth, type State, SYNC_QUOTA, toChunks, urlMatches,
+  addPageGroup, addPageMenu, adoptPreview, applyLook, buildBackup, byName, chunksSize, columnsOf, compactForSync, DARK_THEMES, DEFAULT_SETTINGS, type Dial, emptyState, fromSpeedDial2, gapOf, isBackupDue, isInterstitial, LIGHT_THEMES, type MsgError, normalizeState, older, pageMetaPatch, parseImport, planRotation, refusalRewrite, serializeBackup, shouldClearNeedsAuth, type State, SYNC_QUOTA, toChunks, urlMatches,
 } from '../src/format.ts';
 import { REFUSALS, SIGN_IN_AGAIN } from '../src/drive.ts';
 import { resolveLang, WORKER_STRINGS } from '../src/i18n/lang.ts';
@@ -550,6 +550,34 @@ if (process.argv[2]) {
   assert.deepEqual(sorted('de', ['Z', 'Ä', 'A', 'B']), ['A', 'Ä', 'B', 'Z'], 'de: Ä sorts with A');
   assert.deepEqual(sorted('sv', ['Ä', 'Z', 'A']), ['A', 'Z', 'Ä'], 'sv: Ä sorts after Z');
   assert.deepEqual(sorted('en-GB', ['b', 'A', 'a']), ['a', 'A', 'b'], 'a regional tag works');
+}
+
+// columns and gap from a bad import: columns are whole numbers from 2 to 10, a gap is any finite number from 0 up
+{
+  assert.equal(columnsOf(Number.NaN), DEFAULT_SETTINGS.columns, 'NaN falls back to the default');
+  assert.equal(columnsOf(0), DEFAULT_SETTINGS.columns, '0 falls back to the default');
+  assert.equal(columnsOf(-3), 2, 'a negative number is clamped to 2');
+  assert.equal(columnsOf(7.6), 8, 'a fraction is rounded');
+  assert.equal(columnsOf(20), 10, 'a big number is clamped to 10');
+  assert.equal(columnsOf('6'), 6, 'a numeric string counts');
+  assert.equal(gapOf(Number.NaN), DEFAULT_SETTINGS.gap, 'NaN falls back to the default');
+  assert.equal(gapOf(-5), DEFAULT_SETTINGS.gap, 'a negative gap falls back to the default');
+  assert.equal(gapOf('10px'), DEFAULT_SETTINGS.gap, 'text falls back to the default');
+  assert.equal(gapOf(60), 60, 'a big gap from Speed Dial 2 is kept');
+  assert.equal(gapOf(0), 0, 'no gap is a gap');
+  for (const empty of [null, '', false, []]) {
+    assert.equal(columnsOf(empty), DEFAULT_SETTINGS.columns, `columnsOf(${JSON.stringify(empty)}) falls back to the default`);
+    assert.equal(gapOf(empty), DEFAULT_SETTINGS.gap, `gapOf(${JSON.stringify(empty)}) falls back to the default`);
+  }
+  assert.equal(gapOf('12'), 12, 'a numeric string counts');
+  const raw = (settings: object) => normalizeState({ groups: [{ id: 'g', title: 'Home' }], dials: [], settings } as never).settings;
+  assert.equal(raw({ columns: 20 }).columns, 10, 'normalizeState clamps columns');
+  assert.equal(raw({ columns: 1 }).columns, 2, 'normalizeState raises 1 column to the slider minimum');
+  assert.equal(raw({ columns: 12 }).columns, 10, 'normalizeState clamps 12 columns to the slider maximum');
+  for (const bad of [null, 'x', '', 3, '5/3']) assert.equal(raw({ ratio: bad }).ratio, DEFAULT_SETTINGS.ratio, `ratio ${JSON.stringify(bad)} falls back to the default`);
+  assert.equal(raw({ ratio: '4/3' }).ratio, '4/3', 'an offered ratio is kept');
+  assert.equal(raw({ gap: -5 }).gap, DEFAULT_SETTINGS.gap, 'normalizeState replaces a negative gap');
+  assert.equal(raw({ gap: null }).gap, DEFAULT_SETTINGS.gap, 'normalizeState replaces a null gap');
 }
 
 console.log('all tests passed');
