@@ -244,6 +244,7 @@ export const ja: Table = {
   'toast.noIcon': '使用できるアイコンがサイトにありません',
   'toast.movedToGroup': 'グループ「{group}」に移動しました',
   'toast.lastGroup': '最後のグループは削除できません',
+  'toast.saveFailed': '変更を保存できませんでした。ページを再読み込みしてください。',
   'toast.settingsReset': '設定をリセットしました',
   'toast.importFailed': 'インポートに失敗しました：{error}',
   'toast.restoreFailed': '復元に失敗しました：{error}',

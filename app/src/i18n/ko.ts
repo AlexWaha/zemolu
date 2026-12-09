@@ -244,6 +244,7 @@ export const ko: Table = {
   'toast.noIcon': '사용할 수 있는 사이트 아이콘이 없습니다',
   'toast.movedToGroup': '"{group}" 그룹으로 이동했습니다',
   'toast.lastGroup': '마지막 그룹은 삭제할 수 없습니다',
+  'toast.saveFailed': '변경 사항을 저장하지 못했습니다. 페이지를 새로고침하세요.',
   'toast.settingsReset': '설정이 초기화되었습니다',
   'toast.importFailed': '가져오기 실패: {error}',
   'toast.restoreFailed': '복원 실패: {error}',

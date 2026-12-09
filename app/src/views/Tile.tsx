@@ -27,12 +27,12 @@ export function Tile({ dial: d, index, newTab }: { dial: Dial; index: number; ne
     <a class={addedDial.value === d.id ? 'tile added' : 'tile'} href={d.url} target={newTab ? '_blank' : undefined} draggable={false} data-id={d.id} title={d.url}
       style={{ '--i': Math.min(index, 20) }}
       onClick={async (e) => {
-        if (newTab || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return void countVisit(d.id);
+        if (newTab || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return void countVisit(d.id).catch(() => {});
         e.preventDefault();
-        await countVisit(d.id);
+        await countVisit(d.id).catch(() => {}); // a failed count must not block the navigation
         location.href = d.url;
       }}
-      onAuxClick={(e) => e.button === 1 && countVisit(d.id)}
+      onAuxClick={(e) => e.button === 1 && countVisit(d.id).catch(() => {})}
       onContextMenu={(e) => showMenu(e, [
         [t('tile.menuOpenNewTab'), () => chrome.tabs.create({ url: d.url, active: false })],
         [t('common.edit'), () => (dialEditor.value = { dial: d })],

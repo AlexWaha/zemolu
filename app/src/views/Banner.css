@@ -8,7 +8,7 @@
   padding: 8px 10px 8px 14px;
   border-radius: 12px;
   color: var(--warn);
-  background: var(--warn-bg);
+  background-color: var(--warn-bg);
   box-shadow: var(--tile-shadow);
   animation: pop-in 0.3s var(--ease);
 }

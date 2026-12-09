@@ -1,0 +1,52 @@
+Atalhos na nova guia com grupos, visualizações dos sites, sincronização do navegador e backup automático no Google Drive.
+
+O Zemolu transforma a página da nova guia do Chrome em um acesso rápido aos seus sites favoritos: atalhos com visualização das páginas, organizados em grupos, cada grupo com seu próprio tema.
+
+🔒 Sem servidores do Zemolu, sem contas, sem análise de uso. Tudo fica no seu navegador.
+
+
+✨ O QUE FAZ
+
+📁 Grupos
+Uma barra no topo ou na parte de baixo da página. Cada grupo pode ter um emoji, tema e plano de fundo próprios. As guias de grupo que não cabem vão para um menu.
+
+🖼️ Atalhos com visualização
+Uma captura é feita quando você visita um site e atualizada a cada duas semanas. Prefere outro visual? Use a imagem de compartilhamento do site, o ícone dele, um emoji ou qualquer imagem que você enviar, colar ou soltar.
+
+⚡ Adição rápida
+Os títulos são preenchidos sozinhos. Ou clique com o botão direito em qualquer página e escolha “Adicionar página ao Zemolu”.
+
+🖱️ Arrastar e soltar
+Reordene atalhos e grupos, ou solte um atalho na guia de um grupo para movê-lo para lá. Você também pode ordenar por nome ou por mais visitados; se arrastar um atalho com a ordenação ativa, o Zemolu oferece mudar para a ordem manual.
+
+📐 Layout
+Defina colunas, largura e espaçamento, ou use “Ajustar à tela”. Escolha o formato e os cantos dos atalhos, mostre ou oculte títulos e endereços, e coloque o botão Adicionar no canto, no final como último atalho, ou oculte-o. Um grupo com poucos atalhos fica centralizado.
+
+🎨 Temas
+Auto (segue o sistema), claro ou escuro. Três predefinições para cada um, além das suas próprias cores e uma imagem de plano de fundo com escurecimento.
+
+🌍 15 idiomas
+Inglês, espanhol, alemão, francês, russo, ucraniano, italiano, português, japonês, chinês simplificado, hindi, turco, polonês, coreano e indonésio. O Zemolu segue o idioma do navegador, ou escolha um em Configurações > Aparência.
+
+🔄 Sincronização do navegador
+Atalhos, grupos e configurações acompanham a conta do seu navegador e voltam após uma reinstalação.
+
+☁️ Backup no Google Drive
+Diário, semanal ou mensal, e sob demanda, salvo em uma pasta “Zemolu Backups” no seu próprio Drive. Você escolhe quantos dos backups mais recentes manter (2, 5 ou 10), e uma proteção impede que um quadro vazio sobrescreva um backup bom.
+
+📦 Importar e exportar
+Use seu próprio arquivo JSON ou uma exportação do Speed Dial 2.
+
+
+🛡️ PRIVACIDADE
+
+O Zemolu não tem servidor. A extensão só se comunica com:
+• os sites que você adiciona, para ler o título, o ícone e a imagem de compartilhamento
+• o seu próprio Google Drive, se você o conectar, com acesso limitado aos arquivos que o Zemolu cria
+
+
+🔗 LINKS
+
+📄 Política de privacidade: https://zemolu.alexwaha.com/privacy/
+🌐 Site: https://zemolu.alexwaha.com
+💻 Código-fonte: https://github.com/AlexWaha/zemolu

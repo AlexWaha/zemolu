@@ -246,7 +246,7 @@ export const en = {
   'settings.tabLayout': 'Layout',
   // Tab: tile appearance and behavior. Tab. Aim for 10 chars or fewer.
   'settings.tabTiles': 'Tiles',
-  // Tab: colors, themes and page background. Not the tile editor field tileEditor.look. Tab. Aim for 10 chars or fewer.
+  // Tab: colors, themes and page background. Not the tile editor field tileEditor.look or the language setting. Tab. Aim for 10 chars or fewer.
   'settings.tabLook': 'Look',
   // Tab: browser sync, Google Drive backup, export and import. Tab. Aim for 10 chars or fewer.
   'settings.tabBackup': 'Backup',
@@ -341,7 +341,7 @@ export const en = {
 
   // ---------------------------------------------------------------- Look tab
 
-  // Hint at the top of the Look tab when the current group has its own theme. "Edit group" is the name of the dialog (groupEditor.editTitle). Hint, up to two lines.
+  // Hint at the top of the Look tab, under the Language row, when the current group has its own theme. "Edit group" is the name of the dialog (groupEditor.editTitle). Hint, up to two lines.
   'look.groupThemeHint': 'This group has its own theme. Change it in Edit group.',
   // Section title (shown in capitals) for the light, dark or auto mode choice. Not the group editor label. Section heading. Aim for 22 chars or fewer.
   'look.sectionTheme': 'Theme',
@@ -529,6 +529,8 @@ export const en = {
   'toast.movedToGroup': 'Moved to the group "{group}"',
   // Toast when the user tries to delete the only group. Toast, one line. Aim for 44 chars or fewer.
   'toast.lastGroup': 'The last group cannot be deleted',
+  // Toast when a change made by dragging a tile (new order, Order switched to manual, tile moved to another group) could not be saved. The page still shows the change but a reload would not. No technical message. Toast, one line. Aim for 44 chars or fewer.
+  'toast.saveFailed': 'Could not save the change. Reload the page.',
   // Toast after the settings were reset. Toast, one line. Aim for 32 chars or fewer.
   'toast.settingsReset': 'Settings reset',
   // Toast when a file could not be imported. {error} is a technical message from the browser or from msg.* texts. Toast, one line. Aim for 32 chars before the placeholder.

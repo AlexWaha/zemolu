@@ -4,7 +4,7 @@
   min-width: 190px;
   padding: 6px;
   border-radius: 14px;
-  background: var(--panel);
+  background-color: var(--panel);
   backdrop-filter: blur(24px) saturate(1.6);
   box-shadow: var(--pop-shadow);
   transform-origin: top left;
@@ -25,6 +25,6 @@
   transition: background 0.12s;
 }
 
-.menu button:hover { color: var(--on-accent); background: var(--accent); }
+.menu button:hover { color: var(--on-accent); background-color: var(--accent); }
 .menu button.danger { color: var(--danger); }
-.menu button.danger:hover { color: #fff; background: var(--danger); }
+.menu button.danger:hover { color: #fff; background-color: var(--danger); }

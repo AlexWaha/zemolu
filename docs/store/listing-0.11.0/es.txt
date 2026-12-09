@@ -1,0 +1,52 @@
+Accesos directos en la nueva pestaña con grupos, vistas previas, sincronización del navegador y copia automática en Google Drive.
+
+Zemolu convierte la página de nueva pestaña de Chrome en un acceso rápido a tus sitios favoritos: accesos directos con vista previa de la página, ordenados en grupos, cada grupo con su propio tema.
+
+🔒 Sin servidores de Zemolu, sin cuentas, sin analíticas. Todo se queda en tu navegador.
+
+
+✨ QUÉ HACE
+
+📁 Grupos
+Una barra en la parte superior o inferior de la página. Cada grupo puede tener un emoji, su propio tema y su fondo. Las pestañas de grupo que no caben pasan a un menú.
+
+🖼️ Accesos directos con vista previa
+Se hace una captura al visitar un sitio y se actualiza cada dos semanas. ¿Prefieres otro aspecto? Usa la imagen para compartir del sitio, su icono, un emoji o cualquier imagen que subas, pegues o sueltes.
+
+⚡ Añadir al instante
+Los títulos se rellenan solos. O haz clic con el botón derecho en cualquier página y elige “Añadir página a Zemolu”.
+
+🖱️ Arrastrar y soltar
+Reordena accesos directos y grupos, o suelta un acceso directo sobre la pestaña de un grupo para moverlo allí. También puedes ordenar por nombre o por más visitados; si arrastras un acceso directo con una ordenación activa, Zemolu te propone cambiar a tu propio orden.
+
+📐 Diseño
+Ajusta columnas, ancho y espaciado, o elige “Ajustar a la pantalla”. Elige la forma y las esquinas de los accesos directos, muestra u oculta títulos y direcciones, y coloca el botón de añadir en la esquina, al final como último acceso directo, o bien ocúltalo. Un grupo con pocos accesos directos se mantiene centrado.
+
+🎨 Temas
+Auto (sigue tu sistema), claro u oscuro. Tres ajustes predefinidos para cada uno, además de tus propios colores y una imagen de fondo con atenuación.
+
+🌍 15 idiomas
+Inglés, español, alemán, francés, ruso, ucraniano, italiano, portugués, japonés, chino simplificado, hindi, turco, polaco, coreano e indonesio. Zemolu sigue el idioma de tu navegador, o elige uno en Configuración > Aspecto.
+
+🔄 Sincronización del navegador
+Los accesos directos, los grupos y la configuración siguen a la cuenta de tu navegador y vuelven tras una reinstalación.
+
+☁️ Copia en Google Drive
+Diaria, semanal o mensual, y cuando quieras, guardada en una carpeta “Zemolu Backups” de tu propio Drive. Tú eliges cuántas de las copias más recientes conservar (2, 5 o 10), y una protección impide que un tablero vacío sobrescriba una buena copia.
+
+📦 Importar y exportar
+Usa tu propio archivo JSON o una exportación de Speed Dial 2.
+
+
+🛡️ PRIVACIDAD
+
+Zemolu no tiene servidor. La extensión solo se comunica con:
+• los sitios que añades, para leer su título, icono e imagen para compartir
+• tu propio Google Drive, si lo conectas, con acceso limitado a los archivos que crea Zemolu
+
+
+🔗 ENLACES
+
+📄 Política de privacidad: https://zemolu.alexwaha.com/privacy/
+🌐 Sitio web: https://zemolu.alexwaha.com
+💻 Código fuente: https://github.com/AlexWaha/zemolu

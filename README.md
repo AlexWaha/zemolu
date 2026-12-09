@@ -46,7 +46,7 @@
   the add button in the corner, as the last tile or hidden.
 - **Themes**: Auto follows the system, or always light or dark; three presets of each plus custom colours; a background
   image with dimming.
-- **15 languages**: English, Spanish, German, French, Russian, Ukrainian, Italian, Brazilian Portuguese, Japanese, Simplified Chinese, Hindi, Turkish, Polish, Korean and Indonesian. Zemolu follows your browser language; pick another one in Settings > Layout > Language (it applies at once). The setting also sets the language of the right-click "Add page to Zemolu" item and of the first group's name.
+- **15 languages**: English, Spanish, German, French, Russian, Ukrainian, Italian, Portuguese, Japanese, Simplified Chinese, Hindi, Turkish, Polish, Korean and Indonesian. Zemolu follows your browser language; pick another one in Settings > Look > Language (it applies at once). The setting also sets the language of the right-click "Add page to Zemolu" item and of the first group's name.
 - **Browser sync**: tiles, groups and settings follow your browser account and come back after a reinstall.
 - **Google Drive backup**: daily, weekly (default), monthly or off, plus on demand, into a "Zemolu Backups" folder; you choose how many of the newest are kept (2, 5 or 10; default 2). After you lower it, each new backup removes only the one copy it pushes out; any further
   older copies stay until you pick "Delete them" or "Keep them" in Settings > Backup. An older backup with more than
@@ -95,7 +95,7 @@ https://zemolu.alexwaha.com/privacy/
 
 ## Install
 
-**Chrome Web Store**: coming soon.
+**Chrome Web Store**: [Zemolu - Speed Dial & Visual Bookmarks](https://chromewebstore.google.com/detail/zemolu-speed-dial-visual/bjiiinfheifkfjolemfogfdmlepdnagj).
 
 **From source** (Node.js 24):
 

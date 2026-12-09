@@ -244,6 +244,7 @@ export const zhCN: Table = {
   'toast.noIcon': '此网站没有可用的图标',
   'toast.movedToGroup': '已移至分组“{group}”',
   'toast.lastGroup': '无法删除最后一个分组',
+  'toast.saveFailed': '无法保存更改。请刷新页面。',
   'toast.settingsReset': '设置已重置',
   'toast.importFailed': '导入失败：{error}',
   'toast.restoreFailed': '恢复失败：{error}',

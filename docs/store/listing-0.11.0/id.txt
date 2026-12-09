@@ -1,0 +1,52 @@
+Pintasan tab baru dengan grup, pratinjau situs, sinkronisasi browser, dan pencadangan otomatis ke Google Drive.
+
+Zemolu mengubah halaman tab baru Chrome menjadi akses cepat ke situs favorit Anda: pintasan dengan pratinjau halaman, dikelompokkan dalam grup, dan setiap grup punya tema sendiri.
+
+🔒 Tanpa server Zemolu, tanpa akun, tanpa analitik. Semuanya tetap di browser Anda.
+
+
+✨ FITUR
+
+📁 Grup
+Bilah di atas atau bawah halaman. Setiap grup bisa punya emoji, tema, dan latar belakang sendiri. Tab grup yang tidak muat dipindahkan ke menu.
+
+🖼️ Pintasan dengan pratinjau
+Tangkapan layar diambil saat Anda mengunjungi situs dan diperbarui setiap dua minggu. Ingin tampilan lain? Pakai gambar berbagi situs, ikonnya, emoji, atau gambar apa pun yang Anda unggah, tempel, atau letakkan.
+
+⚡ Tambah cepat
+Judul terisi otomatis. Atau klik kanan halaman mana pun dan pilih “Tambahkan halaman ke Zemolu”.
+
+🖱️ Seret dan lepas
+Atur ulang urutan pintasan dan grup, atau lepaskan pintasan di tab grup untuk memindahkannya ke sana. Anda juga bisa mengurutkan menurut nama atau yang paling sering dikunjungi; jika Anda menyeret pintasan saat pengurutan aktif, Zemolu menawarkan beralih ke urutan manual.
+
+📐 Tata letak
+Atur kolom, lebar, dan jarak, atau pilih “Sesuaikan layar”. Pilih bentuk dan radius sudut pintasan, tampilkan atau sembunyikan judul dan alamat, lalu letakkan tombol tambah di pojok, sebagai pintasan terakhir, atau sembunyikan. Grup dengan sedikit pintasan tetap berada di tengah.
+
+🎨 Tema
+Otomatis (mengikuti sistem Anda), terang, atau gelap. Tiga preset untuk masing-masing, ditambah warna buatan Anda sendiri dan gambar latar dengan peredupan.
+
+🌍 15 bahasa
+Inggris, Spanyol, Jerman, Prancis, Rusia, Ukraina, Italia, Portugis, Jepang, Tionghoa Sederhana, Hindi, Turki, Polandia, Korea, dan Indonesia. Zemolu mengikuti bahasa browser Anda, atau pilih satu di Setelan > Tampilan.
+
+🔄 Sinkronisasi browser
+Pintasan, grup, dan setelan mengikuti akun browser Anda dan kembali setelah instal ulang.
+
+☁️ Cadangan Google Drive
+Harian, mingguan, atau bulanan, dan sesuai permintaan, disimpan ke folder “Zemolu Backups” di Google Drive Anda sendiri. Anda memilih berapa cadangan terbaru yang dipertahankan (2, 5, atau 10), dan pengaman mencegah daftar pintasan yang kosong menimpa cadangan yang baik.
+
+📦 Impor dan ekspor
+Gunakan file JSON Anda sendiri atau ekspor dari Speed Dial 2.
+
+
+🛡️ PRIVASI
+
+Zemolu tidak punya server. Ekstensi hanya berkomunikasi dengan:
+• situs yang Anda tambahkan, untuk membaca judul, ikon, dan gambar berbagi
+• Google Drive Anda sendiri, jika Anda menghubungkannya, dengan akses terbatas pada file yang dibuat Zemolu
+
+
+🔗 TAUTAN
+
+📄 Kebijakan privasi: https://zemolu.alexwaha.com/privacy/
+🌐 Situs web: https://zemolu.alexwaha.com
+💻 Kode sumber: https://github.com/AlexWaha/zemolu

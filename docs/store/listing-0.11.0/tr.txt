@@ -1,0 +1,52 @@
+Yeni sekmede gruplar, site önizlemeleri, tarayıcı senkronizasyonu ve otomatik Google Drive yedeklemesiyle kısayollar.
+
+Zemolu, Chrome’un yeni sekme sayfasını en sevdiğiniz sitelerin hızlı erişim paneline dönüştürür: sayfa önizlemeli kutucuklar, gruplara ayrılmış ve her grubun kendi teması var.
+
+🔒 Zemolu sunucusu yok, hesap yok, analiz yok. Her şey tarayıcınızda kalır.
+
+
+✨ NE YAPAR
+
+📁 Gruplar
+Sayfanın üstünde veya altında bir çubuk. Her grubun bir emojisi, kendi teması ve arka planı olabilir. Sığmayan grup sekmeleri bir menüye taşınır.
+
+🖼️ Önizlemeli kutucuklar
+Bir siteyi ziyaret ettiğinizde ekran görüntüsü alınır ve iki haftada bir yenilenir. Başka bir görünüm mü istiyorsunuz? Sitenin paylaşım görselini, simgesini, bir emojiyi veya yüklediğiniz, yapıştırdığınız ya da bıraktığınız herhangi bir resmi kullanın.
+
+⚡ Hızlı ekleme
+Başlıklar otomatik olarak doldurulur. Ya da herhangi bir sayfaya sağ tıklayıp “Sayfayı Zemolu’ya ekle” seçeneğini seçin.
+
+🖱️ Sürükle ve bırak
+Kutucukları ve grupları yeniden sıralayın ya da bir kutucuğu grup sekmesine bırakarak oraya taşıyın. Ada göre veya ziyarete göre de sıralayabilirsiniz; sıralama açıkken bir kutucuğu sürüklerseniz Zemolu kendi sıranıza geçmeyi önerir.
+
+📐 Düzen
+Sütunları, genişliği ve aralığı ayarlayın ya da “Ekrana sığdır” seçeneğini kullanın. Kutucuk şeklini ve köşe yarıçapını seçin, başlıkları ve adresleri gösterin veya gizleyin, ekleme düğmesini köşeye ya da son kutucuk olarak yerleştirin veya gizleyin. Yalnızca birkaç kutucuğu olan grup ortada kalır.
+
+🎨 Temalar
+Otomatik (sisteminizi izler), açık veya koyu. Her biri için üç hazır ayar; ayrıca kendi renkleriniz ve karartmalı bir arka plan görseli.
+
+🌍 15 dil
+İngilizce, İspanyolca, Almanca, Fransızca, Rusça, Ukraynaca, İtalyanca, Portekizce, Japonca, Basitleştirilmiş Çince, Hintçe, Türkçe, Lehçe, Korece ve Endonezce. Zemolu tarayıcınızın dilini izler; isterseniz Ayarlar > Görünüm bölümünden başka bir dil seçin.
+
+🔄 Tarayıcı senkronizasyonu
+Kutucuklar, gruplar ve ayarlar tarayıcı hesabınızla eşitlenir ve yeniden kurulumdan sonra geri gelir.
+
+☁️ Google Drive yedeklemesi
+Yedekler günlük, haftalık veya aylık olarak ve istediğiniz zaman, kendi Google Drive’ınızdaki “Zemolu Backups” klasörüne kaydedilir. En yeni kaç yedeğin saklanacağını siz seçersiniz (2, 5 veya 10); boş bir kutucuk düzeninin iyi bir yedeğin üzerine yazmasını da bir güvenlik önlemi engeller.
+
+📦 İçe ve dışa aktarma
+Kendi JSON dosyanızı veya Speed Dial 2 dışa aktarımını kullanın.
+
+
+🛡️ GİZLİLİK
+
+Zemolu’nun sunucusu yoktur. Uzantı yalnızca şunlarla iletişim kurar:
+• eklediğiniz siteler: başlıklarını, simgelerini ve paylaşım görsellerini okumak için
+• bağlarsanız kendi Google Drive’ınız; erişim, Zemolu’nun oluşturduğu dosyalarla sınırlıdır
+
+
+🔗 BAĞLANTILAR
+
+📄 Gizlilik politikası: https://zemolu.alexwaha.com/privacy/
+🌐 Web sitesi: https://zemolu.alexwaha.com
+💻 Kaynak kodu: https://github.com/AlexWaha/zemolu

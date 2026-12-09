@@ -1,0 +1,52 @@
+Skróty na nowej karcie: grupy, podglądy stron, synchronizacja przeglądarki i automatyczna kopia zapasowa na Google Drive.
+
+Zemolu zamienia nową kartę Chrome w szybki dostęp do ulubionych witryn: kafelki z podglądem strony, ułożone w grupy, a każda grupa ma własny motyw.
+
+🔒 Bez serwerów Zemolu, bez kont, bez analityki. Wszystko zostaje w Twojej przeglądarce.
+
+
+✨ CO POTRAFI
+
+📁 Grupy
+Pasek u góry lub u dołu strony. Każda grupa może mieć emoji, własny motyw i tło. Karty grup, które się nie mieszczą, trafiają do menu.
+
+🖼️ Kafelki z podglądem
+Zrzut ekranu powstaje, gdy odwiedzasz witrynę, i odświeża się co dwa tygodnie. Wolisz inny wygląd? Użyj obrazu udostępniania witryny, jej ikony, emoji albo dowolnego obrazu, który wgrasz, wkleisz lub upuścisz.
+
+⚡ Szybkie dodawanie
+Tytuły uzupełniają się same. Możesz też kliknąć prawym przyciskiem myszy dowolną stronę i wybrać „Dodaj stronę do Zemolu”.
+
+🖱️ Przeciąganie
+Zmieniaj kolejność kafelków i grup albo upuść kafelek na karcie grupy, aby go tam przenieść. Możesz też sortować alfabetycznie lub według najczęściej odwiedzanych; jeśli przeciągniesz kafelek przy włączonym sortowaniu, Zemolu zaproponuje przełączenie na kolejność ręczną.
+
+📐 Układ
+Ustaw kolumny, szerokość i odstępy albo wybierz „Dopasuj do ekranu”. Wybierz kształt i zaokrąglenie kafelków, pokaż lub ukryj tytuły i adresy, a przycisk dodawania umieść w rogu, na końcu jako ostatni kafelek albo go ukryj. Grupa z zaledwie kilkoma kafelkami pozostaje wyśrodkowana.
+
+🎨 Motywy
+Auto (zgodnie z systemem), jasny lub ciemny. Po trzy gotowe ustawienia dla każdego, a do tego własne kolory i obraz tła z przyciemnieniem.
+
+🌍 15 języków
+Angielski, hiszpański, niemiecki, francuski, rosyjski, ukraiński, włoski, portugalski, japoński, chiński uproszczony, hindi, turecki, polski, koreański i indonezyjski. Zemolu korzysta z języka przeglądarki, a inny wybierzesz w menu Ustawienia > Wygląd.
+
+🔄 Synchronizacja przeglądarki
+Kafelki, grupy i ustawienia podążają za kontem przeglądarki i wracają po ponownej instalacji.
+
+☁️ Kopia zapasowa na Google Drive
+Codziennie, co tydzień lub co miesiąc, a także na żądanie, w folderze „Zemolu Backups” na Twoim Google Drive. Sam wybierasz, ile najnowszych kopii zachować (2, 5 lub 10), a zabezpieczenie nie pozwala, by pusty zestaw kafelków nadpisał dobrą kopię.
+
+📦 Import i eksport
+Użyj własnego pliku JSON lub eksportu ze Speed Dial 2.
+
+
+🛡️ PRYWATNOŚĆ
+
+Zemolu nie ma serwera. Rozszerzenie łączy się tylko z:
+• dodanymi przez Ciebie witrynami, aby odczytać ich tytuł, ikonę i obraz udostępniania
+• Twoim Google Drive, jeśli go połączysz, z dostępem ograniczonym do plików utworzonych przez Zemolu
+
+
+🔗 LINKI
+
+📄 Polityka prywatności: https://zemolu.alexwaha.com/privacy/
+🌐 Strona internetowa: https://zemolu.alexwaha.com
+💻 Kod źródłowy: https://github.com/AlexWaha/zemolu

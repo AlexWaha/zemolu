@@ -235,6 +235,7 @@ export const ptBR: Table = {
   'toast.noIcon': 'O site não tem um ícone utilizável',
   'toast.movedToGroup': 'Movido para o grupo “{group}”',
   'toast.lastGroup': 'Não é possível excluir o último grupo',
+  'toast.saveFailed': 'Não foi possível salvar a alteração. Recarregue a página.',
   'toast.settingsReset': 'Configurações redefinidas',
   'toast.importFailed': 'Falha ao importar: {error}',
   'toast.restoreFailed': 'Falha ao restaurar: {error}',

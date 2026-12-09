@@ -180,13 +180,16 @@ export const DEFAULT_SETTINGS: Settings = {
 /** A number, or a non-empty numeric string; NaN for anything else (Number() would turn null, '', false and [] into 0). */
 const numeric = (value: unknown): number => (typeof value === 'number' || (typeof value === 'string' && value.trim() !== '') ? Number(value) : Number.NaN);
 
-/** The columns setting as a whole number in the Layout slider range, 2 to 10; 0 or not a number (an import can hold anything) falls back to the default. */
-export const columnsOf = (columns: unknown): number => Math.min(Math.max(Math.round(numeric(columns)) || DEFAULT_SETTINGS.columns, 2), 10);
+/** The columns setting as a whole number in the Layout slider range, 2 to 10; 0 or not a finite number (an import can hold anything) falls back to the default, any other number is rounded and clamped (0.4 and 0.6 both give 2). */
+export const columnsOf = (columns: unknown): number => {
+  const n = numeric(columns);
+  return Number.isFinite(n) && n !== 0 ? Math.min(Math.max(Math.round(n), 2), 10) : DEFAULT_SETTINGS.columns;
+};
 
-/** The gap setting in px: any finite number from 0 up (Speed Dial 2 imports can hold 60); anything else falls back to the default, so the grid template stays valid. */
+/** The gap setting in px, 0 to 100 (Speed Dial 2 imports can hold 60; a huge value would make every track 0px wide); anything not a finite number from 0 up falls back to the default, so the grid template stays valid. */
 export const gapOf = (gap: unknown): number => {
   const px = numeric(gap);
-  return Number.isFinite(px) && px >= 0 ? px : DEFAULT_SETTINGS.gap;
+  return Number.isFinite(px) && px >= 0 ? Math.min(px, 100) : DEFAULT_SETTINGS.gap;
 };
 
 export const uid = (): string => crypto.randomUUID();

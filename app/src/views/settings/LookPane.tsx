@@ -1,11 +1,11 @@
 import { currentGroup, globalBgImage, setBgImage } from '../../actions.ts';
-import type { Palette } from '../../format.ts';
-import { t } from '../../i18n/index.ts';
+import { LANGUAGES, type Palette, type Settings } from '../../format.ts';
+import { NATIVE_NAMES, t } from '../../i18n/index.ts';
 import { readFile } from '../../image.ts';
 import { type Kind, previewKind, setSetting, settings } from '../../state.ts';
 import { Button } from '../../ui/Button.tsx';
 import { DropHint, DropZone } from '../../ui/DropZone.tsx';
-import { Hint, TextInput } from '../../ui/Field.tsx';
+import { Hint, type Option, Select, TextInput } from '../../ui/Field.tsx';
 import { FileButton } from '../../ui/FileButton.tsx';
 import { Icon } from '../../ui/Icon.tsx';
 import { PaletteEditor } from '../../ui/PaletteEditor.tsx';
@@ -44,11 +44,23 @@ function ThemeSection({ kind }: { kind: Kind }) {
   );
 }
 
+/** "Auto" first, then every language by its own name, marked with its own `lang`: the names are never translated. */
+const languageOptions = (): Option[] => [
+  { value: 'auto', label: t('settings.languageAuto') },
+  ...LANGUAGES.map((code) => ({ value: code as string, label: NATIVE_NAMES[code], lang: code })),
+];
+
 export function LookPane() {
   const s = settings.value;
   const image = globalBgImage();
   return (
     <>
+      <Section>
+        <Row tag="label" stack label={t('settings.language')}>
+          <Select name="language" value={s.language} options={languageOptions()}
+            onValue={(v) => setSetting('language', v as Settings['language'])} />
+        </Row>
+      </Section>
       {currentGroup().theme && <Hint id="groupThemeHint">{t('look.groupThemeHint')}</Hint>}
       <Section title={t('look.sectionTheme')}>
         <SegRow k="theme" wide options={[

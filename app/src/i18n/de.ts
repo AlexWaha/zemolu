@@ -228,6 +228,7 @@ export const de: Table = {
   'toast.noIcon': 'Kein brauchbares Symbol gefunden',
   'toast.movedToGroup': 'In Gruppe „{group}“ verschoben',
   'toast.lastGroup': 'Die letzte Gruppe kann nicht gelöscht werden',
+  'toast.saveFailed': 'Änderung nicht gespeichert. Seite neu laden.',
   'toast.settingsReset': 'Einstellungen zurückgesetzt',
   'toast.importFailed': 'Import fehlgeschlagen: {error}',
   'toast.restoreFailed': 'Wiederherstellung fehlgeschlagen: {error}',

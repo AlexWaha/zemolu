@@ -51,6 +51,9 @@ export async function refreshIcon(d: Dial) {
   await setThumb(d.id, data);
 }
 
+/** A drag callback runs from a pointer event, nobody awaits it: a failed write is told to the user instead of ending as an unhandled rejection. */
+const saveFailed = () => toast(t('toast.saveFailed'));
+
 /** Drag and drop inside a group: `order` is the new order of that group's tiles. */
 export const sortDials = (order: string[]) =>
   update((s) => {
@@ -59,7 +62,7 @@ export const sortDials = (order: string[]) =>
     const sorted = order.map((id) => byId.get(id)!);
     let i = 0;
     s.dials = s.dials.map((d) => (d.groupId === groupId ? sorted[i++] : d));
-  });
+  }).catch(saveFailed);
 
 /** A drag over another tile was refused because Order is By name or By visits: offer to keep the order shown now as the manual one. */
 export async function offerManualOrder() {
@@ -68,19 +71,18 @@ export async function offerManualOrder() {
   const key = sortBy === 'name' ? 'confirm.sortedByName' : 'confirm.sortedByVisits';
   if (!(await confirm(t(key), t('confirm.manualOrderButton')))) return;
   if (board.value.settings.sortBy === 'manual') return;
-  await update((s) => toManualOrder(s, formatLocale()));
+  await update((s) => toManualOrder(s, formatLocale())).catch(saveFailed);
 }
 
 /** A tile dropped on another group's tab goes to the end of that group. */
 export function moveDial(id: string, groupId: string) {
   const group = board.value.groups.find((g) => g.id === groupId)!;
-  toast(t('toast.movedToGroup', { group: group.title }));
   return update((s) => {
     const dial = s.dials.find((d) => d.id === id)!;
     s.dials = s.dials.filter((d) => d !== dial);
     dial.groupId = groupId;
     s.dials.push(dial);
-  });
+  }).then(() => toast(t('toast.movedToGroup', { group: group.title })), saveFailed);
 }
 
 // ---------- groups ----------
@@ -94,7 +96,7 @@ export const sortGroups = (order: string[]) =>
   update((s) => {
     const byId = new Map(s.groups.map((g) => [g.id, g]));
     s.groups = order.map((id) => byId.get(id)!);
-  });
+  }).catch(saveFailed);
 
 export async function deleteGroup(g: Group) {
   if (board.value.groups.length < 2) return toast(t('toast.lastGroup'));

@@ -27,7 +27,7 @@ body.nav-bottom .top { top: auto; bottom: 0; order: 1; }
   min-width: 0;
   padding: 4px;
   border-radius: 14px;
-  background: var(--glass);
+  background-color: var(--glass);
   backdrop-filter: blur(16px) saturate(1.4);
   box-shadow: 0 1px 3px rgba(11, 38, 57, 0.08), 0 0 0 1px var(--line);
   overflow-x: auto;
@@ -55,9 +55,9 @@ body.nav-bottom .top { top: auto; bottom: 0; order: 1; }
 
 .group-tab:hover { color: var(--nav-text); background: color-mix(in srgb, var(--nav-text) 12%, transparent); }
 .group-tab:active { transform: scale(0.95); }
-.group-tab.active { color: var(--on-nav-active); background: var(--nav-active); box-shadow: 0 2px 8px color-mix(in srgb, var(--nav-active) 25%, transparent); }
-.group-tab.drop-into { color: var(--navy-800); background: var(--amber-300); box-shadow: 0 0 0 2px var(--accent-2); transform: scale(1.06); }
-.drag-ghost.group-tab { color: var(--on-nav-active); background: var(--nav-active); box-shadow: 0 0 0 2px var(--accent-2), 0 10px 24px rgba(0, 0, 0, 0.25); transform-origin: center; }
+.group-tab.active { color: var(--on-nav-active); background-color: var(--nav-active); box-shadow: 0 2px 8px color-mix(in srgb, var(--nav-active) 25%, transparent); }
+.group-tab.drop-into { color: var(--navy-800); background-color: var(--amber-300); box-shadow: 0 0 0 2px var(--accent-2); transform: scale(1.06); }
+.drag-ghost.group-tab { color: var(--on-nav-active); background-color: var(--nav-active); box-shadow: 0 0 0 2px var(--accent-2), 0 10px 24px rgba(0, 0, 0, 0.25); transform-origin: center; }
 .group-emoji { margin-right: 6px; }
 
 #openSettings:hover svg { transform: rotate(60deg); }
