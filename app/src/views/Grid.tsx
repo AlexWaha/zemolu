@@ -1,14 +1,20 @@
-import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { groupDials, moveDial, offerManualOrder, sortDials } from '../actions.ts';
 import { t } from '../i18n/index.ts';
 import { WORKER_STRINGS } from '../i18n/lang.ts';
-import { dragging, fadeIn, justDropped, slide, useSortable } from '../sortable.ts';
+import { dragging, fadeIn, justDropped, reduced, slide, useSortable } from '../sortable.ts';
 import { backupMeta, board, currentGroupId, dialEditor, settingsOpen, wantedLang } from '../state.ts';
 import { Icon } from '../ui/Icon.tsx';
 import './Grid.css';
 import { Tile } from './Tile.tsx';
 
 const MIN_TILE = 110;
+// the tile-in entrance in Grid.css: duration, delay step per tile, and the highest --i (Tile.tsx caps the index)
+const ENTER_MS = 350;
+const STAGGER_MS = 18;
+const MAX_STAGGER = 20;
+const ENTER_RECHECK_MS = 100;
+const ENTER_CEILING_MS = 2000;
 
 /** "Fit to screen": pick columns and tile width so the whole group fits the window, tiles not narrower than MIN_TILE. */
 function fitGrid(grid: HTMLElement) {
@@ -93,10 +99,14 @@ function settle(grid: HTMLElement) {
   for (const a of grid.getAnimations({ subtree: true })) if (mine.has(a)) a.cancel();
 }
 
+/** True while any tile of the grid still has a tile-in running or waiting to start. */
+const tileInLive = (grid: HTMLElement) => grid.getAnimations({ subtree: true }).some((a) => (a as CSSAnimation).animationName === 'tile-in' && a.playState !== 'finished' && a.playState !== 'idle');
+
 /** Tiles of the current group. Drag to reorder, or onto a group tab to move. */
 export function Grid() {
   const grid = useRef<HTMLDivElement>(null);
   const shownGroup = useRef<string | null>(null);
+  const [entering, setEntering] = useState<string | null>(null); // the group whose tiles are playing tile-in; state, so that clearing it renders and drops the enter class
   const drawn = useRef<Places | null>(null); // where the tiles of a short single row are drawn now, read at the start of a render that changes the tiles
   const laidOut = useRef(''); // layoutOf at the last commit or refit
   const layoutChanged = useRef(false); // this commit changed the layout together with the tiles (Reset, restore): no slide
@@ -112,15 +122,31 @@ export function Grid() {
   // Only when the tiles of a short single row changed, and not for a drag: it put the DOM back before this render, so that layout was never painted
   const ids = dials.map((d) => d.id).join() + (s.addTile === 'grid' ? ',add' : '');
   drawn.current = null;
-  if (ids !== lastIds.current && grid.current) {
+  const idsChanged = ids !== lastIds.current;
+  if (idsChanged && grid.current) {
     const shortRow = grid.current.querySelectorAll('.tile, .add-tile').length <= columnsNow(grid.current);
     if (shortRow && shownGroup.current === groupId && !dragging && !justDropped) drawn.current = tilePlaces(grid.current);
     if (!dragging && !justDropped) settle(grid.current);
   }
   lastIds.current = ids;
-  // animate tiles in only when switching groups, not on every save
-  const enter = shownGroup.current !== groupId;
+  // animate tiles in only when switching to a group that has tiles (and motion is allowed), not on every save; the class stays until the entrance is over, so the render of the storage echo does not cancel it.
+  // Tiles added, moved or removed while it runs end it: they would replay tile-in
+  const switched = shownGroup.current !== groupId;
+  const enter = switched ? dials.length > 0 && !reduced() : entering === groupId && !idsChanged;
   shownGroup.current = groupId;
+  useLayoutEffect(() => setEntering(enter ? groupId : null));
+  // the longest tile-in is over by now even when no animationend arrives; Chrome can start the last ones later (screenshot tiles decode first), so wait while one still runs, up to ENTER_CEILING_MS
+  useEffect(() => {
+    if (!entering) return;
+    const started = performance.now();
+    let timer = 0;
+    const check = () => {
+      if (grid.current && tileInLive(grid.current) && performance.now() - started < ENTER_CEILING_MS) timer = window.setTimeout(check, ENTER_RECHECK_MS);
+      else setEntering(null);
+    };
+    timer = window.setTimeout(check, ENTER_MS + Math.min(dials.length, MAX_STAGGER + 1) * STAGGER_MS + 50);
+    return () => clearTimeout(timer);
+  }, [entering]);
 
   useSortable(grid, {
     items: '.tile',
@@ -130,6 +156,11 @@ export function Grid() {
     onSort: (_id, order) => sortDials(order),
     onDropOnTarget: (id, target) => moveDial(id, target.dataset.id!),
     onSortRefused: offerManualOrder,
+    onDragStart: () => {
+      // moving the placeholder restarts its tile-in, and the render that drops the class comes later: drop it now too (the render then agrees with the DOM)
+      grid.current!.classList.remove('enter');
+      setEntering(null);
+    },
   });
 
   /** Fit and remember the layout; true when it differs from the last one, then a slide still running belongs to the old layout. */
@@ -140,6 +171,11 @@ export function Grid() {
     const changed = !!was && was !== laidOut.current;
     if (changed) settle(grid.current!);
     return changed;
+  };
+  /** A tile-in ended or was cancelled: when no tile still has one running or waiting, the entrance is over. */
+  const endEnter = (e: AnimationEvent) => {
+    if (e.animationName !== 'tile-in') return;
+    if (!tileInLive(grid.current!)) setEntering(null);
   };
   useLayoutEffect(() => {
     layoutChanged.current = refit();
@@ -174,7 +210,7 @@ export function Grid() {
 
   return (
     <main id="board" class={s.centered ? 'board centered' : 'board'} inert={settingsOpen.value}>
-      <div id="grid" class={enter ? 'grid enter' : 'grid'} style={{ '--items': items || undefined }} ref={grid}>
+      <div id="grid" class={enter ? 'grid enter' : 'grid'} style={{ '--items': items || undefined }} ref={grid} onAnimationEnd={endEnter} onAnimationCancel={endEnter}>
         {dials.map((d, i) => <Tile key={d.id} dial={d} index={i} newTab={s.openInNewTab} />)}
         {s.addTile === 'grid' ? (
           <button type="button" id="addTile" class="add-tile" title={t('fab.addTile')} onClick={() => (dialEditor.value = { dial: null })}>
