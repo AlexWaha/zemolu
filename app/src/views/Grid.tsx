@@ -9,10 +9,7 @@ import './Grid.css';
 import { Tile } from './Tile.tsx';
 
 const MIN_TILE = 110;
-// the tile-in entrance in Grid.css: duration, delay step per tile, and the highest --i (Tile.tsx caps the index)
-const ENTER_MS = 350;
-const STAGGER_MS = 18;
-const MAX_STAGGER = 20;
+// the entrance (tile-in in Grid.css) ends the class on animationend; this timer is only the safety net when no end event comes, and asks the running animations instead of copying their timing
 const ENTER_RECHECK_MS = 100;
 const ENTER_CEILING_MS = 2000;
 
@@ -107,6 +104,7 @@ export function Grid() {
   const grid = useRef<HTMLDivElement>(null);
   const shownGroup = useRef<string | null>(null);
   const [entering, setEntering] = useState<string | null>(null); // the group whose tiles are playing tile-in; state, so that clearing it renders and drops the enter class
+  const dragged = useRef(false); // a tile drag began since the last group switch (any drag sets it, only a switch clears it): the class stays off for this group, and the state is cleared after the drag (a render during it would break the drag contract)
   const drawn = useRef<Places | null>(null); // where the tiles of a short single row are drawn now, read at the start of a render that changes the tiles
   const laidOut = useRef(''); // layoutOf at the last commit or refit
   const layoutChanged = useRef(false); // this commit changed the layout together with the tiles (Reset, restore): no slide
@@ -132,19 +130,23 @@ export function Grid() {
   // animate tiles in only when switching to a group that has tiles (and motion is allowed), not on every save; the class stays until the entrance is over, so the render of the storage echo does not cancel it.
   // Tiles added, moved or removed while it runs end it: they would replay tile-in
   const switched = shownGroup.current !== groupId;
-  const enter = switched ? dials.length > 0 && !reduced() : entering === groupId && !idsChanged;
+  if (switched) dragged.current = false;
+  const enter = switched ? dials.length > 0 && !reduced() : entering === groupId && !idsChanged && !dragged.current;
   shownGroup.current = groupId;
-  useLayoutEffect(() => setEntering(enter ? groupId : null));
-  // the longest tile-in is over by now even when no animationend arrives; Chrome can start the last ones later (screenshot tiles decode first), so wait while one still runs, up to ENTER_CEILING_MS
+  useLayoutEffect(() => {
+    setEntering(enter ? groupId : null);
+    grid.current?.classList.toggle('enter', enter); // onDragStart took the class off the DOM only: when this render computes it again, Preact sees no change and would not add it back
+  });
+  // safety net when no animationend arrives: end the entrance once no tile-in is running or waiting (Chrome can start the last ones late, screenshot tiles decode first), at the latest after ENTER_CEILING_MS; never during a drag
   useEffect(() => {
     if (!entering) return;
     const started = performance.now();
     let timer = 0;
     const check = () => {
-      if (grid.current && tileInLive(grid.current) && performance.now() - started < ENTER_CEILING_MS) timer = window.setTimeout(check, ENTER_RECHECK_MS);
+      if (dragging || (grid.current && tileInLive(grid.current) && performance.now() - started < ENTER_CEILING_MS)) timer = window.setTimeout(check, ENTER_RECHECK_MS);
       else setEntering(null);
     };
-    timer = window.setTimeout(check, ENTER_MS + Math.min(dials.length, MAX_STAGGER + 1) * STAGGER_MS + 50);
+    timer = window.setTimeout(check, ENTER_RECHECK_MS);
     return () => clearTimeout(timer);
   }, [entering]);
 
@@ -157,9 +159,9 @@ export function Grid() {
     onDropOnTarget: (id, target) => moveDial(id, target.dataset.id!),
     onSortRefused: offerManualOrder,
     onDragStart: () => {
-      // moving the placeholder restarts its tile-in, and the render that drops the class comes later: drop it now too (the render then agrees with the DOM)
+      // moving the placeholder restarts its tile-in: drop the class from the DOM now; the state is cleared after the drag (see `dragged`)
       grid.current!.classList.remove('enter');
-      setEntering(null);
+      dragged.current = true;
     },
   });
 
@@ -172,9 +174,9 @@ export function Grid() {
     if (changed) settle(grid.current!);
     return changed;
   };
-  /** A tile-in ended or was cancelled: when no tile still has one running or waiting, the entrance is over. */
+  /** A tile-in ended or was cancelled: when no tile still has one running or waiting, the entrance is over. Dropping the class at a drag start cancels them too: the state is cleared after the drag. */
   const endEnter = (e: AnimationEvent) => {
-    if (e.animationName !== 'tile-in') return;
+    if (e.animationName !== 'tile-in' || dragging) return;
     if (!tileInLive(grid.current!)) setEntering(null);
   };
   useLayoutEffect(() => {
