@@ -226,6 +226,9 @@ export const zhCN: Table = {
   },
   'confirm.resetSettings': '要将所有设置恢复为默认值吗？快捷方式和分组将保持不变。',
   'confirm.resetButton': '重置',
+  'confirm.sortedByName': '快捷方式当前按名称排序。要切换为手动排序，以便自己调整顺序吗？',
+  'confirm.sortedByVisits': '快捷方式当前按最常访问排序。要切换为手动排序，以便自己调整顺序吗？',
+  'confirm.manualOrderButton': '切换',
   'confirm.replaceBoard': '要替换当前内容吗？新内容包含 {groups}、{tiles}。',
   'confirm.replaceButton': '替换',
   'confirm.refreshPreviews': {

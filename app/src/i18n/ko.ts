@@ -226,6 +226,9 @@ export const ko: Table = {
   },
   'confirm.resetSettings': '모든 설정을 기본값으로 초기화하시겠습니까? 타일과 그룹은 그대로 유지됩니다.',
   'confirm.resetButton': '초기화',
+  'confirm.sortedByName': '타일이 이름순으로 정렬되어 있습니다. 원하는 대로 배치하려면 직접 지정으로 전환하시겠습니까?',
+  'confirm.sortedByVisits': '타일이 자주 방문한 순으로 정렬되어 있습니다. 원하는 대로 배치하려면 직접 지정으로 전환하시겠습니까?',
+  'confirm.manualOrderButton': '전환',
   'confirm.replaceBoard': '현재 내용을 바꾸시겠습니까? 새 내용: {groups}, {tiles}',
   'confirm.replaceButton': '바꾸기',
   'confirm.refreshPreviews': {

@@ -209,6 +209,9 @@ export const de: Table = {
   },
   'confirm.resetSettings': 'Alle Einstellungen auf die Standardwerte zurücksetzen? Verknüpfungen und Gruppen bleiben unverändert.',
   'confirm.resetButton': 'Zurücksetzen',
+  'confirm.sortedByName': 'Die Verknüpfungen sind nach Namen sortiert. Auf manuelle Reihenfolge umstellen, um sie selbst anzuordnen?',
+  'confirm.sortedByVisits': 'Die Verknüpfungen sind nach „Meistbesucht“ sortiert. Auf manuelle Reihenfolge umstellen, um sie selbst anzuordnen?',
+  'confirm.manualOrderButton': 'Umstellen',
   'confirm.replaceBoard': 'Aktuellen Inhalt durch {tiles} in {groups} ersetzen?',
   'confirm.replaceButton': 'Ersetzen',
   'confirm.refreshPreviews': {

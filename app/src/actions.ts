@@ -1,7 +1,7 @@
 // Things the user can do that touch more than one component: tiles, groups, previews, backup.
 import { surplusFor } from './backup.ts';
 import * as drive from './drive.ts';
-import { buildBackup, byName, DEFAULT_SETTINGS, type Dial, type Group, isAuto, type MsgError, parseImport } from './format.ts';
+import { buildBackup, DEFAULT_SETTINGS, type Dial, type Group, isAuto, type MsgError, parseImport, shownOrder, toManualOrder } from './format.ts';
 import { formatLocale, type Params, t, tMsg } from './i18n/index.ts';
 import { WORKER_STRINGS } from './i18n/lang.ts';
 import { shrinkImage } from './image.ts';
@@ -20,12 +20,7 @@ export const faviconUrl = (url: string) => `${chrome.runtime.getURL('/_favicon/'
 
 export function groupDials(groupId: string) {
   const { dials, settings } = board.value;
-  const list = dials.filter((d) => d.groupId === groupId);
-  if (settings.sortBy === 'name') {
-    return list.sort(byName(formatLocale()));
-  }
-  if (settings.sortBy === 'visits') return list.sort((a, b) => (b.visits || 0) - (a.visits || 0));
-  return list;
+  return shownOrder(dials.filter((d) => d.groupId === groupId), settings.sortBy, formatLocale());
 }
 
 // ---------- tiles ----------
@@ -65,6 +60,16 @@ export const sortDials = (order: string[]) =>
     let i = 0;
     s.dials = s.dials.map((d) => (d.groupId === groupId ? sorted[i++] : d));
   });
+
+/** A drag over another tile was refused because Order is By name or By visits: offer to keep the order shown now as the manual one. */
+export async function offerManualOrder() {
+  const { sortBy } = board.value.settings;
+  if (sortBy !== 'name' && sortBy !== 'visits') return;
+  const key = sortBy === 'name' ? 'confirm.sortedByName' : 'confirm.sortedByVisits';
+  if (!(await confirm(t(key), t('confirm.manualOrderButton')))) return;
+  if (board.value.settings.sortBy === 'manual') return;
+  await update((s) => toManualOrder(s, formatLocale()));
+}
 
 /** A tile dropped on another group's tab goes to the end of that group. */
 export function moveDial(id: string, groupId: string) {

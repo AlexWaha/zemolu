@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
-import { groupDials, moveDial, sortDials } from '../actions.ts';
+import { groupDials, moveDial, offerManualOrder, sortDials } from '../actions.ts';
 import { t } from '../i18n/index.ts';
 import { WORKER_STRINGS } from '../i18n/lang.ts';
 import { dragging, fadeIn, justDropped, slide, useSortable } from '../sortable.ts';
@@ -120,6 +120,7 @@ export function Grid() {
     accepts: (target) => target.dataset.id !== currentGroupId.value,
     onSort: (_id, order) => sortDials(order),
     onDropOnTarget: (id, target) => moveDial(id, target.dataset.id!),
+    onSortRefused: offerManualOrder,
   });
 
   const refit = () => {

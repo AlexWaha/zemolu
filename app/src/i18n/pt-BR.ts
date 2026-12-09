@@ -214,6 +214,9 @@ export const ptBR: Table = {
   },
   'confirm.resetSettings': 'Redefinir todas as configurações para os padrões? Atalhos e grupos permanecem como estão.',
   'confirm.resetButton': 'Redefinir',
+  'confirm.sortedByName': 'Os atalhos estão ordenados por nome. Mudar para a ordem manual e organizá-los do seu jeito?',
+  'confirm.sortedByVisits': 'Os atalhos estão ordenados por mais visitados. Mudar para a ordem manual e organizá-los do seu jeito?',
+  'confirm.manualOrderButton': 'Mudar',
   'confirm.replaceBoard': 'Substituir o conteúdo atual por {tiles} em {groups}?',
   'confirm.replaceButton': 'Substituir',
   'confirm.refreshPreviews': {

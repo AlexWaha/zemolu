@@ -244,6 +244,9 @@ export const uk: Table = {
   },
   'confirm.resetSettings': 'Скинути всі налаштування? Плитки й групи залишаться без змін.',
   'confirm.resetButton': 'Скинути',
+  'confirm.sortedByName': 'Плитки відсортовано за назвою. Перемкнутися на ручний порядок, щоб розташувати їх самостійно?',
+  'confirm.sortedByVisits': 'Плитки відсортовано за частотою відвідувань. Перемкнутися на ручний порядок, щоб розташувати їх самостійно?',
+  'confirm.manualOrderButton': 'Перемкнути',
   'confirm.replaceBoard': 'Замінити поточні плитки й групи? Новий набір: {tiles}, {groups}.',
   'confirm.replaceButton': 'Замінити',
   'confirm.refreshPreviews': {

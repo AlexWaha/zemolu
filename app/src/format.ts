@@ -207,6 +207,7 @@ export function normalizeState(state: RawState | null | undefined, homeTitle = '
   settings.columns = columnsOf(settings.columns);
   settings.gap = gapOf(settings.gap);
   if (!['16/10', '16/9', '4/3', '1/1'].includes(settings.ratio)) settings.ratio = DEFAULT_SETTINGS.ratio; // the shapes of the Tiles pane; Fit splits it into numbers
+  if (!['manual', 'name', 'visits'].includes(settings.sortBy)) settings.sortBy = DEFAULT_SETTINGS.sortBy;
   // Up to 0.5.x a theme was one background color. A color the user picked becomes a custom theme;
   // the defaults of 0.1.0 (#eef1f5, #16181c) and later were never picked, so they stay on the preset.
   const old = settings as Settings & { bgColorLight?: string; bgColorDark?: string };
@@ -451,6 +452,27 @@ export const byName = (locale: string) => {
   const { compare } = new Intl.Collator(locale);
   return (a: Pick<Dial, 'title'>, b: Pick<Dial, 'title'>) => compare(a.title, b.title);
 };
+
+/** The tiles in the order the page shows them for `sortBy`: a sorted copy, equal visits keep the stored order. */
+export function shownOrder<D extends Pick<Dial, 'title' | 'visits'>>(list: D[], sortBy: Settings['sortBy'], locale: string): D[] {
+  const copy = [...list];
+  if (sortBy === 'name') return copy.sort(byName(locale));
+  if (sortBy === 'visits') return copy.sort((a, b) => (b.visits || 0) - (a.visits || 0));
+  return copy;
+}
+
+/** Make the order shown now the stored one in every group and set Order to Manual. Changes a draft inside `update`. */
+export function toManualOrder(state: State, locale: string): void {
+  const { sortBy } = state.settings;
+  if (sortBy === 'manual') return;
+  const placed = new Map<Dial, Dial>();
+  for (const g of state.groups) {
+    const own = state.dials.filter((d) => d.groupId === g.id);
+    shownOrder(own, sortBy, locale).forEach((d, i) => placed.set(own[i], d));
+  }
+  state.dials = state.dials.map((d) => placed.get(d) ?? d);
+  state.settings.sortBy = 'manual';
+}
 
 export const ADD_PAGE = 'add-page';
 

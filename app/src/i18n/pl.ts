@@ -244,6 +244,9 @@ export const pl: Table = {
   },
   'confirm.resetSettings': 'Zresetować wszystkie ustawienia do wartości domyślnych? Kafelki i grupy pozostaną bez zmian.',
   'confirm.resetButton': 'Resetuj',
+  'confirm.sortedByName': 'Kafelki są posortowane alfabetycznie. Przełączyć na kolejność ręczną, aby ułożyć je samodzielnie?',
+  'confirm.sortedByVisits': 'Kafelki są posortowane według najczęściej odwiedzanych. Przełączyć na kolejność ręczną, aby ułożyć je samodzielnie?',
+  'confirm.manualOrderButton': 'Przełącz',
   'confirm.replaceBoard': 'Zastąpić bieżące kafelki i grupy? Nowy zestaw: {tiles}, {groups}.',
   'confirm.replaceButton': 'Zastąp',
   'confirm.refreshPreviews': {
