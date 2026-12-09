@@ -252,6 +252,7 @@ export const tr: Table = {
   'toast.noIcon': 'Sitede kullanılabilir simge yok',
   'toast.movedToGroup': 'Şu gruba taşındı: “{group}”',
   'toast.lastGroup': 'Son grup silinemez',
+  'toast.saveFailed': 'Değişiklik kaydedilemedi. Sayfayı yenileyin.',
   'toast.settingsReset': 'Ayarlar sıfırlandı',
   'toast.importFailed': 'İçe aktarma başarısız: {error}',
   'toast.restoreFailed': 'Geri yükleme başarısız: {error}',

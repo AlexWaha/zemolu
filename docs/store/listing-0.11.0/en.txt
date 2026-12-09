@@ -1,0 +1,52 @@
+New tab shortcuts with groups, site previews, browser sync and automatic Google Drive backup.
+
+Zemolu turns Chrome's new tab page into a speed dial of your favorite sites: tiles with page previews, sorted into groups, each group with its own theme.
+
+🔒 No Zemolu servers, no accounts, no analytics. Everything stays in your browser.
+
+
+✨ WHAT IT DOES
+
+📁 Groups
+A bar at the top or bottom of the page. Each group can have an emoji, its own theme and background. Group tabs that don't fit move into a menu.
+
+🖼️ Tiles with previews
+A screenshot is taken when you visit a site and refreshed every two weeks. Prefer another look? Use the site's share image, its icon, an emoji, or any picture you upload, paste or drop.
+
+⚡ Quick adding
+Titles fill in automatically. Or right-click any page and choose "Add page to Zemolu".
+
+🖱️ Drag and drop
+Reorder tiles and groups, or drop a tile on a group tab to move it there. You can also sort by name or by most visited; drag a tile while sorted and Zemolu offers to switch to your own order.
+
+📐 Layout
+Set columns, width and spacing, or fit everything to the screen. Choose tile shape and corners, show or hide titles and addresses, and place the add button in the corner, as the last tile, or hide it. A group with only a few tiles stays centered.
+
+🎨 Themes
+Auto (follows your system), light or dark. Three presets for each, plus your own colors and a background image with dimming.
+
+🌍 15 languages
+English, Spanish, German, French, Russian, Ukrainian, Italian, Portuguese, Japanese, Simplified Chinese, Hindi, Turkish, Polish, Korean and Indonesian. Zemolu follows your browser language, or pick one in Settings > Look.
+
+🔄 Browser sync
+Tiles, groups and settings follow your browser account and come back after a reinstall.
+
+☁️ Google Drive backup
+Daily, weekly or monthly, and on demand, saved to a "Zemolu Backups" folder in your own Drive. You choose how many of the newest backups to keep (2, 5 or 10), and a safeguard stops an empty board from overwriting a good backup.
+
+📦 Import and export
+Use your own JSON file or an export from Speed Dial 2.
+
+
+🛡️ PRIVACY
+
+Zemolu has no server. The extension only talks to:
+• the sites you add, to read their title, icon and share image
+• your own Google Drive, if you connect it, with access limited to the files Zemolu creates
+
+
+🔗 LINKS
+
+📄 Privacy policy: https://zemolu.alexwaha.com/privacy/
+🌐 Website: https://zemolu.alexwaha.com
+💻 Source code: https://github.com/AlexWaha/zemolu

@@ -1,0 +1,52 @@
+Raccourcis du nouvel onglet avec groupes, aperçus, synchronisation du navigateur et sauvegarde automatique sur Google Drive.
+
+Zemolu transforme la page du nouvel onglet de Chrome en accès rapide à vos sites préférés : des raccourcis avec aperçu de la page, rangés en groupes, chaque groupe ayant son propre thème.
+
+🔒 Aucun serveur Zemolu, aucun compte, aucune analyse d'audience. Tout reste dans votre navigateur.
+
+
+✨ FONCTIONNALITÉS
+
+📁 Groupes
+Une barre en haut ou en bas de la page. Chaque groupe peut avoir un émoji, son propre thème et son arrière-plan. Les onglets de groupe qui ne tiennent pas passent dans un menu.
+
+🖼️ Raccourcis avec aperçu
+Une capture est prise quand vous visitez un site, puis actualisée toutes les deux semaines. Envie d'un autre rendu ? Utilisez l'image de partage du site, son icône, un émoji ou n'importe quelle image que vous importez, collez ou déposez.
+
+⚡ Ajout rapide
+Les titres se remplissent tout seuls. Ou faites un clic droit sur n'importe quelle page et choisissez « Ajouter la page à Zemolu ».
+
+🖱️ Glisser-déposer
+Réorganisez raccourcis et groupes, ou déposez un raccourci sur l'onglet d'un groupe pour l'y déplacer. Vous pouvez aussi trier par nom ou du plus au moins visité ; si vous faites glisser un raccourci quand un tri est actif, Zemolu propose de passer à votre propre ordre.
+
+📐 Disposition
+Réglez colonnes, largeur et espacement, ou choisissez « Ajuster à l'écran ». Définissez la forme et l'arrondi des raccourcis, affichez ou masquez titres et adresses, et placez le bouton d'ajout dans un coin, à la fin comme dernier raccourci, ou masquez-le. Un groupe avec peu de raccourcis reste centré.
+
+🎨 Thèmes
+Auto (suit votre système), clair ou sombre. Trois préréglages pour chacun, plus vos propres couleurs et une image d'arrière-plan avec assombrissement.
+
+🌍 15 langues
+Anglais, espagnol, allemand, français, russe, ukrainien, italien, portugais, japonais, chinois simplifié, hindi, turc, polonais, coréen et indonésien. Zemolu suit la langue de votre navigateur, ou choisissez-en une dans Paramètres > Apparence.
+
+🔄 Synchronisation du navigateur
+Raccourcis, groupes et paramètres suivent votre compte de navigateur et reviennent après une réinstallation.
+
+☁️ Sauvegarde sur Google Drive
+Quotidienne, hebdomadaire ou mensuelle, et à la demande, dans un dossier « Zemolu Backups » de votre propre Drive. Vous choisissez combien de sauvegardes récentes conserver (2, 5 ou 10), et une protection empêche une page sans raccourcis d'écraser une bonne sauvegarde.
+
+📦 Import et export
+Utilisez votre propre fichier JSON ou un export de Speed Dial 2.
+
+
+🛡️ CONFIDENTIALITÉ
+
+Zemolu n'a pas de serveur. L'extension ne communique qu'avec :
+• les sites que vous ajoutez, pour lire leur titre, leur icône et leur image de partage
+• votre propre Google Drive, si vous le connectez, avec un accès limité aux fichiers que Zemolu crée
+
+
+🔗 LIENS
+
+📄 Politique de confidentialité : https://zemolu.alexwaha.com/privacy/
+🌐 Site web : https://zemolu.alexwaha.com
+💻 Code source : https://github.com/AlexWaha/zemolu

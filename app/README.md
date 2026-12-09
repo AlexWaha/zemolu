@@ -20,14 +20,14 @@ npm run zip        # build + Web Store package in release/
 
 `npm run zip` runs the build and writes `release/zemolu-<version>.zip` (git-ignored) with the contents of `dist/` at the archive root. Upload that file in the Chrome Web Store dashboard. The `key` field is removed from the zipped `manifest.json` only, `dist/` and `public/manifest.json` keep it.
 
-The `key` in `manifest.json` pins the extension ID to `kefacikchdfdnlfnnijgngkifladmcbj`.
+The `key` in `manifest.json` is the Chrome Web Store public key, so local unpacked builds and the store build share the extension ID `bjiiinfheifkfjolemfogfdmlepdnagj`.
 
 ## Google Drive backup setup
 
 1. Google Cloud Console: create a project, enable **Google Drive API**
 2. OAuth consent screen: External, add scope `https://www.googleapis.com/auth/drive.file`, add yourself as a test user
 3. Credentials, Create OAuth client ID, type **Web application**,
-   authorized redirect URI: `https://kefacikchdfdnlfnnijgngkifladmcbj.chromiumapp.org/`
+   authorized redirect URI: `https://bjiiinfheifkfjolemfogfdmlepdnagj.chromiumapp.org/` (local and Chrome Web Store builds share this ID). An older `https://kefacikchdfdnlfnnijgngkifladmcbj.chromiumapp.org/` URI can be removed from the OAuth client
 4. Put the client ID into `src/config.ts`, rebuild, reload the extension
 5. Settings, Backup, Connect Google Drive
 
@@ -35,7 +35,7 @@ Backups go to a "Zemolu Backups" folder in your Drive. The extension can only se
 
 ## Languages
 
-The page speaks 15 languages. The Language setting (Settings > Layout) is "Auto" by default, which follows the browser language; choosing another language applies at once and also sets the language of the right-click "Add page to Zemolu" item. English is bundled, every other language is its own chunk in `dist/assets/`, loaded from the extension package when chosen. Strings live in `src/i18n/en.ts` (the source, one comment per key); each other language is `src/i18n/<code>.ts`, and `public/_locales/<folder>/messages.json` holds the extension name, description and toolbar tooltip. The service worker imports only `src/i18n/lang.ts`.
+The page speaks 15 languages. The Language setting (Settings > Look) is "Auto" by default, which follows the browser language; choosing another language applies at once and also sets the language of the right-click "Add page to Zemolu" item. English is bundled, every other language is its own chunk in `dist/assets/`, loaded from the extension package when chosen. Strings live in `src/i18n/en.ts` (the source, one comment per key); each other language is `src/i18n/<code>.ts`, and `public/_locales/<folder>/messages.json` holds the extension name, description and toolbar tooltip. The service worker imports only `src/i18n/lang.ts`.
 
 ## Development
 

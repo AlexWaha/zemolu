@@ -16,19 +16,19 @@
   transition: background 0.15s, color 0.15s;
 }
 
-.theme-pick:hover { color: var(--text); background: var(--surface-2); }
+.theme-pick:hover { color: var(--text); background-color: var(--surface-2); }
 .theme-pick.active { color: var(--text); box-shadow: inset 0 0 0 2px var(--accent); }
 
 .theme-swatch {
   position: relative;
   aspect-ratio: 16 / 10;
   border-radius: 8px;
-  background: var(--p-bg);
+  background-color: var(--p-bg);
   box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 
 /* groups bar pill and a tile with an accent dot */
 .theme-swatch i { position: absolute; border-radius: 4px; }
-.theme-swatch i:first-child { top: 14%; left: 12%; width: 34%; height: 14%; border-radius: 99px; background: var(--p-nav); }
-.theme-swatch i:last-child { top: 40%; left: 12%; width: 50%; height: 44%; background: var(--p-surface); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18); }
-.theme-swatch::after { content: ''; position: absolute; top: 50%; right: 14%; width: 16%; aspect-ratio: 1; border-radius: 50%; background: var(--p-accent); }
+.theme-swatch i:first-child { top: 14%; left: 12%; width: 34%; height: 14%; border-radius: 99px; background-color: var(--p-nav); }
+.theme-swatch i:last-child { top: 40%; left: 12%; width: 50%; height: 44%; background-color: var(--p-surface); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18); }
+.theme-swatch::after { content: ''; position: absolute; top: 50%; right: 14%; width: 16%; aspect-ratio: 1; border-radius: 50%; background-color: var(--p-accent); }

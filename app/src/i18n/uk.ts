@@ -268,6 +268,7 @@ export const uk: Table = {
   'toast.noIcon': 'У сайту немає придатного значка',
   'toast.movedToGroup': 'Переміщено до групи «{group}»',
   'toast.lastGroup': 'Останню групу видалити не можна',
+  'toast.saveFailed': 'Не вдалося зберегти зміну. Оновіть сторінку.',
   'toast.settingsReset': 'Налаштування скинуто',
   'toast.importFailed': 'Не вдалося імпортувати: {error}',
   'toast.restoreFailed': 'Не вдалося відновити: {error}',

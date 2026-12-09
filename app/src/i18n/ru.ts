@@ -268,6 +268,7 @@ export const ru: Table = {
   'toast.noIcon': 'У сайта нет подходящего значка',
   'toast.movedToGroup': 'Перемещено в группу «{group}»',
   'toast.lastGroup': 'Нельзя удалить последнюю группу',
+  'toast.saveFailed': 'Не удалось сохранить изменение. Обновите страницу.',
   'toast.settingsReset': 'Настройки сброшены',
   'toast.importFailed': 'Не удалось импортировать: {error}',
   'toast.restoreFailed': 'Не удалось восстановить: {error}',

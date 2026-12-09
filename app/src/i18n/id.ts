@@ -244,6 +244,7 @@ export const id: Table = {
   'toast.noIcon': 'Situs tidak punya ikon yang dapat dipakai',
   'toast.movedToGroup': 'Dipindahkan ke grup “{group}”',
   'toast.lastGroup': 'Grup terakhir tidak dapat dihapus',
+  'toast.saveFailed': 'Gagal menyimpan perubahan. Muat ulang halaman.',
   'toast.settingsReset': 'Setelan direset',
   'toast.importFailed': 'Impor gagal: {error}',
   'toast.restoreFailed': 'Pemulihan gagal: {error}',

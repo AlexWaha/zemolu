@@ -8,6 +8,6 @@
 .bible .tokens { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .bible .tokens div { display: flex; align-items: center; gap: 8px; font-size: 12px; }
 .bible .tokens i { width: 28px; height: 28px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--line-strong); }
-.bible .icon-cell { display: grid; justify-items: center; gap: 4px; width: 64px; padding: 8px 0; border-radius: 10px; background: var(--surface); }
+.bible .icon-cell { display: grid; justify-items: center; gap: 4px; width: 64px; padding: 8px 0; border-radius: 10px; background-color: var(--surface); }
 .bible .icon-cell small { font-size: 10px; color: var(--muted); }
-.bible .bg-like { display: grid; place-items: center; height: 110px; border-radius: 12px; background: var(--surface-2); border: 2px dashed var(--line-strong); }
+.bible .bg-like { display: grid; place-items: center; height: 110px; border-radius: 12px; background-color: var(--surface-2); border: 2px dashed var(--line-strong); }

@@ -1,0 +1,52 @@
+Verknüpfungen im neuen Tab mit Gruppen, Website-Vorschauen, Browser-Synchronisierung und automatischer Sicherung in Google Drive.
+
+Zemolu macht aus der Neuer-Tab-Seite von Chrome ein Speed Dial deiner Lieblingswebsites: Verknüpfungen mit Seitenvorschau, in Gruppen sortiert, jede Gruppe mit eigenem Design.
+
+🔒 Keine Zemolu-Server, keine Konten, keine Nutzungsanalyse. Alles bleibt in deinem Browser.
+
+
+✨ FUNKTIONEN
+
+📁 Gruppen
+Eine Leiste oben oder unten auf der Seite. Jede Gruppe kann ein Emoji, ein eigenes Design und einen eigenen Hintergrund haben. Gruppen-Tabs, die nicht mehr passen, wandern in ein Menü.
+
+🖼️ Verknüpfungen mit Vorschau
+Beim Besuch einer Website wird ein Screenshot aufgenommen und alle zwei Wochen aktualisiert. Lieber ein anderer Look? Nimm das Linkbild der Website, ihr Symbol, ein Emoji oder ein beliebiges Bild, das du hochlädst, einfügst oder hineinziehst.
+
+⚡ Schnell hinzufügen
+Titel werden automatisch ergänzt. Oder klicke mit der rechten Maustaste auf eine beliebige Seite und wähle „Seite zu Zemolu hinzufügen“.
+
+🖱️ Ziehen und ablegen
+Ordne Verknüpfungen und Gruppen neu an oder lege eine Verknüpfung auf einem Gruppen-Tab ab, um sie dorthin zu verschieben. Du kannst auch nach Name oder nach „Meistbesucht“ sortieren; ziehst du bei aktiver Sortierung eine Verknüpfung, bietet Zemolu an, auf deine eigene Reihenfolge umzustellen.
+
+📐 Layout
+Lege Spalten, Breite und Abstand fest oder wähle „An Bildschirm anpassen“. Bestimme Form und Eckenradius der Verknüpfungen, blende Titel und Adressen ein oder aus und setze die Plus-Schaltfläche in die Ecke, ans Ende als letzte Verknüpfung oder blende sie aus. Eine Gruppe mit nur wenigen Verknüpfungen bleibt zentriert.
+
+🎨 Designs
+Auto (folgt deinem System), Hell oder Dunkel. Je drei Vorlagen, dazu eigene Farben und ein Hintergrundbild mit Abdunklung.
+
+🌍 15 Sprachen
+Englisch, Spanisch, Deutsch, Französisch, Russisch, Ukrainisch, Italienisch, Portugiesisch, Japanisch, Vereinfachtes Chinesisch, Hindi, Türkisch, Polnisch, Koreanisch und Indonesisch. Zemolu folgt deiner Browsersprache, oder wähle unter Einstellungen > Aussehen eine andere.
+
+🔄 Browser-Synchronisierung
+Verknüpfungen, Gruppen und Einstellungen folgen deinem Browser-Konto und kehren nach einer Neuinstallation zurück.
+
+☁️ Sicherung in Google Drive
+Täglich, wöchentlich oder monatlich sowie auf Abruf, gespeichert in einem Ordner „Zemolu Backups“ in deinem eigenen Drive. Du bestimmst, wie viele der neuesten Sicherungen behalten werden (2, 5 oder 10), und eine Schutzfunktion verhindert, dass ein leerer Stand eine gute Sicherung überschreibt.
+
+📦 Import und Export
+Nutze deine eigene JSON-Datei oder einen Export aus Speed Dial 2.
+
+
+🛡️ DATENSCHUTZ
+
+Zemolu hat keinen Server. Die Erweiterung kommuniziert nur mit:
+• den Websites, die du hinzufügst, um Titel, Symbol und Linkbild zu lesen
+• deinem eigenen Google Drive, falls du es verbindest, mit Zugriff nur auf die Dateien, die Zemolu erstellt
+
+
+🔗 LINKS
+
+📄 Datenschutzerklärung: https://zemolu.alexwaha.com/privacy/
+🌐 Website: https://zemolu.alexwaha.com
+💻 Quellcode: https://github.com/AlexWaha/zemolu

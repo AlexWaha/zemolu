@@ -268,6 +268,7 @@ export const pl: Table = {
   'toast.noIcon': 'Witryna nie ma użytecznej ikony',
   'toast.movedToGroup': 'Przeniesiono do grupy „{group}”',
   'toast.lastGroup': 'Nie można usunąć ostatniej grupy',
+  'toast.saveFailed': 'Nie udało się zapisać zmiany. Odśwież stronę.',
   'toast.settingsReset': 'Ustawienia zresetowane',
   'toast.importFailed': 'Import nie powiódł się: {error}',
   'toast.restoreFailed': 'Przywracanie nie powiodło się: {error}',

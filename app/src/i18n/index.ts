@@ -20,7 +20,7 @@ export const NATIVE_NAMES: Record<Language, string> = {
   ru: 'Русский',
   uk: 'Українська',
   it: 'Italiano',
-  'pt-BR': 'Português (Brasil)',
+  'pt-BR': 'Português',
   ja: '日本語',
   'zh-CN': '简体中文',
   hi: 'हिन्दी',

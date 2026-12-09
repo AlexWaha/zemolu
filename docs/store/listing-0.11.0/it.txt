@@ -1,0 +1,52 @@
+Scorciatoie nella nuova scheda con gruppi, anteprime dei siti, sincronizzazione del browser e backup automatico su Google Drive.
+
+Zemolu trasforma la pagina della nuova scheda di Chrome in un accesso rapido ai tuoi siti preferiti: scorciatoie con anteprima della pagina, ordinate in gruppi, ognuno con il proprio tema.
+
+🔒 Nessun server Zemolu, nessun account, nessuna analisi. Tutto resta nel tuo browser.
+
+
+✨ COSA FA
+
+📁 Gruppi
+Una barra in alto o in basso nella pagina. Ogni gruppo può avere un'emoji, un tema e uno sfondo propri. Le schede dei gruppi che non entrano passano in un menu.
+
+🖼️ Scorciatoie con anteprima
+Quando visiti un sito viene fatto uno screenshot, aggiornato ogni due settimane. Preferisci un altro aspetto? Usa l'immagine di condivisione del sito, la sua icona, un'emoji o qualsiasi immagine che carichi, incolli o trascini.
+
+⚡ Aggiunta rapida
+I titoli si compilano da soli. Oppure fai clic destro su qualsiasi pagina e scegli “Aggiungi pagina a Zemolu”.
+
+🖱️ Trascina e rilascia
+Riordina scorciatoie e gruppi, oppure rilascia una scorciatoia sulla scheda di un gruppo per spostarla lì. Puoi anche ordinare per nome o dai più visitati; se trascini una scorciatoia mentre l'ordinamento è attivo, Zemolu ti propone di passare al tuo ordine.
+
+📐 Layout
+Imposta colonne, larghezza e spaziatura, oppure scegli “Adatta allo schermo”. Scegli forma e angoli delle scorciatoie, mostra o nascondi titoli e indirizzi, e metti il pulsante Aggiungi nell'angolo, in fondo come ultima scorciatoia, oppure nascondilo. Un gruppo con poche scorciatoie resta centrato.
+
+🎨 Temi
+Auto (segue il sistema), chiaro o scuro. Tre preset per ciascuno, più i tuoi colori e un'immagine di sfondo con oscuramento.
+
+🌍 15 lingue
+Inglese, spagnolo, tedesco, francese, russo, ucraino, italiano, portoghese, giapponese, cinese semplificato, hindi, turco, polacco, coreano e indonesiano. Zemolu segue la lingua del browser, oppure ne scegli una in Impostazioni > Aspetto.
+
+🔄 Sincronizzazione del browser
+Scorciatoie, gruppi e impostazioni seguono il tuo account del browser e tornano dopo una reinstallazione.
+
+☁️ Backup su Google Drive
+Giornaliero, settimanale o mensile, e su richiesta, salvato in una cartella “Zemolu Backups” nel tuo Drive. Scegli quanti backup più recenti mantenere (2, 5 o 10), e una protezione impedisce a una bacheca vuota di sovrascrivere un buon backup.
+
+📦 Importa ed esporta
+Usa il tuo file JSON o un'esportazione di Speed Dial 2.
+
+
+🛡️ PRIVACY
+
+Zemolu non ha un server. L'estensione comunica solo con:
+• i siti che aggiungi, per leggerne titolo, icona e immagine di condivisione
+• il tuo Google Drive, se lo connetti, con accesso limitato ai file creati da Zemolu
+
+
+🔗 COLLEGAMENTI
+
+📄 Informativa sulla privacy: https://zemolu.alexwaha.com/privacy/
+🌐 Sito web: https://zemolu.alexwaha.com
+💻 Codice sorgente: https://github.com/AlexWaha/zemolu

@@ -11,11 +11,13 @@ body.nav-bottom .board { padding-top: 24px; padding-bottom: 24px; }
   --max-cols: 12; /* the most columns at this window width; fitGrid reads it */
   --grid-cols: min(var(--cols), var(--max-cols)); /* the columns of a full row */
   --grid-gap: var(--gap);
+  /* the gap between columns, cut so a full row of tracks never gets narrower than 48px (up to 100px of spacing on 10 columns would collapse them); rows keep --grid-gap, a percentage would be 0 against the auto height */
+  --col-gap: max(0px, min(var(--grid-gap), (100% - var(--grid-cols) * 48px) / (var(--grid-cols) - 1)));
   /* a track is one column of a full row, so a full row fills the grid and a shorter one (--items, set by Grid.tsx) sits centered */
   grid-template-columns: repeat(min(var(--grid-cols), var(--items, var(--grid-cols))),
-    calc((100% - (var(--grid-cols) - 1) * var(--grid-gap)) / var(--grid-cols)));
+    calc((100% - (var(--grid-cols) - 1) * var(--col-gap)) / var(--grid-cols)));
   justify-content: center;
-  gap: var(--grid-gap);
+  gap: var(--grid-gap) var(--col-gap);
   width: 100%;
   max-width: var(--maxw);
   margin: 0 auto;
@@ -42,7 +44,10 @@ body.nav-bottom .board { padding-top: 24px; padding-bottom: 24px; }
   overflow: hidden;
   container-type: size; /* the icon and emoji size from the picture (cqw, cqh), so a small tile never clips them */
   border-radius: var(--radius);
-  background: var(--surface) center / cover no-repeat;
+  background-color: var(--surface);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
   box-shadow: var(--tile-shadow);
   transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease);
 }

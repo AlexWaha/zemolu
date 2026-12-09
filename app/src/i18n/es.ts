@@ -235,6 +235,7 @@ export const es: Table = {
   'toast.noIcon': 'El sitio no tiene un icono utilizable',
   'toast.movedToGroup': 'Movido al grupo “{group}”',
   'toast.lastGroup': 'No se puede eliminar el último grupo',
+  'toast.saveFailed': 'No se pudo guardar el cambio. Recarga la página.',
   'toast.settingsReset': 'Configuración restablecida',
   'toast.importFailed': 'Error al importar: {error}',
   'toast.restoreFailed': 'Error al restaurar: {error}',

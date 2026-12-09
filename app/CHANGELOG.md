@@ -2,16 +2,17 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). The version in `public/manifest.json` is the source of truth; every release gets a git tag `vX.Y.Z`.
 
-## Unreleased
+## 0.11.0 - 2026-12-09
 
 ### Added
-- 15 languages: English, Spanish, German, French, Russian, Ukrainian, Italian, Brazilian Portuguese, Japanese, Simplified Chinese, Hindi, Turkish, Polish, Korean and Indonesian. The page follows the browser language; the new Language setting (Auto or one of the 15, each written in its own language) changes it at once, with no reload, also in other open new tabs and on other devices through sync. Plurals, dates, file sizes and percentages follow the language, tiles sorted by name use its collation, and "Reset settings" puts the language back to Auto.
+- 15 languages: English, Spanish, German, French, Russian, Ukrainian, Italian, Portuguese, Japanese, Simplified Chinese, Hindi, Turkish, Polish, Korean and Indonesian. The page follows the browser language; the new Language setting (Auto or one of the 15, each written in its own language) changes it at once, with no reload, also in other open new tabs and on other devices through sync. Plurals, dates, file sizes and percentages follow the language, tiles sorted by name use its collation, and "Reset settings" puts the language back to Auto.
 - The right-click "Add page to Zemolu" item, the name of the first group and the extension name, description and toolbar tooltip are translated too. The menu item and the first group follow the Language setting, not only the browser language; the name and description follow the browser language.
 - Warnings and errors Zemolu saves itself (the backup size warning, the browser sync size error, import and Google sign-in errors) are stored as keys and shown in the current language; text saved by an older version is shown as written. The Google Drive folder is still named "Zemolu Backups" in every language.
 - Dragging a tile while Order is Name or Most visited now offers to switch to manual order: Switch saves the order you see, in every group, as the manual order and sets Order to Manual; Cancel changes nothing. Dropping a tile on another group's tab still moves it without a question.
 
 ### Changed
 - A group with fewer tiles than columns (a short single row, the add tile counted) is now centered instead of sitting at the left; tiles keep the width they have in a full row, and groups with a full row look as before. When a tile is added to or removed from a short row, the tiles slide to their new place and a new tile fades in, except when a tile is dragged to another group. Works with Fit to screen. With reduced motion none of this moves, and neither do the neighbours and the dropped tile while dragging tiles or group tabs.
+- Saved settings that are out of range are corrected when the page loads: a board with 1, 11 or 12 columns becomes 2 to 10 columns, an unknown tile shape becomes 16:10, an invalid spacing becomes 20px, a saved spacing above 100px becomes 100px and an unknown Order becomes Manual. The Spacing slider now goes up to 100px, and the grid shrinks the spacing when it would leave a tile narrower than 48px.
 
 ### Fixed
 - A closed Settings panel no longer takes Tab and arrow keys, and closing it puts keyboard focus back on the gear.
@@ -21,6 +22,8 @@ Versions follow [Semantic Versioning](https://semver.org/). The version in `publ
 - Icons and emoji on small tiles (many columns, narrow window) shrink with the tile picture instead of being cut off; the site name hides when there is no room.
 - A disabled button (for example "No icon" before you pick an icon) no longer reacts to the mouse.
 - The scrollbar of a tall dialog now stays inside its rounded corners.
+- Theme colours from a restored or imported backup can only be colours: a colour written as an image address is ignored and the page no longer loads that address.
+- If the browser cannot save a change made by dragging a tile (a new order, the switch to manual order, a tile moved to another group), you now get a message to reload the page instead of silently losing the change on the next load.
 
 ## 0.10.2 - 2026-12-07
 

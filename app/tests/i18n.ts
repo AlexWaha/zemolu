@@ -86,7 +86,7 @@ assert.equal(normalizeState(null).groups[0].title, 'Home');
 
 // FR-5: the endonyms are exact and the same in every UI language
 assert.deepEqual(NATIVE_NAMES, {
-  en: 'English', es: 'Español', de: 'Deutsch', fr: 'Français', ru: 'Русский', uk: 'Українська', it: 'Italiano', 'pt-BR': 'Português (Brasil)',
+  en: 'English', es: 'Español', de: 'Deutsch', fr: 'Français', ru: 'Русский', uk: 'Українська', it: 'Italiano', 'pt-BR': 'Português',
   ja: '日本語', 'zh-CN': '简体中文', hi: 'हिन्दी', tr: 'Türkçe', pl: 'Polski', ko: '한국어', id: 'Bahasa Indonesia',
 });
 
@@ -304,10 +304,10 @@ for (const code of NON_EN) {
   }
 }
 
-// FR-19, FR-28.6: the manifest messages, 15 folders and no others
+// FR-19, FR-28.6: the manifest messages, 16 folders (pt_BR and pt_PT) and no others
 {
-  const want = ['en', 'es', 'de', 'fr', 'ru', 'uk', 'it', 'pt_BR', 'ja', 'zh_CN', 'hi', 'tr', 'pl', 'ko', 'id'];
-  assert.deepEqual(readdirSync(LOCALES).sort(), [...want].sort(), '_locales holds exactly the 15 folders (no pt, no zh)');
+  const want = ['en', 'es', 'de', 'fr', 'ru', 'uk', 'it', 'pt_BR', 'pt_PT', 'ja', 'zh_CN', 'hi', 'tr', 'pl', 'ko', 'id'];
+  assert.deepEqual(readdirSync(LOCALES).sort(), [...want].sort(), '_locales holds exactly the 16 folders (pt_BR and pt_PT, no bare pt, no zh)');
   type Messages = Record<string, { message: string }>;
   const read = (folder: string) => JSON.parse(readFileSync(join(LOCALES, folder, 'messages.json'), 'utf8')) as Messages;
   const english = read('en');

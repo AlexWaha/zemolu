@@ -33,11 +33,13 @@ function fitGrid(grid: HTMLElement) {
   const label = s.showTitles ? [...grid.querySelectorAll<HTMLElement>('.tile-title')].find((l) => l.offsetHeight) : undefined;
   const lineHeight = label ? Math.ceil(parseFloat(getComputedStyle(label).lineHeight) || label.offsetHeight) : 0;
   const title = first && s.showTitles ? lineHeight + parseFloat(getComputedStyle(first).rowGap) : 0;
-  // Grid.css caps the columns on narrow windows (--max-cols) and shrinks the gap: ask the grid, so the numbers live in one place
+  // Grid.css caps the columns on narrow windows (--max-cols) and shrinks the gap, also with the columns and the width: ask the grid, so the numbers live in one place
   const style = getComputedStyle(grid);
   const cap = parseInt(style.getPropertyValue('--max-cols'), 10) || 12;
-  const g = parseFloat(style.columnGap) || 0;
   for (let c = Math.min(s.columns, cap); c <= cap; c++) {
+    // the gap this count of columns gets: the grid's tracks are one column wide (the computed gap is a calc() with a percentage, not pixels)
+    grid.style.setProperty('--cols', String(c));
+    const g = Math.max(0, (availW - c * parseFloat(style.gridTemplateColumns)) / (c - 1));
     const rows = Math.ceil(n / c);
     const byWidth = (availW - (c - 1) * g) / c;
     const byHeight = ((availH - (rows - 1) * g) / rows - title) * (rw / rh);
@@ -55,11 +57,15 @@ function fitGrid(grid: HTMLElement) {
 
 type Places = Map<string, readonly [x: number, y: number, width: number]>;
 
-/** Tile positions by id: x in window coordinates (so a refit that moves the whole grid counts), y inside the grid as laid out (the enter animation must not look like another row; a hover lift is on .thumb), and the laid out width. */
+/** Tile positions by id: x in window coordinates (so a refit that moves the whole grid counts), y inside the grid, and the width, as laid out: the enter animation (tile-in) moves a tile's drawn box but not its layout (a hover lift is on .thumb). A tile in the middle of its own slide reports the x it is drawn at, so a second change continues from there. */
 function tilePlaces(grid: HTMLElement): Places {
   const at: Places = new Map();
+  const gridLeft = grid.getBoundingClientRect().left;
   for (const el of grid.querySelectorAll<HTMLElement>('.tile, .add-tile')) {
-    at.set(el.dataset.id ?? 'add', [el.getBoundingClientRect().left, el.offsetTop - grid.offsetTop, el.offsetWidth]);
+    // a tile in the middle of its own slide continues from where it is drawn; otherwise its layout x (the tile-in animation is not counted)
+    const sliding = el.getAnimations().some((a) => mine.has(a) && (a.effect as KeyframeEffect).getKeyframes().some((k) => k.transform));
+    const x = sliding ? el.getBoundingClientRect().left : gridLeft + el.offsetLeft - grid.offsetLeft;
+    at.set(el.dataset.id ?? 'add', [x, el.offsetTop - grid.offsetTop, el.offsetWidth]);
   }
   return at;
 }
@@ -72,14 +78,17 @@ function columnsNow(grid: HTMLElement) {
   return Math.min(parseInt(style.getPropertyValue('--cols'), 10) || 12, parseInt(style.getPropertyValue('--max-cols'), 10) || 12);
 }
 
-/** The layout the tiles are drawn in: columns, the window cap and the gap. The settings reach the CSS variables before the grid renders, so a slide compares this with the layout of the last commit. */
-const layoutOf = (grid: HTMLElement) => columnsNow(grid) + '/' + getComputedStyle(grid).getPropertyValue('--max-cols') + '/' + getComputedStyle(grid).columnGap;
+/** The layout the tiles are drawn in: columns, the window cap, the gap and the grid width. The settings reach the CSS variables before the grid renders, so a slide compares this with the layout of the last commit. */
+function layoutOf(grid: HTMLElement) {
+  const style = getComputedStyle(grid);
+  return [columnsNow(grid), style.getPropertyValue('--max-cols'), style.columnGap, style.maxWidth].join('/');
+}
 
 /** The slides and fades this grid started for a changed row; a drag's own slides are not in here. */
 const mine = new WeakSet<Animation>();
 const own = (a: Animation | undefined) => a && mine.add(a);
 
-/** Cancel the slides and fades this grid started and that are still running, so no leftover offset plays over a new layout and the layout can be measured. */
+/** Cancel the slides and fades this grid started and that are still running, so no leftover offset plays over a new layout (other tiles, or columns, gap or width) and the layout can be measured. */
 function settle(grid: HTMLElement) {
   for (const a of grid.getAnimations({ subtree: true })) if (mine.has(a)) a.cancel();
 }
@@ -99,7 +108,7 @@ export function Grid() {
   // the empty-grid sentence is one translated string; the icon and the menu name replace {menu} in the middle
   const menu = WORKER_STRINGS[wantedLang.value].ctxAddPage;
   const [before, after = ''] = t(s.addTile === 'corner' ? 'grid.emptyCorner' : 'grid.emptyMenuOnly').split('{menu}');
-  // the tiles still show the old layout here (a resize, a refit, a slide in flight included): the starting points of the slide below.
+  // the tiles still show the old layout here (a resize or a refit included): the starting points of the slide below, a slide in flight continues from where it is drawn.
   // Only when the tiles of a short single row changed, and not for a drag: it put the DOM back before this render, so that layout was never painted
   const ids = dials.map((d) => d.id).join() + (s.addTile === 'grid' ? ',add' : '');
   drawn.current = null;
@@ -123,14 +132,17 @@ export function Grid() {
     onSortRefused: offerManualOrder,
   });
 
+  /** Fit and remember the layout; true when it differs from the last one, then a slide still running belongs to the old layout. */
   const refit = () => {
+    const was = laidOut.current;
     fitGrid(grid.current!);
     laidOut.current = layoutOf(grid.current!);
+    const changed = !!was && was !== laidOut.current;
+    if (changed) settle(grid.current!);
+    return changed;
   };
   useLayoutEffect(() => {
-    const was = laidOut.current;
-    refit();
-    layoutChanged.current = !!was && was !== laidOut.current;
+    layoutChanged.current = refit();
   });
   // a tile added to or removed from a short single row re-centers the row: slide the tiles that stay to their new place (FLIP); rows that wrap or unwrap, and the board's own vertical re-centering, are not animated
   useLayoutEffect(() => {
@@ -149,12 +161,12 @@ export function Grid() {
     }
   });
   // the banner above the grid comes and goes with the backup state; it renders in its own pass, so refit once that has settled
-  useEffect(refit, [backupMeta.value]);
+  useEffect(() => void refit(), [backupMeta.value]);
   useEffect(() => {
     let frame = 0;
     const onResize = () => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(refit);
+      frame = requestAnimationFrame(() => void refit());
     };
     addEventListener('resize', onResize);
     return () => removeEventListener('resize', onResize);

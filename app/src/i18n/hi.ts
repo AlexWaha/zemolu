@@ -252,6 +252,7 @@ export const hi: Table = {
   'toast.noIcon': 'साइट का कोई उपयोगी आइकन नहीं मिला',
   'toast.movedToGroup': '"{group}" समूह में ले जाया गया',
   'toast.lastGroup': 'आखिरी समूह नहीं मिटाया जा सकता',
+  'toast.saveFailed': 'बदलाव सहेजा नहीं जा सका। पेज रीलोड करें।',
   'toast.settingsReset': 'सेटिंग रीसेट हो गईं',
   'toast.importFailed': 'आयात विफल: {error}',
   'toast.restoreFailed': 'बहाली विफल: {error}',

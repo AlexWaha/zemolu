@@ -54,7 +54,7 @@ function Bible() {
 
       <h2>Tokens</h2>
       <div class="tokens">
-        {TOKENS.map((t) => <div key={t}><i style={{ background: `var(${t})` }} /><code>{t}</code></div>)}
+        {TOKENS.map((t) => <div key={t}><i style={{ backgroundColor: `var(${t})` }} /><code>{t}</code></div>)}
       </div>
 
       <h2>Buttons</h2>

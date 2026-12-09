@@ -559,11 +559,17 @@ if (process.argv[2]) {
   assert.equal(columnsOf(-3), 2, 'a negative number is clamped to 2');
   assert.equal(columnsOf(7.6), 8, 'a fraction is rounded');
   assert.equal(columnsOf(20), 10, 'a big number is clamped to 10');
+  assert.equal(columnsOf(0.4), 2, 'a fraction below 1 is clamped to 2');
+  assert.equal(columnsOf(0.6), 2, '0.6 behaves like 0.4');
+  assert.equal(columnsOf(Infinity), DEFAULT_SETTINGS.columns, 'Infinity is not finite, so the default');
   assert.equal(columnsOf('6'), 6, 'a numeric string counts');
   assert.equal(gapOf(Number.NaN), DEFAULT_SETTINGS.gap, 'NaN falls back to the default');
   assert.equal(gapOf(-5), DEFAULT_SETTINGS.gap, 'a negative gap falls back to the default');
   assert.equal(gapOf('10px'), DEFAULT_SETTINGS.gap, 'text falls back to the default');
   assert.equal(gapOf(60), 60, 'a big gap from Speed Dial 2 is kept');
+  assert.equal(gapOf(100), 100, '100 is the upper bound and is kept');
+  assert.equal(gapOf(400), 100, 'a huge gap is clamped to 100');
+  assert.equal(gapOf(Infinity), DEFAULT_SETTINGS.gap, 'Infinity falls back to the default');
   assert.equal(gapOf(0), 0, 'no gap is a gap');
   for (const empty of [null, '', false, []]) {
     assert.equal(columnsOf(empty), DEFAULT_SETTINGS.columns, `columnsOf(${JSON.stringify(empty)}) falls back to the default`);
