@@ -9,8 +9,13 @@ body.nav-bottom .board { padding-top: 24px; padding-bottom: 24px; }
 .grid {
   display: grid;
   --max-cols: 12; /* the most columns at this window width; fitGrid reads it */
-  grid-template-columns: repeat(min(var(--cols), var(--max-cols)), minmax(0, 1fr));
-  gap: var(--gap);
+  --grid-cols: min(var(--cols), var(--max-cols)); /* the columns of a full row */
+  --grid-gap: var(--gap);
+  /* a track is one column of a full row, so a full row fills the grid and a shorter one (--items, set by Grid.tsx) sits centered */
+  grid-template-columns: repeat(min(var(--grid-cols), var(--items, var(--grid-cols))),
+    calc((100% - (var(--grid-cols) - 1) * var(--grid-gap)) / var(--grid-cols)));
+  justify-content: center;
+  gap: var(--grid-gap);
   width: 100%;
   max-width: var(--maxw);
   margin: 0 auto;
@@ -160,7 +165,7 @@ body.is-dragging * { cursor: grabbing !important; user-select: none; }
 }
 
 @media (max-width: 760px) {
-  .grid { --max-cols: 3; gap: min(var(--gap), 14px); max-width: 100%; }
+  .grid { --max-cols: 3; --grid-gap: min(var(--gap), 14px); max-width: 100%; }
   .board { padding: 8px 12px 32px; }
   .board.centered { align-items: flex-start; }
 }

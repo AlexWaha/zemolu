@@ -9,6 +9,9 @@ Versions follow [Semantic Versioning](https://semver.org/). The version in `publ
 - The right-click "Add page to Zemolu" item, the name of the first group and the extension name, description and toolbar tooltip are translated too. The menu item and the first group follow the Language setting, not only the browser language; the name and description follow the browser language.
 - Warnings and errors Zemolu saves itself (the backup size warning, the browser sync size error, import and Google sign-in errors) are stored as keys and shown in the current language; text saved by an older version is shown as written. The Google Drive folder is still named "Zemolu Backups" in every language.
 
+### Changed
+- A group with fewer tiles than columns (a short single row, the add tile counted) is now centered instead of sitting at the left; tiles keep the width they have in a full row, and groups with a full row look as before. When a tile is added to or removed from a short row, the tiles slide to their new place and a new tile fades in, except when a tile is dragged to another group. Works with Fit to screen. With reduced motion none of this moves, and neither do the neighbours and the dropped tile while dragging tiles or group tabs.
+
 ### Fixed
 - A closed Settings panel no longer takes Tab and arrow keys, and closing it puts keyboard focus back on the gear.
 - Escape on a confirmation opened from Settings now closes only the confirmation, not Settings.

@@ -177,6 +177,18 @@ export const DEFAULT_SETTINGS: Settings = {
   language: 'auto',
 };
 
+/** A number, or a non-empty numeric string; NaN for anything else (Number() would turn null, '', false and [] into 0). */
+const numeric = (value: unknown): number => (typeof value === 'number' || (typeof value === 'string' && value.trim() !== '') ? Number(value) : Number.NaN);
+
+/** The columns setting as a whole number in the Layout slider range, 2 to 10; 0 or not a number (an import can hold anything) falls back to the default. */
+export const columnsOf = (columns: unknown): number => Math.min(Math.max(Math.round(numeric(columns)) || DEFAULT_SETTINGS.columns, 2), 10);
+
+/** The gap setting in px: any finite number from 0 up (Speed Dial 2 imports can hold 60); anything else falls back to the default, so the grid template stays valid. */
+export const gapOf = (gap: unknown): number => {
+  const px = numeric(gap);
+  return Number.isFinite(px) && px >= 0 ? px : DEFAULT_SETTINGS.gap;
+};
+
 export const uid = (): string => crypto.randomUUID();
 
 export function emptyState(homeTitle = 'Home'): State {
@@ -191,6 +203,10 @@ export function normalizeState(state: RawState | null | undefined, homeTitle = '
   if (!Object.hasOwn(BACKUP_INTERVAL, settings.backupFrequency)) settings.backupFrequency = DEFAULT_SETTINGS.backupFrequency;
   if (!BACKUP_KEEP_OPTIONS.includes(settings.backupKeep)) settings.backupKeep = DEFAULT_SETTINGS.backupKeep;
   if (settings.language !== 'auto' && !LANGUAGES.includes(settings.language)) settings.language = DEFAULT_SETTINGS.language;
+  // columns and gap go into the grid template, so the grid, the sliders, sync and export all carry the clamped values
+  settings.columns = columnsOf(settings.columns);
+  settings.gap = gapOf(settings.gap);
+  if (!['16/10', '16/9', '4/3', '1/1'].includes(settings.ratio)) settings.ratio = DEFAULT_SETTINGS.ratio; // the shapes of the Tiles pane; Fit splits it into numbers
   // Up to 0.5.x a theme was one background color. A color the user picked becomes a custom theme;
   // the defaults of 0.1.0 (#eef1f5, #16181c) and later were never picked, so they stay on the preset.
   const old = settings as Settings & { bgColorLight?: string; bgColorDark?: string };
