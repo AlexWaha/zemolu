@@ -18,6 +18,8 @@ type Options = {
   onDropOnTarget?: (id: string, target: HTMLElement) => void;
   /** The drag moved over another tile but live reordering is off (canSort false): the drop changed nothing. */
   onSortRefused?: () => void;
+  /** The pointer moved far enough: a drag began, before any tile is moved. */
+  onDragStart?: () => void;
 };
 
 const THRESHOLD = 6;
@@ -29,7 +31,7 @@ export let dragging = false;
 /** The page's easing curve (--ease in base.css), for animations started from script. */
 const EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
 
-const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** True from the end of a drag until the next frame: what renders then was not painted yet (the drag put the DOM back), so it must not animate. */
 export let justDropped = false;
@@ -84,6 +86,7 @@ export function sortable(o: Options) {
       item.classList.add('drag-placeholder');
       document.body.classList.add('is-dragging');
       dragging = true;
+      o.onDragStart?.();
     };
 
     const move = (e: PointerEvent) => {
@@ -175,5 +178,6 @@ export function useSortable(ref: { current: HTMLElement | null }, options: Omit<
     onSort: (id, order) => latest.current.onSort(id, order),
     onDropOnTarget: (id, t) => latest.current.onDropOnTarget?.(id, t),
     onSortRefused: () => latest.current.onSortRefused?.(),
+    onDragStart: () => latest.current.onDragStart?.(),
   }), []);
 }
