@@ -244,6 +244,9 @@ export const ru: Table = {
   },
   'confirm.resetSettings': 'Сбросить все настройки? Плитки и группы не изменятся.',
   'confirm.resetButton': 'Сбросить',
+  'confirm.sortedByName': 'Плитки отсортированы по названию. Переключиться на ручной порядок, чтобы расставить их самостоятельно?',
+  'confirm.sortedByVisits': 'Плитки отсортированы по посещениям. Переключиться на ручной порядок, чтобы расставить их самостоятельно?',
+  'confirm.manualOrderButton': 'Переключить',
   'confirm.replaceBoard': 'Заменить текущие плитки и группы? Новый набор: {tiles}, {groups}.',
   'confirm.replaceButton': 'Заменить',
   'confirm.refreshPreviews': {

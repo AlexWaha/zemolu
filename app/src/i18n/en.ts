@@ -494,6 +494,12 @@ export const en = {
   'confirm.resetSettings': 'Reset all settings to their defaults? Tiles and groups stay as they are.',
   // Confirm button of the reset question. Button. Aim for 14 chars or fewer.
   'confirm.resetButton': 'Reset',
+  // Question shown when the user drags a tile while Settings > Tiles > Order is "Name" (tiles.sortName). Confirm text, up to three lines. The button is confirm.manualOrderButton. Keep the words for "name" and "manual order" consistent with the options tiles.sortName and tiles.sortManual.
+  'confirm.sortedByName': 'Tiles are sorted by name. Switch to manual order to arrange them yourself?',
+  // Same question for Order "Most visited" (tiles.sortVisits). Confirm text, up to three lines. The button is confirm.manualOrderButton. Keep the wording of the option tiles.sortVisits.
+  'confirm.sortedByVisits': 'Tiles are sorted by most visited. Switch to manual order to arrange them yourself?',
+  // Confirm button of the two questions above: it sets Order to Manual. Button. Aim for 14 chars or fewer.
+  'confirm.manualOrderButton': 'Switch',
   // Question before an import or restore replaces the board. {tiles} and {groups} are the already pluralized phrases phrase.tiles and phrase.groups (for example "5 tiles" and "2 groups"). You may reshape the sentence so the phrases stay in a neutral form, for example with a colon, if your language needs case endings. Confirm text, up to three lines. The button is confirm.replaceButton.
   'confirm.replaceBoard': 'Replace the current board with {tiles} in {groups}?',
   // Confirm button of the replace question. Button. Aim for 14 chars or fewer.

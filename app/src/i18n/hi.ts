@@ -232,6 +232,9 @@ export const hi: Table = {
   },
   'confirm.resetSettings': 'सभी सेटिंग डिफ़ॉल्ट पर रीसेट करें? टाइल और समूह जैसे हैं वैसे ही रहेंगे।',
   'confirm.resetButton': 'रीसेट करें',
+  'confirm.sortedByName': 'टाइल नाम के अनुसार क्रमबद्ध हैं। उन्हें खुद व्यवस्थित करने के लिए मैन्युअल क्रम पर स्विच करें?',
+  'confirm.sortedByVisits': 'टाइल “सबसे ज़्यादा देखी गई” के अनुसार क्रमबद्ध हैं। उन्हें खुद व्यवस्थित करने के लिए मैन्युअल क्रम पर स्विच करें?',
+  'confirm.manualOrderButton': 'स्विच करें',
   'confirm.replaceBoard': 'मौजूदा सामग्री को बदलें? नई सामग्री में {groups} और {tiles} हैं।',
   'confirm.replaceButton': 'बदलें',
   'confirm.refreshPreviews': {

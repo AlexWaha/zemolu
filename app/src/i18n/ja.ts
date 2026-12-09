@@ -226,6 +226,9 @@ export const ja: Table = {
   },
   'confirm.resetSettings': 'すべての設定をデフォルトに戻しますか？　タイルとグループはそのまま残ります。',
   'confirm.resetButton': 'リセット',
+  'confirm.sortedByName': 'タイルは名前順に並んでいます。並び順を手動に切り替えて、自分で並べ替えますか？',
+  'confirm.sortedByVisits': 'タイルは訪問数順に並んでいます。並び順を手動に切り替えて、自分で並べ替えますか？',
+  'confirm.manualOrderButton': '切り替える',
   'confirm.replaceBoard': '現在の内容を置き換えますか？　新しい内容：{groups}、{tiles}',
   'confirm.replaceButton': '置き換える',
   'confirm.refreshPreviews': {

@@ -226,6 +226,9 @@ export const id: Table = {
   },
   'confirm.resetSettings': 'Reset semua setelan ke bawaan? Pintasan dan grup tidak berubah.',
   'confirm.resetButton': 'Reset',
+  'confirm.sortedByName': 'Pintasan diurutkan menurut nama. Beralih ke urutan manual untuk mengaturnya sendiri?',
+  'confirm.sortedByVisits': 'Pintasan diurutkan dari yang paling sering dikunjungi. Beralih ke urutan manual untuk mengaturnya sendiri?',
+  'confirm.manualOrderButton': 'Beralih',
   'confirm.replaceBoard': 'Ganti pintasan dan grup saat ini? Isi baru: {tiles}, {groups}.',
   'confirm.replaceButton': 'Ganti',
   'confirm.refreshPreviews': {

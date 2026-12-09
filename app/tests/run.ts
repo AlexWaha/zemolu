@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  addPageGroup, addPageMenu, adoptPreview, applyLook, buildBackup, byName, chunksSize, columnsOf, compactForSync, DARK_THEMES, DEFAULT_SETTINGS, type Dial, emptyState, fromSpeedDial2, gapOf, isBackupDue, isInterstitial, LIGHT_THEMES, type MsgError, normalizeState, older, pageMetaPatch, parseImport, planRotation, refusalRewrite, serializeBackup, shouldClearNeedsAuth, type State, SYNC_QUOTA, toChunks, urlMatches,
+  addPageGroup, addPageMenu, adoptPreview, applyLook, buildBackup, byName, chunksSize, columnsOf, compactForSync, DARK_THEMES, DEFAULT_SETTINGS, type Dial, emptyState, fromSpeedDial2, gapOf, isBackupDue, isInterstitial, LIGHT_THEMES, type MsgError, normalizeState, older, pageMetaPatch, parseImport, planRotation, refusalRewrite, serializeBackup, shouldClearNeedsAuth, shownOrder, type State, SYNC_QUOTA, toChunks, toManualOrder, urlMatches,
 } from '../src/format.ts';
 import { REFUSALS, SIGN_IN_AGAIN } from '../src/drive.ts';
 import { resolveLang, WORKER_STRINGS } from '../src/i18n/lang.ts';
@@ -578,6 +578,56 @@ if (process.argv[2]) {
   assert.equal(raw({ ratio: '4/3' }).ratio, '4/3', 'an offered ratio is kept');
   assert.equal(raw({ gap: -5 }).gap, DEFAULT_SETTINGS.gap, 'normalizeState replaces a negative gap');
   assert.equal(raw({ gap: null }).gap, DEFAULT_SETTINGS.gap, 'normalizeState replaces a null gap');
+  for (const bad of ['recent', null]) assert.equal(raw({ sortBy: bad }).sortBy, DEFAULT_SETTINGS.sortBy, `sortBy ${JSON.stringify(bad)} falls back to the default`);
+  assert.equal(raw({ sortBy: 'visits' }).sortBy, 'visits', 'a known sort order is kept');
+}
+
+// Manual order offer: shownOrder is the order the page shows, toManualOrder saves it for every group
+{
+  const dial = (id: string, title: string, groupId: string, visits?: number) => ({ id, title, groupId, url: 'https://example.com', visits, createdAt: 0 }) as Dial;
+  // stored order of g1: Zed, Äpfel, Apple, Oscar, Ärger; a g2 tile sits between them, and one tile has no group
+  const board = (sortBy: 'manual' | 'name' | 'visits'): State => ({
+    groups: [{ id: 'g1', title: 'One' }, { id: 'g2', title: 'Two' }],
+    dials: [
+      dial('zed', 'Zed', 'g1', 3), dial('qux', 'Qux', 'g2', 1), dial('apfel', 'Äpfel', 'g1', 0), dial('lost', 'Lost', 'gone', 5),
+      dial('apple', 'Apple', 'g1', 3), dial('mango', 'Mango', 'g2', 9), dial('oscar', 'Oscar', 'g1', 7), dial('arger', 'Ärger', 'g1'),
+    ],
+    settings: { ...DEFAULT_SETTINGS, sortBy },
+  } as State);
+  const titles = (list: { title: string }[]) => list.map((d) => d.title);
+  const inGroup = (state: State, groupId: string) => state.dials.filter((d) => d.groupId === groupId);
+
+  assert.deepEqual(titles(shownOrder(inGroup(board('name'), 'g1'), 'name', 'de')), ['Äpfel', 'Apple', 'Ärger', 'Oscar', 'Zed'], 'de: Ä sorts with A');
+  assert.deepEqual(titles(shownOrder(inGroup(board('name'), 'g1'), 'name', 'sv')), ['Apple', 'Oscar', 'Zed', 'Äpfel', 'Ärger'], 'sv: Ä sorts after Z');
+  assert.deepEqual(titles(shownOrder(inGroup(board('visits'), 'g1'), 'visits', 'en')), ['Oscar', 'Zed', 'Apple', 'Äpfel', 'Ärger'], 'visits: a tie and a missing count keep the stored order');
+  const stored = inGroup(board('manual'), 'g1');
+  const manual = shownOrder(stored, 'manual', 'en');
+  assert.deepEqual(titles(manual), ['Zed', 'Äpfel', 'Apple', 'Oscar', 'Ärger'], 'manual keeps the stored order');
+  assert.notEqual(manual, stored, 'manual returns a copy');
+  shownOrder(stored, 'name', 'en');
+  assert.deepEqual(titles(stored), ['Zed', 'Äpfel', 'Apple', 'Oscar', 'Ärger'], 'sorting does not touch the input');
+
+  const fromName = board('name');
+  toManualOrder(fromName, 'de');
+  assert.equal(fromName.settings.sortBy, 'manual', 'By name becomes Manual');
+  assert.deepEqual(titles(fromName.dials), ['Äpfel', 'Mango', 'Apple', 'Lost', 'Ärger', 'Qux', 'Oscar', 'Zed'], 'every group is sorted in place; the other slots stay');
+  assert.deepEqual(titles(shownOrder(inGroup(fromName, 'g1'), 'manual', 'de')), ['Äpfel', 'Apple', 'Ärger', 'Oscar', 'Zed'], 'g1 keeps the order it showed');
+  assert.deepEqual(titles(shownOrder(inGroup(fromName, 'g2'), 'manual', 'de')), ['Mango', 'Qux'], 'g2 keeps the order it showed');
+  assert.deepEqual(fromName.dials.map((d) => d.id), ['apfel', 'mango', 'apple', 'lost', 'arger', 'qux', 'oscar', 'zed'], 'the same tiles, none lost or doubled');
+  assert.deepEqual(titles(shownOrder(inGroup(fromName, 'g1'), 'name', 'de')), ['Äpfel', 'Apple', 'Ärger', 'Oscar', 'Zed'], 'the saved order is a real order: sorting by name again changes nothing');
+
+  const byVisits = board('visits');
+  toManualOrder(byVisits, 'en');
+  assert.equal(byVisits.settings.sortBy, 'manual', 'By visits becomes Manual');
+  assert.deepEqual(titles(byVisits.dials), ['Oscar', 'Mango', 'Zed', 'Lost', 'Apple', 'Qux', 'Äpfel', 'Ärger'], 'a tie keeps its stored order');
+
+  const already = board('manual');
+  toManualOrder(already, 'de');
+  assert.deepEqual(already, board('manual'), 'Manual already: nothing changes');
+
+  const synced = compactForSync(fromName);
+  assert.equal(synced.settings.sortBy, 'manual', 'the synced copy says Manual');
+  assert.deepEqual(synced.dials.map((d) => d.id), ['apfel', 'mango', 'apple', 'lost', 'arger', 'qux', 'oscar', 'zed'], 'the synced copy has the new order');
 }
 
 console.log('all tests passed');

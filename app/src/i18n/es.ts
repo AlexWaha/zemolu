@@ -214,6 +214,9 @@ export const es: Table = {
   },
   'confirm.resetSettings': '¿Restablecer toda la configuración a sus valores por defecto? Los accesos directos y los grupos no cambian.',
   'confirm.resetButton': 'Restablecer',
+  'confirm.sortedByName': 'Los accesos directos están ordenados por nombre. ¿Cambiar al orden manual para organizarlos a tu gusto?',
+  'confirm.sortedByVisits': 'Los accesos directos están ordenados por más visitados. ¿Cambiar al orden manual para organizarlos a tu gusto?',
+  'confirm.manualOrderButton': 'Cambiar',
   'confirm.replaceBoard': '¿Reemplazar el contenido actual por {tiles} en {groups}?',
   'confirm.replaceButton': 'Reemplazar',
   'confirm.refreshPreviews': {

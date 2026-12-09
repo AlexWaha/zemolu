@@ -16,6 +16,8 @@ type Options = {
   accepts?: (target: HTMLElement, id: string) => boolean;
   onSort: (id: string, order: string[]) => void;
   onDropOnTarget?: (id: string, target: HTMLElement) => void;
+  /** The drag moved over another tile but live reordering is off (canSort false): the drop changed nothing. */
+  onSortRefused?: () => void;
 };
 
 const THRESHOLD = 6;
@@ -66,6 +68,7 @@ export function sortable(o: Options) {
     const start = { x: down.clientX, y: down.clientY };
     let ghost: HTMLElement | null = null;
     let target: HTMLElement | null = null;
+    let refused = false;
     let offset = { x: 0, y: 0 };
     const startOrder = () => [...o.container.querySelectorAll<HTMLElement>(o.items)].map((el) => el.dataset.id!);
     const initial = startOrder();
@@ -100,10 +103,14 @@ export function sortable(o: Options) {
         next?.classList.add('drop-into');
         target = next;
       }
-      if (target || !o.canSort()) return;
+      if (target) return void (refused = false);
 
-      const over = under?.closest<HTMLElement>(o.items);
-      if (!over || over === item || !o.container.contains(over)) return;
+      // refused stays set over gaps, the add tile, empty grid space and outside the grid; it clears on the dragged tile or over a group tab
+      if (!under || !o.container.contains(under)) return;
+      const over = under.closest<HTMLElement>(o.items);
+      if (over === item) return void (refused = false);
+      if (!over) return;
+      if (!o.canSort()) return void (refused = true);
       const r = over.getBoundingClientRect();
       const after = e.clientX > r.left + r.width / 2;
       if ((after ? over.nextElementSibling : over.previousElementSibling) === item) return;
@@ -138,6 +145,7 @@ export function sortable(o: Options) {
       if (e.type === 'pointercancel') return;
       if (target && o.onDropOnTarget) return o.onDropOnTarget(id, target);
       if (order.join() !== initial.join()) o.onSort(id, order);
+      else if (refused) o.onSortRefused?.();
     };
     const swallow = (c: Event) => {
       c.preventDefault();
@@ -166,5 +174,6 @@ export function useSortable(ref: { current: HTMLElement | null }, options: Omit<
     accepts: (t, id) => latest.current.accepts?.(t, id) ?? true,
     onSort: (id, order) => latest.current.onSort(id, order),
     onDropOnTarget: (id, t) => latest.current.onDropOnTarget?.(id, t),
+    onSortRefused: () => latest.current.onSortRefused?.(),
   }), []);
 }

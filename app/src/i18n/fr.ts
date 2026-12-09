@@ -214,6 +214,9 @@ export const fr: Table = {
   },
   'confirm.resetSettings': 'Rétablir les valeurs par défaut de tous les paramètres ? Les raccourcis et les groupes restent inchangés.',
   'confirm.resetButton': 'Réinitialiser',
+  'confirm.sortedByName': 'Les raccourcis sont triés par nom. Passer à l\'ordre manuel pour les organiser vous-même ?',
+  'confirm.sortedByVisits': 'Les raccourcis sont triés du plus au moins visité. Passer à l\'ordre manuel pour les organiser vous-même ?',
+  'confirm.manualOrderButton': 'Basculer',
   'confirm.replaceBoard': 'Remplacer le contenu actuel par {tiles} dans {groups} ?',
   'confirm.replaceButton': 'Remplacer',
   'confirm.refreshPreviews': {

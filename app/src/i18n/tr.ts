@@ -232,6 +232,9 @@ export const tr: Table = {
   },
   'confirm.resetSettings': 'Tüm ayarlar varsayılana sıfırlansın mı? Kutucuklar ve gruplar olduğu gibi kalır.',
   'confirm.resetButton': 'Sıfırla',
+  'confirm.sortedByName': 'Kutucuklar ada göre sıralı. Kendiniz düzenlemek için elle sıralamaya geçilsin mi?',
+  'confirm.sortedByVisits': 'Kutucuklar ziyarete göre sıralı. Kendiniz düzenlemek için elle sıralamaya geçilsin mi?',
+  'confirm.manualOrderButton': 'Geçiş yap',
   'confirm.replaceBoard': 'Mevcut kutucuklar ve gruplar değiştirilsin mi? Yeni içerik: {tiles}, {groups}.',
   'confirm.replaceButton': 'Değiştir',
   'confirm.refreshPreviews': {

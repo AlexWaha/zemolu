@@ -214,6 +214,9 @@ export const it: Table = {
   },
   'confirm.resetSettings': 'Ripristinare i valori predefiniti di tutte le impostazioni? Scorciatoie e gruppi restano invariati.',
   'confirm.resetButton': 'Reimposta',
+  'confirm.sortedByName': 'Le scorciatoie sono ordinate per nome. Passare all\'ordine manuale per disporle come preferisci?',
+  'confirm.sortedByVisits': 'Le scorciatoie sono ordinate dalla più alla meno visitata. Passare all\'ordine manuale per disporle come preferisci?',
+  'confirm.manualOrderButton': 'Cambia',
   'confirm.replaceBoard': 'Sostituire il contenuto attuale con {tiles} in {groups}?',
   'confirm.replaceButton': 'Sostituisci',
   'confirm.refreshPreviews': {
