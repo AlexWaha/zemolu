@@ -3,7 +3,7 @@
   "default_locale": "en",
   "name": "__MSG_extName__",
   "short_name": "Zemolu",
-  "version": "0.11.0",
+  "version": "0.11.1",
   "description": "__MSG_extDescription__",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEApfnwLy49ShbGKxLvn3LltrCzQFrrNHUj2LHXoGSQVCfZ9n0Nq3ZbBgPC2w94d8JMbelyzAfbEWXRswZPlIWtP1nV8X6LNt86XkQU6sQ9qL6ANey8qaPy1Vzbc+cTDrNc9ijKRfKnsUaOsA+x+Yo02gEv5uGZToeVd601ivCMqQEYjNwzE65WEIOcBYGqd+bAaibgovCE94Npi7O4satuaRpaE24QTPczh0+mDHJ98KRkqh3rInuh3K0ceaMV9PNHGgiaW1wL4Q7dtRIzENEmO24OG2VS2RurvUh0jVCJrqiA6ELuCdWvJauSBuS9zGQbAVr1UQQ4V4KClTrHBiAlkwIDAQAB",
   "chrome_url_overrides": {

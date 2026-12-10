@@ -2,6 +2,12 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). The version in `public/manifest.json` is the source of truth; every release gets a git tag `vX.Y.Z`.
 
+## 0.11.1 - 2026-12-10
+
+### Fixed
+- Switching groups now plays the tiles' staggered entrance in full; before, it could stop a few milliseconds after it started.
+- Starting to drag a tile while that entrance is still playing no longer gives a slightly smaller, lower drag image.
+
 ## 0.11.0 - 2026-12-09
 
 ### Added
