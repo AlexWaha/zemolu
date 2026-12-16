@@ -2,6 +2,11 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). The version in `public/manifest.json` is the source of truth; every release gets a git tag `vX.Y.Z`.
 
+## 0.11.3 - 2026-12-16
+
+### Fixed
+- A device that has not received your board from browser sync yet no longer replaces the board on your other devices with its empty board or its first edit. Importing a file or restoring from Google Drive there is your choice and is sent at once (and retried if sending fails). Until that device has synced once, the "arrived only partly" banner cannot be dismissed.
+
 ## 0.11.2 - 2026-12-16
 
 ### Added
