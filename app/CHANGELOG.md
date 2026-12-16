@@ -2,6 +2,11 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). The version in `public/manifest.json` is the source of truth; every release gets a git tag `vX.Y.Z`.
 
+## 0.11.2 - 2026-12-16
+
+### Added
+- When Google asks you to sign in to Drive again, the banner and the Google Drive card in Settings now name the account Zemolu was connected with, partly hidden (for example ja*****42@example.com), so with several Google accounts you know which one to pick. The card shows the account whenever Drive is connected. An account connected with a version older than 0.10.2 shows no name until you reconnect.
+
 ## 0.11.1 - 2026-12-10
 
 ### Fixed
