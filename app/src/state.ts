@@ -4,12 +4,15 @@
 // on their own when what they read changes.
 import { batch, computed, signal } from '@preact/signals';
 import type { CloudFile } from './drive.ts';
-import { type Dial, emptyState, type Group, maskEmail, type RawState, type Settings, type State, type Thumbs } from './format.ts';
+import { type Dial, emptyState, type Group, maskEmail, type RawState, type Settings, SYNC_WARN_BYTES, type State, type Thumbs } from './format.ts';
 import { resolveLang } from './i18n/lang.ts';
 import { dragging } from './sortable.ts';
 import * as store from './store.ts';
+import { remoteIncomplete } from './sync.ts';
 
 export type SyncMeta = { last?: number; bytes?: number; error?: string | null };
+/** Sync banners the user closed: `partial` is the `at` of the incomplete remote board it was closed for. */
+export type SyncDismissed = { partial?: number; full?: true };
 export type Kind = 'light' | 'dark';
 
 export const board = signal<State>(emptyState());
@@ -19,6 +22,9 @@ export const bgData = signal<string | null>(null);
 export const groupBgs = signal<Record<string, string>>({});
 export const backupMeta = signal<store.BackupMeta>({});
 export const syncMeta = signal<SyncMeta>({});
+export const syncDismissed = signal<SyncDismissed>({});
+/** `at` of another device's board that reached browser sync only partly, once it has been incomplete for 5 minutes. */
+export const partialAt = signal<number | null>(null);
 /** The connected Google account, already masked: the raw address never reaches page state. '' when unknown. */
 export const maskedAccount = signal('');
 export const cloudList = signal<CloudFile[] | null>(null);
@@ -27,6 +33,7 @@ export const addedDial = signal<string | null>(null);
 
 // page-only UI state
 export const settingsOpen = signal(false);
+export const settingsTab = signal('layout');
 /** In Auto mode, the theme kind last touched in settings is shown until the panel closes. */
 export const previewKind = signal<Kind | null>(null);
 export const dialEditor = signal<{ dial: Dial | null } | null>(null);
@@ -39,6 +46,8 @@ export const systemDark = signal(darkQuery.matches);
 darkQuery.addEventListener('change', (e) => (systemDark.value = e.matches));
 
 export const settings = computed(() => board.value.settings);
+/** Browser sync is close to its limit, so a new device may not get the whole board. The 95% error replaces this warning. */
+export const syncNearFull = computed(() => syncMeta.value.error !== 'msg.syncQuota' && (syncMeta.value.bytes ?? 0) >= SYNC_WARN_BYTES);
 /** The language the Zemolu setting asks for, resolved against the browser: the page, the menu item name and the first group name all follow it. */
 export const wantedLang = computed(() => resolveLang(board.value.settings.language, chrome.i18n.getUILanguage()));
 export const currentGroupId = computed(() => {
@@ -82,12 +91,12 @@ export async function setGroupBg(id: string, data: string | null) {
 
 export async function loadAll() {
   const state = await store.loadState();
-  const [t, bg, gbs, meta, { syncMeta: sm, added, driveAccount }] = await Promise.all([
+  const [t, bg, gbs, meta, { syncMeta: sm, syncDismissed: sd, added, driveAccount }] = await Promise.all([
     store.loadThumbs(state.dials.map((d) => d.id)),
     store.loadBg(),
     store.loadGroupBgs(state.groups.map((g) => g.id)),
     store.loadMeta(),
-    chrome.storage.local.get<{ syncMeta?: SyncMeta; added?: string; driveAccount?: string }>(['syncMeta', 'added', 'driveAccount']),
+    chrome.storage.local.get<{ syncMeta?: SyncMeta; syncDismissed?: SyncDismissed; added?: string; driveAccount?: string }>(['syncMeta', 'syncDismissed', 'added', 'driveAccount']),
   ]);
   batch(() => {
     board.value = state;
@@ -96,9 +105,28 @@ export async function loadAll() {
     groupBgs.value = gbs;
     backupMeta.value = meta;
     syncMeta.value = sm || {};
+    syncDismissed.value = sd || {};
     maskedAccount.value = maskEmail(driveAccount);
   });
   if (added) showAdded(added);
+  void refreshPartial();
+}
+
+let partialTimer: ReturnType<typeof setTimeout> | undefined;
+let partialRun = 0;
+
+/**
+ * Look at the remote board in browser sync and set `partialAt`. While another device's board is still within its
+ * 5 minutes, one timer looks again when they are over; every call replaces it, and a stale read is dropped.
+ */
+async function refreshPartial() {
+  const run = ++partialRun;
+  clearTimeout(partialTimer);
+  const [all, { deviceId }] = await Promise.all([chrome.storage.sync.get(null), chrome.storage.local.get<{ deviceId?: string }>('deviceId')]);
+  if (run !== partialRun) return;
+  const found = remoteIncomplete(all, deviceId ?? '');
+  partialAt.value = found && found.wait === 0 ? found.at : null;
+  if (found && found.wait > 0) partialTimer = setTimeout(refreshPartial, found.wait);
 }
 
 /** Highlight a tile added from the context menu once, then clear the signal so a redraw does not replay it. */
@@ -114,6 +142,7 @@ function showAdded(id: string) {
 /** Follow writes made by the service worker, browser sync and other tabs. */
 export function followStorage() {
   chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === 'sync') return void refreshPartial();
     if (area !== 'local') return;
     const apply = () => {
       // a redraw in the middle of a drag would fight the pointer; try again when it ends
@@ -125,6 +154,7 @@ export function followStorage() {
           else if (key === 'bg') bgData.value = (newValue as string) || null;
           else if (key === 'backupMeta') backupMeta.value = (newValue as store.BackupMeta) || {};
           else if (key === 'syncMeta') syncMeta.value = (newValue as SyncMeta) || {};
+          else if (key === 'syncDismissed') syncDismissed.value = (newValue as SyncDismissed) || {};
           else if (key === 'driveAccount') maskedAccount.value = maskEmail(newValue);
           else if (key.startsWith('gb:')) {
             const next = { ...groupBgs.value };

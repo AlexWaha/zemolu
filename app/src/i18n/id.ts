@@ -27,6 +27,7 @@ export const id: Table = {
   'banner.driveExpired': 'Pencadangan Google Drive dijeda: sesi masuk telah berakhir.',
   'banner.driveExpiredAccount': 'Pencadangan Google Drive dijeda: sesi masuk telah berakhir. Akun: {account}',
   'banner.dismiss': 'Sembunyikan',
+  'banner.openBackup': 'Buka cadangan',
 
   'groups.more': 'Grup lainnya',
   'groups.add': 'Tambah grup',
@@ -169,6 +170,9 @@ export const id: Table = {
   'backup.syncWaiting': 'Menunggu sinkronisasi pertama',
   'backup.syncHint': 'Pintasan, grup, dan setelan mengikuti akun browser Anda dan kembali setelah penginstalan ulang. Pratinjau tidak disinkronkan.',
   'backup.syncUsage': 'Terpakai {used} dari {total}.',
+  'backup.syncPartial': 'Tiba hanya sebagian',
+  'backup.syncPartialText': 'Pintasan dan grup dari perangkat Anda yang lain hanya tiba sebagian lewat sinkronisasi browser. Pulihkan dari Google Drive atau impor file ekspor.',
+  'backup.syncNearFull': 'Sinkronisasi browser hampir penuh, sehingga perangkat baru mungkin tidak menerima semua pintasan. Aktifkan pencadangan Google Drive atau gunakan Ekspor.',
 
   'backup.driveNotConfigured': 'Belum dikonfigurasi',
   'backup.driveNotConnected': 'Belum terhubung',

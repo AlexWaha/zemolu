@@ -27,6 +27,7 @@ export const tr: Table = {
   'banner.driveExpired': 'Google Drive yedeklemesi duraklatıldı: oturum açma süresi doldu.',
   'banner.driveExpiredAccount': 'Google Drive yedeklemesi duraklatıldı: oturum açma süresi doldu. Hesap: {account}',
   'banner.dismiss': 'Gizle',
+  'banner.openBackup': 'Yedeklemeyi aç',
 
   'groups.more': 'Diğer gruplar',
   'groups.add': 'Grup ekle',
@@ -169,6 +170,9 @@ export const tr: Table = {
   'backup.syncWaiting': 'İlk senkronizasyon bekleniyor',
   'backup.syncHint': 'Kutucuklar, gruplar ve ayarlar tarayıcı hesabınızı izler ve yeniden yüklemeden sonra geri gelir. Önizlemeler senkronize edilmez.',
   'backup.syncUsage': '{total} içinden {used} kullanılıyor.',
+  'backup.syncPartial': 'Yalnızca kısmen geldi',
+  'backup.syncPartialText': 'Diğer cihazınızdaki kutucuklar ve gruplar tarayıcı senkronizasyonuyla yalnızca kısmen geldi. Google Drive üzerinden geri yükleyin veya bir dışa aktarma dosyasını içe aktarın.',
+  'backup.syncNearFull': 'Tarayıcı senkronizasyonu neredeyse dolu, bu yüzden yeni bir cihaz tüm kutucukları alamayabilir. Google Drive yedeklemesini açın veya dışa aktarmayı kullanın.',
 
   'backup.driveNotConfigured': 'Yapılandırılmadı',
   'backup.driveNotConnected': 'Bağlı değil',

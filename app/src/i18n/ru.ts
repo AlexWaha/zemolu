@@ -27,6 +27,7 @@ export const ru: Table = {
   'banner.driveExpired': 'Резервное копирование в Google Drive приостановлено: войдите снова.',
   'banner.driveExpiredAccount': 'Резервное копирование в Google Drive приостановлено: войдите снова в аккаунт {account}',
   'banner.dismiss': 'Скрыть',
+  'banner.openBackup': 'К настройкам',
 
   'groups.more': 'Другие группы',
   'groups.add': 'Добавить группу',
@@ -169,6 +170,9 @@ export const ru: Table = {
   'backup.syncWaiting': 'Ждёт первой синхронизации',
   'backup.syncHint': 'Плитки, группы и настройки привязаны к аккаунту браузера и возвращаются после переустановки. Превью не синхронизируются.',
   'backup.syncUsage': 'Занято {used} из {total}.',
+  'backup.syncPartial': 'Получено не полностью',
+  'backup.syncPartialText': 'Плитки и группы с другого устройства пришли через синхронизацию браузера лишь частично. Восстановите их из Google Drive или импортируйте файл экспорта.',
+  'backup.syncNearFull': 'Место для синхронизации браузера почти закончилось, поэтому новое устройство может получить не все плитки. Включите резервное копирование в Google Drive или воспользуйтесь экспортом.',
 
   'backup.driveNotConfigured': 'Не настроено',
   'backup.driveNotConnected': 'Не подключено',

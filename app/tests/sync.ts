@@ -1185,12 +1185,17 @@ assert.equal((await store.loadState()).dials.length, 119, 'incomplete remote dat
   await arrive({ groups: [], dials: [], settings: { language: 'ja' } }, 'other-device');
   assert.equal(await sync.restoreIfEmpty(), true);
   assert.equal((await store.loadState()).groups[0].title, 'ホーム', 'restore after a reinstall names the first group in the board language');
+  const { chunksSize, toChunks } = await import('../src/format.ts');
+  const appliedBytes = async () => ((await local.get('syncMeta')).syncMeta as { bytes?: number }).bytes;
+  const restoredJson = JSON.stringify({ groups: [], dials: [], settings: { language: 'ja' } });
+  assert.equal(await appliedBytes(), chunksSize(toChunks(restoredJson)), 'restore records the size of the board it applied');
 
   uiLanguage = 'de-DE';
   await store.saveState(emptyState());
   await arrive({ groups: [], dials: [], settings: { language: 'auto' } }, 'another-device');
   await sync.pull();
   assert.equal((await store.loadState()).groups[0].title, 'Start', 'a pull of a board with no groups follows the browser language on auto');
+  assert.equal(await appliedBytes(), chunksSize(toChunks(JSON.stringify({ groups: [], dials: [], settings: { language: 'auto' } }))), 'pull records the size of the board it applied');
   uiLanguage = 'en-US';
 }
 
@@ -1227,6 +1232,37 @@ assert.equal((await store.loadState()).dials.length, 119, 'incomplete remote dat
   await store.patchMeta({ needsAuth: true, error: 'Google needs you to sign in again.' });
   await migrateMeta('0.10.2');
   assert.equal((await store.loadMeta()).error, SIGN_IN_AGAIN, 'the English sentence stored by 0.10.2 becomes the key');
+}
+
+// remoteIncomplete: another device's board that did not fully arrive, judged only once 5 minutes have passed
+{
+  const MIN = 60 * 1000;
+  const now = 10_000_000_000_000;
+  const remote = (chunks: string[], at: number, device = 'other', length = chunks.join('').length) => ({
+    'sd:meta': { chunks: chunks.length, length, device, at },
+    ...Object.fromEntries(chunks.map((c, i) => [('sd:' + i), c])),
+  });
+  const gap = (all: Record<string, unknown>, i: number) => (delete all['sd:' + i], all);
+  const old = now - 10 * MIN;
+
+  assert.deepEqual(sync.remoteIncomplete({ 'sd:meta': { chunks: 3, length: 9, device: 'other', at: old } }, 'me', now), { at: old, wait: 0 }, 'meta only');
+  assert.deepEqual(sync.remoteIncomplete(gap(remote(['aaa', 'bbb', 'ccc'], old), 1), 'me', now), { at: old, wait: 0 }, 'middle chunk missing');
+  assert.deepEqual(sync.remoteIncomplete(remote(['aaa', 'bbb', 'cc'], old, 'other', 9), 'me', now), { at: old, wait: 0 }, 'joined length differs from the meta');
+  assert.equal(sync.remoteIncomplete(gap(remote(['aaa', 'bbb', 'ccc'], old, 'me'), 1), 'me', now), null, 'own board is never reported');
+  assert.equal(sync.remoteIncomplete(remote(['aaa', 'bbb', 'ccc'], old), 'me', now), null, 'complete board');
+  assert.equal(sync.remoteIncomplete({}, 'me', now), null, 'no meta');
+
+  const fresh = sync.remoteIncomplete(gap(remote(['aaa', 'bbb', 'ccc'], now - MIN), 1), 'me', now)!;
+  assert.equal(fresh.wait, sync.INCOMPLETE_AFTER - MIN, 'within 5 minutes: wait for the rest of them');
+  assert.equal(sync.remoteIncomplete(gap(remote(['aaa', 'bbb', 'ccc'], now - sync.INCOMPLETE_AFTER), 1), 'me', now)!.wait, 0, 'exactly 5 minutes: incomplete');
+  assert.equal(sync.remoteIncomplete(gap(remote(['aaa', 'bbb', 'ccc'], now + 60 * MIN), 1), 'me', now)!.wait, sync.INCOMPLETE_AFTER, 'a sender clock in the future only re-arms the timer in steps of at most 5 minutes (the 5 minutes count from the sender meta.at)');
+}
+
+// The near-full warning starts at 80% of the quota and stays below the 95% push error, so the two never overlap
+{
+  const { SYNC_QUOTA, SYNC_WARN_BYTES } = await import('../src/format.ts');
+  assert.equal(SYNC_WARN_BYTES, 80 * 1024, '80% of the 100 KB quota');
+  assert.ok(SYNC_WARN_BYTES < SYNC_QUOTA * 0.95, 'below the push error threshold');
 }
 
 console.log('sync tests passed');

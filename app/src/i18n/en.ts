@@ -81,6 +81,8 @@ export const en = {
   'banner.driveExpiredAccount': 'Google Drive backup is paused: sign-in expired. Account: {account}',
   // Button in the banner that hides the warning. Button. Aim for 14 chars or fewer.
   'banner.dismiss': 'Dismiss',
+  // Button in the sync banners that opens the Backup tab of the settings. Normally the same word as the tab name settings.tabBackup; use wording that leads to the settings when the tab name would read ambiguously on a button (e.g. ru, uk, pl). Button. Aim for 14 chars or fewer.
+  'banner.openBackup': 'Open backup',
 
   // ---------------------------------------------------------------- groups bar (top or bottom of the page)
 
@@ -378,6 +380,12 @@ export const en = {
   'backup.syncHint': 'Tiles, groups and settings follow your browser account and come back after a reinstall. Previews are not synced.',
   // Second sentence of the sync card hint, shown after backup.syncHint. {used} and {total} are sizes already formatted with their unit (for example "97 kB" and "100 kB"). Hint, one line.
   'backup.syncUsage': 'Using {used} of {total}.',
+  // Status line of the sync card when the board from another device reached browser sync only partly (some pieces never arrived). Status line, one line. Aim for 28 chars or fewer.
+  'backup.syncPartial': 'Board arrived only partly',
+  // Error paragraph of the sync card and text of the page banner, same meaning in both. The board is the tiles and groups. Recovery is the Google Drive restore or importing an export file. Error text, up to three lines.
+  'backup.syncPartialText': 'The board from your other device arrived only partly through browser sync. Restore it from Google Drive or import an export file.',
+  // Warning paragraph of the sync card and text of the page banner, same meaning in both. Shown when browser sync is almost full. Keep "Google Drive". Warning, up to three lines.
+  'backup.syncNearFull': 'Browser sync is almost full, so a new device may not receive the whole board. Turn on Google Drive backup or use Export.',
 
   // ---------------------------------------------------------------- Backup tab: Google Drive card
 

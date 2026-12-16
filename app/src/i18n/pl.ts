@@ -27,6 +27,7 @@ export const pl: Table = {
   'banner.driveExpired': 'Kopia zapasowa na Google Drive jest wstrzymana: logowanie wygasło.',
   'banner.driveExpiredAccount': 'Kopia zapasowa na Google Drive jest wstrzymana: logowanie wygasło. Konto: {account}',
   'banner.dismiss': 'Ukryj',
+  'banner.openBackup': 'Do ustawień',
 
   'groups.more': 'Więcej grup',
   'groups.add': 'Dodaj grupę',
@@ -169,6 +170,9 @@ export const pl: Table = {
   'backup.syncWaiting': 'Czeka na synchronizację',
   'backup.syncHint': 'Kafelki, grupy i ustawienia są powiązane z kontem w przeglądarce i wracają po ponownej instalacji. Podglądy nie są synchronizowane.',
   'backup.syncUsage': 'Użycie: {used} z {total}.',
+  'backup.syncPartial': 'Odebrano tylko częściowo',
+  'backup.syncPartialText': 'Kafelki i grupy z innego urządzenia dotarły tylko częściowo przez synchronizację przeglądarki. Przywróć je z Google Drive lub zaimportuj plik eksportu.',
+  'backup.syncNearFull': 'Miejsce na synchronizację przeglądarki prawie się skończyło, więc nowe urządzenie może nie dostać wszystkich kafelków. Włącz kopię zapasową na Google Drive lub użyj eksportu.',
 
   'backup.driveNotConfigured': 'Nie skonfigurowano',
   'backup.driveNotConnected': 'Nie połączono',

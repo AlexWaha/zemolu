@@ -6,7 +6,7 @@ import { formatLocale, type Params, t, tMsg } from './i18n/index.ts';
 import { WORKER_STRINGS } from './i18n/lang.ts';
 import { shrinkImage } from './image.ts';
 import { fetchIcon } from './site.ts';
-import { backupMeta, bgData, board, cloudList, currentGroupId, groupBgs, loadAll, setBg, setGroupBg, setThumb, thumbs, update, wantedLang } from './state.ts';
+import { backupMeta, bgData, board, cloudList, currentGroupId, groupBgs, loadAll, partialAt, setBg, setGroupBg, settingsOpen, settingsTab, setThumb, syncDismissed, thumbs, update, wantedLang } from './state.ts';
 import * as store from './store.ts';
 import { confirm } from './ui/Confirm.tsx';
 import { toast } from './ui/toast.ts';
@@ -166,6 +166,7 @@ async function applyImport(json: unknown) {
   if (!(await confirm(t('confirm.replaceBoard', { tiles, groups }), t('confirm.replaceButton')))) return;
   await store.replaceAll(data);
   await loadAll();
+  await dismissSyncNotice('partial');
   toast(t('toast.imported'));
   await refreshMissing();
 }
@@ -238,6 +239,15 @@ export async function backupNow() {
 export async function dismissWarning() {
   const reply = await inWorker({ type: 'meta', patch: { warning: null } });
   if (reply.error) toast(t('toast.dismissWarningFailed', { error: replyError(reply) }));
+}
+
+/** Close a sync banner. The page owns this key, so it writes storage itself; the change comes back through followStorage. */
+export const dismissSyncNotice = (kind: 'partial' | 'full') =>
+  chrome.storage.local.set({ syncDismissed: { ...syncDismissed.value, ...(kind === 'partial' ? { partial: partialAt.value ?? undefined } : { full: true }) } });
+
+export function openBackupSettings() {
+  settingsTab.value = 'backup';
+  settingsOpen.value = true;
 }
 
 /** The files the notice is showing right now: the worker acts on these ids only. */

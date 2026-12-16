@@ -27,6 +27,7 @@ export const ja: Table = {
   'banner.driveExpired': 'Google Driveのバックアップを一時停止しました。ログインの有効期限が切れています。',
   'banner.driveExpiredAccount': 'Google Driveのバックアップを一時停止しました。ログインの有効期限が切れています。アカウント：{account}',
   'banner.dismiss': '閉じる',
+  'banner.openBackup': 'バックアップを開く',
 
   'groups.more': 'その他のグループ',
   'groups.add': 'グループを追加',
@@ -169,6 +170,9 @@ export const ja: Table = {
   'backup.syncWaiting': '最初の同期を待機中',
   'backup.syncHint': 'タイル、グループ、設定はブラウザのアカウントと同期され、再インストール後も復元されます。プレビューは同期されません。',
   'backup.syncUsage': '{total}のうち{used}を使用中です。',
+  'backup.syncPartial': '一部しか届いていません',
+  'backup.syncPartialText': '別のデバイスのタイルとグループは、ブラウザの同期で一部しか届いていません。Google Driveから復元するか、エクスポートしたファイルをインポートしてください。',
+  'backup.syncNearFull': 'ブラウザの同期の容量がほぼ上限に達しているため、新しいデバイスにすべてのタイルが届かない可能性があります。Google Driveのバックアップをオンにするか、エクスポートを使ってください。',
 
   'backup.driveNotConfigured': '未設定',
   'backup.driveNotConnected': '未接続',
