@@ -21,6 +21,7 @@ export const it: Table = {
   'grid.emptyCorner': 'Ancora nessuna scorciatoia. Premi + o fai clic con il pulsante destro su una pagina e scegli “{menu}”.',
   'grid.emptyMenuOnly': 'Ancora nessuna scorciatoia. Fai clic con il pulsante destro su una pagina e scegli “{menu}”.',
   'banner.driveExpired': 'Il backup su Google Drive è in pausa: l\'accesso è scaduto.',
+  'banner.driveExpiredAccount': 'Il backup su Google Drive è in pausa: l\'accesso è scaduto. Account: {account}',
   'banner.dismiss': 'Ignora',
   'groups.more': 'Altri gruppi',
   'groups.add': 'Aggiungi gruppo',
@@ -156,6 +157,7 @@ export const it: Table = {
   'backup.driveConnect': 'Connetti Google Drive',
   'backup.driveLast': 'Ultimo backup {date}',
   'backup.driveNone': 'Ancora nessun backup',
+  'backup.driveAccount': 'Account: {account}',
   'backup.surplusNotice': {
     one: '{count} backup precedente supera il limite impostato in “Mantieni”.',
     many: '{count} backup precedenti superano il limite impostato in “Mantieni”.',

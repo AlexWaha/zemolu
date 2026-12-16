@@ -21,6 +21,7 @@ export const de: Table = {
   'grid.emptyCorner': 'Noch keine Verknüpfungen. Klicke auf + oder mit der rechten Maustaste auf eine beliebige Seite und wähle „{menu}“.',
   'grid.emptyMenuOnly': 'Noch keine Verknüpfungen. Klicke mit der rechten Maustaste auf eine beliebige Seite und wähle „{menu}“.',
   'banner.driveExpired': 'Die Sicherung in Google Drive ist pausiert: Anmeldung abgelaufen.',
+  'banner.driveExpiredAccount': 'Die Sicherung in Google Drive ist pausiert: Anmeldung abgelaufen. Konto: {account}',
   'banner.dismiss': 'Ausblenden',
   'groups.more': 'Weitere Gruppen',
   'groups.add': 'Gruppe hinzufügen',
@@ -156,6 +157,7 @@ export const de: Table = {
   'backup.driveConnect': 'Google Drive verbinden',
   'backup.driveLast': 'Letzte Sicherung {date}',
   'backup.driveNone': 'Noch keine Sicherungen',
+  'backup.driveAccount': 'Konto: {account}',
   'backup.surplusNotice': {
     one: '{count} ältere Sicherung überschreitet dein Limit bei „Behalten“.',
     other: '{count} ältere Sicherungen überschreiten dein Limit bei „Behalten“.',

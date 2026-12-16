@@ -25,6 +25,7 @@ export const hi: Table = {
   'grid.emptyMenuOnly': 'अभी कोई टाइल नहीं है। किसी भी पेज पर राइट-क्लिक करके "{menu}" चुनें।',
 
   'banner.driveExpired': 'Google Drive बैकअप रोका गया है: साइन-इन की अवधि समाप्त हो गई है।',
+  'banner.driveExpiredAccount': 'Google Drive बैकअप रोका गया है: साइन-इन की अवधि समाप्त हो गई है। खाता: {account}',
   'banner.dismiss': 'खारिज करें',
 
   'groups.more': 'और समूह',
@@ -174,6 +175,7 @@ export const hi: Table = {
   'backup.driveConnect': 'Google Drive कनेक्ट करें',
   'backup.driveLast': 'पिछला बैकअप: {date}',
   'backup.driveNone': 'अभी कोई बैकअप नहीं है',
+  'backup.driveAccount': 'खाता: {account}',
   'backup.surplusNotice': {
     one: '{count} पुराना बैकअप आपकी "रखने की संख्या" की सीमा से बाहर है।',
     other: '{count} पुराने बैकअप आपकी "रखने की संख्या" की सीमा से बाहर हैं।',

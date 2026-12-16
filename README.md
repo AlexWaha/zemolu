@@ -90,7 +90,8 @@ title, icon and share image) and, if you connect it, to your Google Drive.
 
 Google Drive access is limited to the files Zemolu creates (`drive.file` scope). When you connect Google Drive, the
 extension reads your Google account email from Drive and keeps it only on this device and sends it only to Google's sign-in page as an
-account hint. Full policy:
+account hint. Its own pages show it only masked (for example `ja*****42@example.com`), so you know which account to
+sign in with when Google asks again. Full policy:
 https://zemolu.alexwaha.com/privacy/
 
 ## Install

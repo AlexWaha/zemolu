@@ -25,6 +25,7 @@ export const ko: Table = {
   'grid.emptyMenuOnly': '아직 타일이 없습니다. 아무 페이지에서나 마우스 오른쪽 버튼을 클릭한 다음 "{menu}" 항목을 선택하세요.',
 
   'banner.driveExpired': '로그인이 만료되어 Google Drive 백업이 일시중지되었습니다.',
+  'banner.driveExpiredAccount': '로그인이 만료되어 Google Drive 백업이 일시중지되었습니다. 계정: {account}',
   'banner.dismiss': '닫기',
 
   'groups.more': '그룹 더보기',
@@ -174,6 +175,7 @@ export const ko: Table = {
   'backup.driveConnect': 'Google Drive 연결',
   'backup.driveLast': '마지막 백업: {date}',
   'backup.driveNone': '아직 백업이 없습니다',
+  'backup.driveAccount': '계정: {account}',
   'backup.surplusNotice': {
     other: '"보관 개수" 제한을 초과한 이전 백업이 {count}개 있습니다.',
   },

@@ -250,6 +250,17 @@ export function hostOf(url: string): string {
   }
 }
 
+/** `jane.doe42@example.com` -> `ja*****42@example.com`; a local part of 4 or fewer characters keeps only its first. The 5 stars are fixed so the length stays hidden. '' when there is no usable address. */
+export function maskEmail(email: unknown): string {
+  if (typeof email !== 'string') return '';
+  const at = email.lastIndexOf('@');
+  if (at < 1 || at === email.length - 1) return '';
+  const local = email.slice(0, at);
+  const domain = email.slice(at + 1);
+  const [head, tail] = local.length <= 4 ? [local[0], ''] : [local.slice(0, 2), local.slice(-2)];
+  return `${head}*****${tail}@${domain}`;
+}
+
 /** Is this a bot-check page (Cloudflare, DDoS-Guard) rather than the site itself? */
 export function isInterstitial(title = '', url = ''): boolean {
   return /^(just a moment[.…]*$|attention required|checking (your browser|if the site connection)|ddos-guard$)/i.test(title.trim())

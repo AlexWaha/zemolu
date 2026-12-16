@@ -25,6 +25,7 @@ export const ja: Table = {
   'grid.emptyMenuOnly': 'タイルがまだありません。任意のページを右クリックして「{menu}」を選択してください。',
 
   'banner.driveExpired': 'Google Driveのバックアップを一時停止しました。ログインの有効期限が切れています。',
+  'banner.driveExpiredAccount': 'Google Driveのバックアップを一時停止しました。ログインの有効期限が切れています。アカウント：{account}',
   'banner.dismiss': '閉じる',
 
   'groups.more': 'その他のグループ',
@@ -174,6 +175,7 @@ export const ja: Table = {
   'backup.driveConnect': 'Google Driveに接続',
   'backup.driveLast': '前回のバックアップ：{date}',
   'backup.driveNone': 'バックアップはまだありません',
+  'backup.driveAccount': 'アカウント：{account}',
   'backup.surplusNotice': {
     other: '「保持数」の上限を超える古いバックアップが{count}件あります。',
   },

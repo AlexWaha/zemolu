@@ -4,7 +4,7 @@
 // on their own when what they read changes.
 import { batch, computed, signal } from '@preact/signals';
 import type { CloudFile } from './drive.ts';
-import { type Dial, emptyState, type Group, type RawState, type Settings, type State, type Thumbs } from './format.ts';
+import { type Dial, emptyState, type Group, maskEmail, type RawState, type Settings, type State, type Thumbs } from './format.ts';
 import { resolveLang } from './i18n/lang.ts';
 import { dragging } from './sortable.ts';
 import * as store from './store.ts';
@@ -19,6 +19,8 @@ export const bgData = signal<string | null>(null);
 export const groupBgs = signal<Record<string, string>>({});
 export const backupMeta = signal<store.BackupMeta>({});
 export const syncMeta = signal<SyncMeta>({});
+/** The connected Google account, already masked: the raw address never reaches page state. '' when unknown. */
+export const maskedAccount = signal('');
 export const cloudList = signal<CloudFile[] | null>(null);
 /** The tile just added from the context menu, highlighted for a moment. */
 export const addedDial = signal<string | null>(null);
@@ -80,12 +82,12 @@ export async function setGroupBg(id: string, data: string | null) {
 
 export async function loadAll() {
   const state = await store.loadState();
-  const [t, bg, gbs, meta, { syncMeta: sm, added }] = await Promise.all([
+  const [t, bg, gbs, meta, { syncMeta: sm, added, driveAccount }] = await Promise.all([
     store.loadThumbs(state.dials.map((d) => d.id)),
     store.loadBg(),
     store.loadGroupBgs(state.groups.map((g) => g.id)),
     store.loadMeta(),
-    chrome.storage.local.get<{ syncMeta?: SyncMeta; added?: string }>(['syncMeta', 'added']),
+    chrome.storage.local.get<{ syncMeta?: SyncMeta; added?: string; driveAccount?: string }>(['syncMeta', 'added', 'driveAccount']),
   ]);
   batch(() => {
     board.value = state;
@@ -94,6 +96,7 @@ export async function loadAll() {
     groupBgs.value = gbs;
     backupMeta.value = meta;
     syncMeta.value = sm || {};
+    maskedAccount.value = maskEmail(driveAccount);
   });
   if (added) showAdded(added);
 }
@@ -122,6 +125,7 @@ export function followStorage() {
           else if (key === 'bg') bgData.value = (newValue as string) || null;
           else if (key === 'backupMeta') backupMeta.value = (newValue as store.BackupMeta) || {};
           else if (key === 'syncMeta') syncMeta.value = (newValue as SyncMeta) || {};
+          else if (key === 'driveAccount') maskedAccount.value = maskEmail(newValue);
           else if (key.startsWith('gb:')) {
             const next = { ...groupBgs.value };
             if (newValue) next[key.slice(3)] = newValue as string;

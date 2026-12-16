@@ -5,7 +5,7 @@ import { surplusFor } from '../../backup.ts';
 import * as drive from '../../drive.ts';
 import { BACKUP_KEEP_OPTIONS, type BackupKeep, SYNC_QUOTA } from '../../format.ts';
 import { formatLocale, type Key, t, tMsg } from '../../i18n/index.ts';
-import { backupMeta, cloudList, setSetting, settings, syncMeta } from '../../state.ts';
+import { backupMeta, cloudList, maskedAccount, setSetting, settings, syncMeta } from '../../state.ts';
 import { Button } from '../../ui/Button.tsx';
 import { Hint } from '../../ui/Field.tsx';
 import { FileButton } from '../../ui/FileButton.tsx';
@@ -94,6 +94,7 @@ function DriveCard() {
   }
   return (
     <Card id="driveBox" icon="cloud" name="Google Drive" status={m.last ? t('backup.driveLast', { date: fmtDate(m.last) }) : t('backup.driveNone')} dot={m.needsAuth || m.error ? 'bad' : 'ok'}>
+      {maskedAccount.value && <Hint>{t('backup.driveAccount', { account: maskedAccount.value })}</Hint>}
       {m.error && <p class="drive-error">{tMsg(m.error, m.errorParams)}</p>}
       {m.warning && <p class="drive-warn">{tMsg(m.warning, { folder: drive.FOLDER_NAME })}</p>}
       {m.cleanupFailed && <p class="drive-warn">{t('backup.cleanupFailed')}</p>}

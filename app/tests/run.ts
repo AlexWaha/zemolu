@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  addPageGroup, addPageMenu, adoptPreview, applyLook, buildBackup, byName, chunksSize, columnsOf, compactForSync, DARK_THEMES, DEFAULT_SETTINGS, type Dial, emptyState, fromSpeedDial2, gapOf, isBackupDue, isInterstitial, LIGHT_THEMES, type MsgError, normalizeState, older, pageMetaPatch, parseImport, planRotation, refusalRewrite, serializeBackup, shouldClearNeedsAuth, shownOrder, type State, SYNC_QUOTA, toChunks, toManualOrder, urlMatches,
+  addPageGroup, addPageMenu, adoptPreview, applyLook, buildBackup, byName, chunksSize, columnsOf, compactForSync, DARK_THEMES, DEFAULT_SETTINGS, type Dial, emptyState, fromSpeedDial2, gapOf, isBackupDue, isInterstitial, LIGHT_THEMES, maskEmail, type MsgError, normalizeState, older, pageMetaPatch, parseImport, planRotation, refusalRewrite, serializeBackup, shouldClearNeedsAuth, shownOrder, type State, SYNC_QUOTA, toChunks, toManualOrder, urlMatches,
 } from '../src/format.ts';
 import { REFUSALS, SIGN_IN_AGAIN } from '../src/drive.ts';
 import { resolveLang, WORKER_STRINGS } from '../src/i18n/lang.ts';
@@ -634,6 +634,17 @@ if (process.argv[2]) {
   const synced = compactForSync(fromName);
   assert.equal(synced.settings.sortBy, 'manual', 'the synced copy says Manual');
   assert.deepEqual(synced.dials.map((d) => d.id), ['apfel', 'mango', 'apple', 'lost', 'arger', 'qux', 'oscar', 'zed'], 'the synced copy has the new order');
+}
+
+// the Google account shown beside "sign in again": the middle of the address stays hidden
+{
+  assert.equal(maskEmail('jane.doe42@example.com'), 'ja*****42@example.com', 'first 2 and last 2 characters of the local part, full domain');
+  assert.equal(maskEmail('abcde@x.com'), 'ab*****de@x.com', '5 characters is long enough for two at each end');
+  assert.equal(maskEmail('abcd@x.com'), 'a*****@x.com', '4 characters keep only the first');
+  assert.equal(maskEmail('a@x.com'), 'a*****@x.com', '1 character keeps itself');
+  assert.equal(maskEmail('a@b@c.com'), 'a*****@c.com', 'the last @ splits local part from domain');
+  for (const bad of ['', 'no-at-sign', '@x.com', 'a@', undefined, null, 42]) assert.equal(maskEmail(bad), '', `no usable address: ${String(bad)}`);
+  assert.ok(!maskEmail('jane.doe42@example.com').includes('ne.do'), 'the middle is not leaked');
 }
 
 console.log('all tests passed');

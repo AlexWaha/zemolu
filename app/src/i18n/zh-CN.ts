@@ -25,6 +25,7 @@ export const zhCN: Table = {
   'grid.emptyMenuOnly': '还没有快捷方式。在任意网页上右键点击，然后选择“{menu}”。',
 
   'banner.driveExpired': 'Google Drive 备份已暂停：登录已过期。',
+  'banner.driveExpiredAccount': 'Google Drive 备份已暂停：登录已过期。账号：{account}',
   'banner.dismiss': '忽略',
 
   'groups.more': '更多分组',
@@ -174,6 +175,7 @@ export const zhCN: Table = {
   'backup.driveConnect': '连接 Google Drive',
   'backup.driveLast': '上次备份：{date}',
   'backup.driveNone': '暂无备份',
+  'backup.driveAccount': '账号：{account}',
   'backup.surplusNotice': {
     other: '有 {count} 个较早的备份超出了“保留数量”限制。',
   },
