@@ -10,7 +10,7 @@ import { dragging } from './sortable.ts';
 import * as store from './store.ts';
 import { remoteIncomplete } from './sync.ts';
 
-export type SyncMeta = { last?: number; bytes?: number; error?: string | null };
+export type SyncMeta = { lastJson?: string; last?: number; bytes?: number; error?: string | null };
 /** Sync banners the user closed: `partial` is the `at` of the incomplete remote board it was closed for. */
 export type SyncDismissed = { partial?: number; full?: true };
 export type Kind = 'light' | 'dark';

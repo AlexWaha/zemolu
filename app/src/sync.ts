@@ -4,7 +4,7 @@
 import { chunksSize, compactForSync, type RawState, SYNC_QUOTA, toChunks, uid } from './format.ts';
 import { loadState, loadThumbs, normalizeStored, saveState, thumbKey } from './store.ts';
 
-type SyncMeta = { lastJson?: string; last?: number; bytes?: number; error?: string | null };
+type SyncMeta = { lastJson?: string; chosen?: boolean; last?: number; bytes?: number; error?: string | null };
 type RemoteMeta = { chunks: number; length: number; device: string; at: number };
 
 const local = chrome.storage.local;
@@ -55,17 +55,23 @@ export function remoteIncomplete(all: Record<string, unknown>, me: string, now =
 }
 
 /**
- * `force` rewrites every chunk even when the board is unchanged. It never uploads a default board made by an
- * install with no state, and never overwrites a board another device saved that was not pulled yet (complete or
- * still arriving). Only the device that wrote the remote meta force-pushes over an incomplete remote.
+ * A device that has never applied any board (no lastJson) does not push over another device's board, complete or still
+ * arriving: pull or a restore applies it first. `force` (rewrite every chunk even when the board is unchanged) is
+ * stricter: it also skips when the other device's board is not the one this device last applied, and never uploads a
+ * default board made by an install with no state. `userChose` is the user's explicit import or restore: this board
+ * replaces the remote one. It is recorded as `chosen` before uploading and stays until an upload succeeds, so a failed
+ * upload is retried by later plain pushes and pull does not replace the board meanwhile.
  */
-export async function push(force = false) {
-  if (force) {
-    if (!(await local.get('state')).state) return;
-    const meta = (await sync.get<{ 'sd:meta'?: RemoteMeta }>('sd:meta'))['sd:meta'];
-    if (meta && meta.device !== (await deviceId())) {
+export async function push(force = false, userChose = false) {
+  if (force && !(await local.get('state')).state) return;
+  if (userChose) await setSyncMeta({ chosen: true });
+  const meta = (await sync.get<{ 'sd:meta'?: RemoteMeta }>('sd:meta'))['sd:meta'];
+  if (!userChose && meta && meta.device !== (await deviceId())) {
+    const { lastJson, chosen } = await syncMeta();
+    if (!lastJson && !chosen) return;
+    if (force) {
       const remote = await readRemote();
-      if (!remote || remote.json !== (await syncMeta()).lastJson) return;
+      if (!remote || remote.json !== lastJson) return;
     }
   }
   const json = JSON.stringify(compactForSync(await loadState()));
@@ -87,13 +93,15 @@ export async function push(force = false) {
   } catch (e) {
     return setSyncMeta({ error: (e as Error).message });
   }
-  await setSyncMeta({ lastJson: json, last: Date.now(), bytes, error: null });
+  await setSyncMeta({ lastJson: json, chosen: false, last: Date.now(), bytes, error: null });
 }
 
 /** Apply a board saved by another device; keep this device's previews and active group. */
 export async function pull() {
   const remote = await readRemote();
-  if (!remote || remote.meta.device === (await deviceId()) || remote.json === (await syncMeta()).lastJson) return;
+  if (!remote || remote.meta.device === (await deviceId())) return;
+  const { lastJson, chosen } = await syncMeta();
+  if (chosen || remote.json === lastJson) return; // the user's imported board wins until it is uploaded
 
   const incoming = parseState(remote.json);
   const current = await loadState();

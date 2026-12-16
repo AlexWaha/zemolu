@@ -8,6 +8,7 @@ import { shrinkImage } from './image.ts';
 import { fetchIcon } from './site.ts';
 import { backupMeta, bgData, board, cloudList, currentGroupId, groupBgs, loadAll, partialAt, setBg, setGroupBg, settingsOpen, settingsTab, setThumb, syncDismissed, thumbs, update, wantedLang } from './state.ts';
 import * as store from './store.ts';
+import { push as pushToSync } from './sync.ts';
 import { confirm } from './ui/Confirm.tsx';
 import { toast } from './ui/toast.ts';
 
@@ -165,6 +166,7 @@ async function applyImport(json: unknown) {
   const groups = t('phrase.groups', { count: data.state.groups.length });
   if (!(await confirm(t('confirm.replaceBoard', { tiles, groups }), t('confirm.replaceButton')))) return;
   await store.replaceAll(data);
+  await pushToSync(true, true).catch(() => {}); // the user chose this board: it replaces what browser sync holds
   await loadAll();
   await dismissSyncNotice('partial');
   toast(t('toast.imported'));
