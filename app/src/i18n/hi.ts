@@ -27,6 +27,7 @@ export const hi: Table = {
   'banner.driveExpired': 'Google Drive बैकअप रोका गया है: साइन-इन की अवधि समाप्त हो गई है।',
   'banner.driveExpiredAccount': 'Google Drive बैकअप रोका गया है: साइन-इन की अवधि समाप्त हो गई है। खाता: {account}',
   'banner.dismiss': 'खारिज करें',
+  'banner.openBackup': 'बैकअप खोलें',
 
   'groups.more': 'और समूह',
   'groups.add': 'समूह जोड़ें',
@@ -169,6 +170,9 @@ export const hi: Table = {
   'backup.syncWaiting': 'पहले सिंक की प्रतीक्षा',
   'backup.syncHint': 'टाइल, समूह और सेटिंग आपके ब्राउज़र खाते के साथ सिंक होती हैं और दोबारा इंस्टॉल करने के बाद वापस आ जाती हैं। पूर्वावलोकन सिंक नहीं होते।',
   'backup.syncUsage': '{total} में से {used} इस्तेमाल हुआ।',
+  'backup.syncPartial': 'आंशिक रूप से पहुँचा',
+  'backup.syncPartialText': 'आपके दूसरे डिवाइस की टाइल और समूह ब्राउज़र सिंक से केवल आंशिक रूप से पहुँचे हैं। उन्हें Google Drive से बहाल करें या निर्यात की गई फ़ाइल आयात करें।',
+  'backup.syncNearFull': 'ब्राउज़र सिंक लगभग भर चुका है, इसलिए नए डिवाइस को सभी टाइल शायद न मिलें। Google Drive बैकअप चालू करें या निर्यात का उपयोग करें।',
 
   'backup.driveNotConfigured': 'कॉन्फ़िगर नहीं है',
   'backup.driveNotConnected': 'कनेक्ट नहीं है',

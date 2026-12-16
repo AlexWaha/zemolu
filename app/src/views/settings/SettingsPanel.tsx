@@ -1,8 +1,8 @@
 import type { JSX } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useRef } from 'preact/hooks';
 import { loadCloudList, resetSettings } from '../../actions.ts';
 import { type Key, t } from '../../i18n/index.ts';
-import { backupMeta, previewKind, settingsOpen } from '../../state.ts';
+import { backupMeta, previewKind, settingsOpen, settingsTab } from '../../state.ts';
 import { Button, GhostButton } from '../../ui/Button.tsx';
 import { Icon, type IconName } from '../../ui/Icon.tsx';
 import { cx } from '../../ui/util.ts';
@@ -30,7 +30,7 @@ export const closeSettings = () => {
 /** Side panel with all settings. Every change is saved right away. */
 export function SettingsPanel() {
   const open = settingsOpen.value;
-  const [tab, setTab] = useState('layout');
+  const tab = settingsTab.value;
   const { Pane } = TABS.find((x) => x.id === tab)!;
 
   useEffect(() => {
@@ -69,7 +69,7 @@ export function SettingsPanel() {
 
         <div class="tabs" role="tablist">
           {TABS.map((x) => (
-            <button key={x.id} class={cx('tab', x.id === tab && 'active')} data-tab={x.id} onClick={() => setTab(x.id)}>
+            <button key={x.id} class={cx('tab', x.id === tab && 'active')} data-tab={x.id} onClick={() => (settingsTab.value = x.id)}>
               <Icon name={x.icon} />{t(x.label)}
             </button>
           ))}

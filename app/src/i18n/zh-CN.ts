@@ -27,6 +27,7 @@ export const zhCN: Table = {
   'banner.driveExpired': 'Google Drive 备份已暂停：登录已过期。',
   'banner.driveExpiredAccount': 'Google Drive 备份已暂停：登录已过期。账号：{account}',
   'banner.dismiss': '忽略',
+  'banner.openBackup': '前往备份',
 
   'groups.more': '更多分组',
   'groups.add': '添加分组',
@@ -169,6 +170,9 @@ export const zhCN: Table = {
   'backup.syncWaiting': '等待首次同步',
   'backup.syncHint': '快捷方式、分组和设置会随浏览器账号同步，重新安装后可恢复。预览不会同步。',
   'backup.syncUsage': '已使用 {used}，共 {total}。',
+  'backup.syncPartial': '仅部分同步',
+  'backup.syncPartialText': '另一台设备上的快捷方式和分组只有一部分通过浏览器同步到达。请从 Google Drive 恢复，或导入已导出的文件。',
+  'backup.syncNearFull': '浏览器同步空间几乎已满，新设备可能收不到全部快捷方式。请开启 Google Drive 备份，或使用导出功能。',
 
   'backup.driveNotConfigured': '未配置',
   'backup.driveNotConnected': '未连接',

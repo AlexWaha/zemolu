@@ -27,6 +27,7 @@ export const ko: Table = {
   'banner.driveExpired': '로그인이 만료되어 Google Drive 백업이 일시중지되었습니다.',
   'banner.driveExpiredAccount': '로그인이 만료되어 Google Drive 백업이 일시중지되었습니다. 계정: {account}',
   'banner.dismiss': '닫기',
+  'banner.openBackup': '백업 열기',
 
   'groups.more': '그룹 더보기',
   'groups.add': '그룹 추가',
@@ -169,6 +170,9 @@ export const ko: Table = {
   'backup.syncWaiting': '첫 동기화 대기 중',
   'backup.syncHint': '타일, 그룹, 설정이 브라우저 계정과 함께 동기화되며 재설치 후에도 복원됩니다. 미리보기는 동기화되지 않습니다.',
   'backup.syncUsage': '{total} 중 {used} 사용 중입니다.',
+  'backup.syncPartial': '일부만 도착함',
+  'backup.syncPartialText': '다른 기기의 타일과 그룹이 브라우저 동기화로 일부만 도착했습니다. Google Drive에서 복원하거나 내보낸 파일을 가져오세요.',
+  'backup.syncNearFull': '브라우저 동기화가 거의 가득 차서 새 기기에 모든 타일이 전달되지 않을 수 있습니다. Google Drive 백업을 켜거나 내보내기를 사용하세요.',
 
   'backup.driveNotConfigured': '구성되지 않음',
   'backup.driveNotConnected': '연결되지 않음',

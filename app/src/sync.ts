@@ -23,16 +23,35 @@ async function syncMeta(): Promise<SyncMeta> {
 
 const setSyncMeta = async (patch: SyncMeta) => local.set({ syncMeta: { ...(await syncMeta()), ...patch } });
 
-async function readRemote() {
-  const all = await sync.get(null);
-  const meta = all['sd:meta'] as RemoteMeta | undefined;
-  if (!meta) return null;
+/** The JSON of the remote board, or null while a chunk is missing or the joined length differs from the meta. */
+function joinChunks(all: Record<string, unknown>, meta: RemoteMeta): string | null {
   let json = '';
   for (let i = 0; i < meta.chunks; i++) {
     if (typeof all['sd:' + i] !== 'string') return null; // still arriving from another device
     json += all['sd:' + i];
   }
-  return json.length === meta.length ? { meta, json } : null;
+  return json.length === meta.length ? json : null;
+}
+
+async function readRemote() {
+  const all = await sync.get(null);
+  const meta = all['sd:meta'] as RemoteMeta | undefined;
+  if (!meta) return null;
+  const json = joinChunks(all, meta);
+  return json === null ? null : { meta, json };
+}
+
+/** How long another device's board may keep arriving before the page calls it incomplete. */
+export const INCOMPLETE_AFTER = 5 * 60 * 1000;
+
+/**
+ * Another device's board that is missing chunks. `wait` is how long until it counts as incomplete (0 = incomplete now),
+ * capped so a far-future clock of the other device cannot produce a huge timer. Null when there is nothing to report.
+ */
+export function remoteIncomplete(all: Record<string, unknown>, me: string, now = Date.now()): { at: number; wait: number } | null {
+  const meta = all['sd:meta'] as RemoteMeta | undefined;
+  if (!meta || meta.device === me || joinChunks(all, meta) !== null) return null;
+  return { at: meta.at, wait: Math.min(Math.max(meta.at + INCOMPLETE_AFTER - now, 0), INCOMPLETE_AFTER) };
 }
 
 /**
@@ -90,7 +109,7 @@ export async function pull() {
   const keep = new Set(incoming.dials.map((d) => d.id));
   const orphans = current.dials.filter((d) => !keep.has(d.id)).map((d) => thumbKey(d.id));
   if (orphans.length) await local.remove(orphans);
-  await setSyncMeta({ lastJson: remote.json, last: Date.now(), error: null });
+  await setSyncMeta({ lastJson: remote.json, last: Date.now(), bytes: chunksSize(toChunks(remote.json)), error: null });
   await saveState(incoming);
 }
 
@@ -99,7 +118,7 @@ export async function restoreIfEmpty() {
   if ((await local.get('state')).state) return false;
   const remote = await readRemote();
   if (!remote) return false;
-  await setSyncMeta({ lastJson: remote.json, last: Date.now(), error: null });
+  await setSyncMeta({ lastJson: remote.json, last: Date.now(), bytes: chunksSize(toChunks(remote.json)), error: null });
   await saveState(parseState(remote.json));
   return true;
 }

@@ -27,6 +27,7 @@ export const uk: Table = {
   'banner.driveExpired': 'Резервне копіювання в Google Drive призупинено: увійдіть знову.',
   'banner.driveExpiredAccount': 'Резервне копіювання в Google Drive призупинено: увійдіть знову в обліковий запис {account}',
   'banner.dismiss': 'Приховати',
+  'banner.openBackup': 'До налаштувань',
 
   'groups.more': 'Інші групи',
   'groups.add': 'Додати групу',
@@ -169,6 +170,9 @@ export const uk: Table = {
   'backup.syncWaiting': 'Очікує першої синхронізації',
   'backup.syncHint': 'Плитки, групи й налаштування прив’язані до облікового запису браузера та повертаються після перевстановлення. Прев’ю не синхронізуються.',
   'backup.syncUsage': 'Використано {used} із {total}.',
+  'backup.syncPartial': 'Отримано не повністю',
+  'backup.syncPartialText': 'Плитки й групи з іншого пристрою прийшли через синхронізацію браузера лише частково. Відновіть їх із Google Drive або імпортуйте файл експорту.',
+  'backup.syncNearFull': 'Місце для синхронізації браузера майже закінчилося, тому новий пристрій може отримати не всі плитки. Увімкніть резервне копіювання в Google Drive або скористайтеся експортом.',
 
   'backup.driveNotConfigured': 'Не налаштовано',
   'backup.driveNotConnected': 'Не підключено',

@@ -5,7 +5,7 @@ import { surplusFor } from '../../backup.ts';
 import * as drive from '../../drive.ts';
 import { BACKUP_KEEP_OPTIONS, type BackupKeep, SYNC_QUOTA } from '../../format.ts';
 import { formatLocale, type Key, t, tMsg } from '../../i18n/index.ts';
-import { backupMeta, cloudList, maskedAccount, setSetting, settings, syncMeta } from '../../state.ts';
+import { backupMeta, cloudList, maskedAccount, partialAt, setSetting, settings, syncMeta, syncNearFull } from '../../state.ts';
 import { Button } from '../../ui/Button.tsx';
 import { Hint } from '../../ui/Field.tsx';
 import { FileButton } from '../../ui/FileButton.tsx';
@@ -53,9 +53,12 @@ function Card({ id, icon, name, status, dot, children }: { id: string; icon: Ico
 
 function SyncCard() {
   const m = syncMeta.value;
+  const partial = partialAt.value !== null;
   return (
-    <Card id="syncBox" icon="sync" name={t('backup.syncName')} dot={m.error ? 'bad' : m.last ? 'ok' : ''}
-      status={m.error ? t('backup.syncFailed') : m.last ? t('backup.syncDone', { date: fmtDate(m.last) }) : t('backup.syncWaiting')}>
+    <Card id="syncBox" icon="sync" name={t('backup.syncName')} dot={partial || m.error ? 'bad' : m.last ? 'ok' : ''}
+      status={partial ? t('backup.syncPartial') : m.error ? t('backup.syncFailed') : m.last ? t('backup.syncDone', { date: fmtDate(m.last) }) : t('backup.syncWaiting')}>
+      {partial && <p class="drive-error">{t('backup.syncPartialText')}</p>}
+      {syncNearFull.value && <p class="drive-warn">{t('backup.syncNearFull')}</p>}
       {m.error && <p class="drive-error">{tMsg(m.error, { used: fmtSize(m.bytes ?? 0), total: fmtSize(SYNC_QUOTA) })}</p>}
       <Hint>
         {t('backup.syncHint')}

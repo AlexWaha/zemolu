@@ -375,6 +375,8 @@ export function fromSpeedDial2(src: any, home = 'Home', group = 'Group', languag
 // ---------- browser sync (chrome.storage.sync: 100 KB total, 8 KB per item) ----------
 
 export const SYNC_QUOTA = 100 * 1024;
+/** From this size the sync card and the banner warn that the board may not reach another device. */
+export const SYNC_WARN_BYTES = SYNC_QUOTA * 0.8;
 // Observed (2026-12-16 report): items near 8 KB were stored locally but did not reach a second device.
 // Not a documented Chrome limit; chunks stay at half of the 8192 byte item quota (minus room for the key name).
 const SYNC_ITEM_MAX = 4096 - 64;

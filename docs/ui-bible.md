@@ -37,6 +37,8 @@ Rule: `ui/` never imports from `views/`, `state.ts` or `actions.ts`. `views/` ma
   (the board is replaced by every storage change).
 - UI state that is not saved (editor open, theme preview, busy buttons) is a signal in `state.ts` when
   several components need it, otherwise `useState` in the component.
+  `settingsTab` is one (the banners open the Backup tab); `partialAt` is not saved either: it is read from
+  `chrome.storage.sync` (`refreshPartial()` on load and on every sync change), the only page state that is.
 
 ## Tokens (styles/base.css)
 
