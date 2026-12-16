@@ -77,6 +77,8 @@ export const en = {
 
   // Banner text when the Google Drive sign-in expired and automatic backup is paused. Banner message, one or two lines.
   'banner.driveExpired': 'Google Drive backup is paused: sign-in expired.',
+  // Same banner when the connected Google account is known, so the user can pick the right one in the Google account chooser. {account} is the account email with the middle hidden, for example ja*****42@example.com: keep it as is, never translate or reformat it. Keep "Google Drive". Banner message, one or two lines.
+  'banner.driveExpiredAccount': 'Google Drive backup is paused: sign-in expired. Account: {account}',
   // Button in the banner that hides the warning. Button. Aim for 14 chars or fewer.
   'banner.dismiss': 'Dismiss',
 
@@ -389,6 +391,8 @@ export const en = {
   'backup.driveLast': 'Last backup {date}',
   // Status line when connected and no backup exists yet. Status line. Aim for 24 chars or fewer.
   'backup.driveNone': 'No backups yet',
+  // Line in the Google Drive card showing which Google account is connected. {account} is the account email with the middle hidden, for example ja*****42@example.com: keep it as is, never translate or reformat it. Status line, one line.
+  'backup.driveAccount': 'Account: {account}',
   // Notice when more backups exist than the Keep limit. "Keep" is the label of the control backup.keepLabel, name it the same way. Notice, up to two lines.
   'backup.surplusNotice': {
     one: '{count} older backup is over your Keep limit.',

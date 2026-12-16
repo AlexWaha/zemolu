@@ -25,6 +25,7 @@ export const tr: Table = {
   'grid.emptyMenuOnly': 'Henüz kutucuk yok. Herhangi bir sayfaya sağ tıklayıp “{menu}” öğesini seçin.',
 
   'banner.driveExpired': 'Google Drive yedeklemesi duraklatıldı: oturum açma süresi doldu.',
+  'banner.driveExpiredAccount': 'Google Drive yedeklemesi duraklatıldı: oturum açma süresi doldu. Hesap: {account}',
   'banner.dismiss': 'Gizle',
 
   'groups.more': 'Diğer gruplar',
@@ -174,6 +175,7 @@ export const tr: Table = {
   'backup.driveConnect': 'Google Drive’a bağlan',
   'backup.driveLast': 'Son yedek: {date}',
   'backup.driveNone': 'Henüz yedek yok',
+  'backup.driveAccount': 'Hesap: {account}',
   'backup.surplusNotice': {
     one: '{count} eski yedek “Sakla” sınırını aşıyor.',
     other: '{count} eski yedek “Sakla” sınırını aşıyor.',

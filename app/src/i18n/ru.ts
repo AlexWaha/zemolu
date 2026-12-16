@@ -25,6 +25,7 @@ export const ru: Table = {
   'grid.emptyMenuOnly': 'Плиток пока нет. Щёлкните правой кнопкой мыши на любой странице и выберите «{menu}».',
 
   'banner.driveExpired': 'Резервное копирование в Google Drive приостановлено: войдите снова.',
+  'banner.driveExpiredAccount': 'Резервное копирование в Google Drive приостановлено: войдите снова в аккаунт {account}',
   'banner.dismiss': 'Скрыть',
 
   'groups.more': 'Другие группы',
@@ -174,6 +175,7 @@ export const ru: Table = {
   'backup.driveConnect': 'Подключить Google Drive',
   'backup.driveLast': 'Последняя копия: {date}',
   'backup.driveNone': 'Копий пока нет',
+  'backup.driveAccount': 'Аккаунт: {account}',
   'backup.surplusNotice': {
     one: '{count} старая копия превышает лимит «Хранить».',
     few: '{count} старые копии превышают лимит «Хранить».',

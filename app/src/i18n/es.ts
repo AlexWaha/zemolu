@@ -21,6 +21,7 @@ export const es: Table = {
   'grid.emptyCorner': 'Aún no hay accesos directos. Pulsa + o haz clic derecho en cualquier página y elige “{menu}”.',
   'grid.emptyMenuOnly': 'Aún no hay accesos directos. Haz clic derecho en cualquier página y elige “{menu}”.',
   'banner.driveExpired': 'La copia en Google Drive está en pausa: la sesión ha caducado.',
+  'banner.driveExpiredAccount': 'La copia en Google Drive está en pausa: la sesión ha caducado. Cuenta: {account}',
   'banner.dismiss': 'Descartar',
   'groups.more': 'Más grupos',
   'groups.add': 'Añadir grupo',
@@ -156,6 +157,7 @@ export const es: Table = {
   'backup.driveConnect': 'Conectar Google Drive',
   'backup.driveLast': 'Última copia {date}',
   'backup.driveNone': 'Aún no hay copias',
+  'backup.driveAccount': 'Cuenta: {account}',
   'backup.surplusNotice': {
     one: '{count} copia antigua supera el límite de “Conservar”.',
     many: '{count} copias antiguas superan el límite de “Conservar”.',

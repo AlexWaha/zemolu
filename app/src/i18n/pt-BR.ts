@@ -21,6 +21,7 @@ export const ptBR: Table = {
   'grid.emptyCorner': 'Nenhum atalho ainda. Pressione + ou clique com o botão direito em qualquer página e escolha “{menu}”.',
   'grid.emptyMenuOnly': 'Nenhum atalho ainda. Clique com o botão direito em qualquer página e escolha “{menu}”.',
   'banner.driveExpired': 'O backup no Google Drive está pausado: o login expirou.',
+  'banner.driveExpiredAccount': 'O backup no Google Drive está pausado: o login expirou. Conta: {account}',
   'banner.dismiss': 'Dispensar',
   'groups.more': 'Mais grupos',
   'groups.add': 'Adicionar grupo',
@@ -156,6 +157,7 @@ export const ptBR: Table = {
   'backup.driveConnect': 'Conectar ao Google Drive',
   'backup.driveLast': 'Último backup {date}',
   'backup.driveNone': 'Nenhum backup ainda',
+  'backup.driveAccount': 'Conta: {account}',
   'backup.surplusNotice': {
     one: '{count} backup antigo excede o seu limite definido em “Manter”.',
     many: '{count} backups antigos excedem o seu limite definido em “Manter”.',

@@ -25,6 +25,7 @@ export const pl: Table = {
   'grid.emptyMenuOnly': 'Brak kafelków. Kliknij prawym przyciskiem myszy dowolną stronę i wybierz „{menu}”.',
 
   'banner.driveExpired': 'Kopia zapasowa na Google Drive jest wstrzymana: logowanie wygasło.',
+  'banner.driveExpiredAccount': 'Kopia zapasowa na Google Drive jest wstrzymana: logowanie wygasło. Konto: {account}',
   'banner.dismiss': 'Ukryj',
 
   'groups.more': 'Więcej grup',
@@ -174,6 +175,7 @@ export const pl: Table = {
   'backup.driveConnect': 'Połącz z Google Drive',
   'backup.driveLast': 'Ostatnia kopia: {date}',
   'backup.driveNone': 'Brak kopii zapasowych',
+  'backup.driveAccount': 'Konto: {account}',
   'backup.surplusNotice': {
     one: '{count} starsza kopia przekracza limit „Przechowuj”.',
     few: '{count} starsze kopie przekraczają limit „Przechowuj”.',

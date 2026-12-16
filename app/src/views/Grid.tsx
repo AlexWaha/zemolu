@@ -3,7 +3,7 @@ import { groupDials, moveDial, offerManualOrder, sortDials } from '../actions.ts
 import { t } from '../i18n/index.ts';
 import { WORKER_STRINGS } from '../i18n/lang.ts';
 import { dragging, fadeIn, justDropped, reduced, slide, useSortable } from '../sortable.ts';
-import { backupMeta, board, currentGroupId, dialEditor, settingsOpen, wantedLang } from '../state.ts';
+import { backupMeta, board, currentGroupId, dialEditor, maskedAccount, settingsOpen, wantedLang } from '../state.ts';
 import { Icon } from '../ui/Icon.tsx';
 import './Grid.css';
 import { Tile } from './Tile.tsx';
@@ -198,8 +198,8 @@ export function Grid() {
       else if (Math.abs(from[0] - now.get(id)![0]) > 1) own(slide(el, from[0] - now.get(id)![0], 0));
     }
   });
-  // the banner above the grid comes and goes with the backup state; it renders in its own pass, so refit once that has settled
-  useEffect(() => void refit(), [backupMeta.value]);
+  // the banner above the grid comes and goes with the backup state, and the masked account text can add a line to it; it renders in its own pass, so refit once that has settled
+  useEffect(() => void refit(), [backupMeta.value, maskedAccount.value]);
   useEffect(() => {
     let frame = 0;
     const onResize = () => {

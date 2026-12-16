@@ -25,6 +25,7 @@ export const id: Table = {
   'grid.emptyMenuOnly': 'Belum ada pintasan. Klik kanan halaman mana pun lalu pilih “{menu}”.',
 
   'banner.driveExpired': 'Pencadangan Google Drive dijeda: sesi masuk telah berakhir.',
+  'banner.driveExpiredAccount': 'Pencadangan Google Drive dijeda: sesi masuk telah berakhir. Akun: {account}',
   'banner.dismiss': 'Sembunyikan',
 
   'groups.more': 'Grup lainnya',
@@ -174,6 +175,7 @@ export const id: Table = {
   'backup.driveConnect': 'Hubungkan Google Drive',
   'backup.driveLast': 'Cadangan terakhir {date}',
   'backup.driveNone': 'Belum ada cadangan',
+  'backup.driveAccount': 'Akun: {account}',
   'backup.surplusNotice': {
     other: '{count} cadangan lama melebihi batas “Pertahankan”.',
   },

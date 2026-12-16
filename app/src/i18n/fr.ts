@@ -21,6 +21,7 @@ export const fr: Table = {
   'grid.emptyCorner': 'Aucun raccourci pour l\'instant. Appuyez sur + ou faites un clic droit sur une page et choisissez « {menu} ».',
   'grid.emptyMenuOnly': 'Aucun raccourci pour l\'instant. Faites un clic droit sur une page et choisissez « {menu} ».',
   'banner.driveExpired': 'La sauvegarde Google Drive est suspendue : la connexion a expiré.',
+  'banner.driveExpiredAccount': 'La sauvegarde Google Drive est suspendue : la connexion a expiré. Compte : {account}',
   'banner.dismiss': 'Ignorer',
   'groups.more': 'Autres groupes',
   'groups.add': 'Ajouter un groupe',
@@ -156,6 +157,7 @@ export const fr: Table = {
   'backup.driveConnect': 'Connecter Google Drive',
   'backup.driveLast': 'Dernière sauvegarde {date}',
   'backup.driveNone': 'Aucune sauvegarde',
+  'backup.driveAccount': 'Compte : {account}',
   'backup.surplusNotice': {
     one: '{count} ancienne sauvegarde dépasse votre limite « Conserver ».',
     many: '{count} anciennes sauvegardes dépassent votre limite « Conserver ».',
