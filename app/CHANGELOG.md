@@ -6,6 +6,11 @@ Versions follow [Semantic Versioning](https://semver.org/). The version in `publ
 
 ### Added
 - When Google asks you to sign in to Drive again, the banner and the Google Drive card in Settings now name the account Zemolu was connected with, partly hidden (for example ja*****42@example.com), so with several Google accounts you know which one to pick. The card shows the account whenever Drive is connected. An account connected with a version older than 0.10.2 shows no name until you reconnect.
+- A device whose board arrived from browser sync only partly now says so after 5 minutes, in the sync card and in a banner that opens the Backup tab, and suggests restoring from Google Drive or importing a file.
+- From 80% of the browser sync space, the sync card and a banner warn that a new device may not receive the whole board, and suggest Google Drive backup or Export.
+
+### Fixed
+- Browser sync now reaches your other devices when the board is large: before, a second device could wait for the first sync forever while the first one said "Synced". After this update the device that saved the board sends it again once, in a form that arrives.
 
 ## 0.11.1 - 2026-12-10
 
