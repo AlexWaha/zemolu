@@ -324,9 +324,35 @@ const sd2 = {
   assert.equal(chunks.join(''), big);
   assert.ok(chunks.length > 1);
   for (const [i, ch] of chunks.entries()) {
-    assert.ok(('sd:' + i).length + new TextEncoder().encode(JSON.stringify(ch)).length <= 8192, 'chunk fits one item in UTF-8 bytes');
+    assert.ok(('sd:' + i).length + new TextEncoder().encode(JSON.stringify(ch)).length <= 4096, 'chunk stays within half of the item quota in UTF-8 bytes');
+    assert.equal(new TextDecoder().decode(new TextEncoder().encode(ch)), ch, 'no pair of surrogates is cut in two');
   }
+  const ascii = toChunks('x'.repeat(20000));
+  assert.ok(ascii.length >= 5, 'plain ASCII is split too');
+  assert.equal(ascii.join(''), 'x'.repeat(20000), 'ASCII chunks rejoin exactly');
+  for (const [i, ch] of ascii.entries()) assert.ok(('sd:' + i).length + new TextEncoder().encode(JSON.stringify(ch)).length <= 4096, `ASCII chunk ${i} fits 4096 bytes incl. its key`);
   assert.equal(chunksSize(toChunks('abc')), 'sd:0'.length + 5);
+
+  // Pathological input still terminates, fits and rejoins: lone high surrogates and control characters (6 bytes each once escaped)
+  for (const text of ['\ud83d'.repeat(10000), '\u0001'.repeat(10000)]) {
+    const parts = toChunks(text);
+    assert.equal(parts.join(''), text, 'pathological chunks rejoin exactly');
+    for (const [i, ch] of parts.entries()) assert.ok(('sd:' + i).length + new TextEncoder().encode(JSON.stringify(ch)).length <= 4096, `pathological chunk ${i} fits 4096 bytes`);
+  }
+
+  // Every size and alignment of the multi-byte pieces: Cyrillic (2 bytes), emoji (4 bytes, a surrogate pair), quotes and backslashes (escaped to 2)
+  const enc = new TextEncoder();
+  for (const piece of ['Привет, мир ', '😀', 'ab😀', '\\"', 'é"\\😀я']) {
+    for (let lead = 0; lead < 8; lead++) {
+      const text = JSON.stringify('x'.repeat(lead) + piece.repeat(4000));
+      const parts = toChunks(text);
+      assert.equal(parts.join(''), text, 'chunks rejoin exactly: ' + piece + ' lead ' + lead);
+      for (const [i, ch] of parts.entries()) {
+        assert.ok(('sd:' + i).length + enc.encode(JSON.stringify(ch)).length <= 4096, `chunk ${i} of ${piece} lead ${lead} fits 4096 bytes`);
+        assert.equal(new TextDecoder().decode(enc.encode(ch)), ch, 'no cut surrogate pair');
+      }
+    }
+  }
 }
 
 // 0.1.0 default background colors migrate to the 0.2.0 palette, custom ones stay

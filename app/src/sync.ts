@@ -35,9 +35,22 @@ async function readRemote() {
   return json.length === meta.length ? { meta, json } : null;
 }
 
-export async function push() {
+/**
+ * `force` rewrites every chunk even when the board is unchanged. It never uploads a default board made by an
+ * install with no state, and never overwrites a board another device saved that was not pulled yet (complete or
+ * still arriving). Only the device that wrote the remote meta force-pushes over an incomplete remote.
+ */
+export async function push(force = false) {
+  if (force) {
+    if (!(await local.get('state')).state) return;
+    const meta = (await sync.get<{ 'sd:meta'?: RemoteMeta }>('sd:meta'))['sd:meta'];
+    if (meta && meta.device !== (await deviceId())) {
+      const remote = await readRemote();
+      if (!remote || remote.json !== (await syncMeta()).lastJson) return;
+    }
+  }
   const json = JSON.stringify(compactForSync(await loadState()));
-  if (json === (await syncMeta()).lastJson) return;
+  if (!force && json === (await syncMeta()).lastJson) return;
 
   const chunks = toChunks(json);
   const bytes = chunksSize(chunks);
