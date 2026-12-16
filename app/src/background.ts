@@ -25,6 +25,8 @@ chrome.runtime.onInstalled.addListener(async ({ reason, previousVersion }) => {
   }
   if (reason === 'update') migrateMeta(previousVersion).catch(warn('Backup meta migration failed:'));
   await browserSync.restoreIfEmpty().catch(warn('Sync restore failed:'));
+  // chunks are smaller since 0.11.2: re-upload the board once, on the update from an older version
+  if (reason === 'update' && previousVersion && older(previousVersion, '0.11.2')) browserSync.push(true).catch(warn('Sync push failed:'));
   checkBackup();
 });
 // Chrome may drop alarms when the browser restarts, and installs from before this version have a 6 h one.

@@ -375,7 +375,9 @@ export function fromSpeedDial2(src: any, home = 'Home', group = 'Group', languag
 // ---------- browser sync (chrome.storage.sync: 100 KB total, 8 KB per item) ----------
 
 export const SYNC_QUOTA = 100 * 1024;
-const SYNC_ITEM_MAX = 8192 - 64; // room for the key name
+// Observed (2026-12-16 report): items near 8 KB were stored locally but did not reach a second device.
+// Not a documented Chrome limit; chunks stay at half of the 8192 byte item quota (minus room for the key name).
+const SYNC_ITEM_MAX = 4096 - 64;
 
 /** Board without images and per-device fields, small enough for browser sync. */
 export function compactForSync(state: State) {
@@ -405,8 +407,9 @@ const jsonBytes = (v: unknown) => utf8.encode(JSON.stringify(v)).length;
 export function toChunks(str: string): string[] {
   const out = [];
   for (let i = 0; i < str.length;) {
-    let n = Math.min(7000, str.length - i);
+    let n = Math.min(3500, str.length - i);
     while (jsonBytes(str.slice(i, i + n)) > SYNC_ITEM_MAX) n -= 250;
+    if (i + n < str.length && /[\ud800-\udbff]/.test(str[i + n - 1])) n--; // never cut a surrogate pair in two
     out.push(str.slice(i, i + n));
     i += n;
   }

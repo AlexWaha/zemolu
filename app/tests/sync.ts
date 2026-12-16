@@ -58,6 +58,104 @@ const at = meta.at;
 await sync.push();
 assert.equal(syncArea.data()['sd:meta'].at, at);
 
+// A forced push rewrites every chunk of an unchanged board (an update re-uploads the board in smaller chunks)
+syncArea.data()['sd:0'] = 'damaged';
+await sync.push();
+assert.equal(syncArea.data()['sd:0'], 'damaged', 'unchanged board: normal push writes nothing');
+await sync.push(true);
+assert.notEqual(syncArea.data()['sd:0'], 'damaged', 'forced push rewrites the chunks');
+assert.equal(syncArea.data()['sd:meta'].chunks, meta.chunks);
+
+// A forced push does not overwrite a complete board that another device saved and this one has not pulled yet
+{
+  const { toChunks } = await import('../src/format.ts');
+  const saved = structuredClone(syncArea.data());
+  const other = JSON.parse(Array.from({ length: saved['sd:meta'].chunks }, (_, i) => saved['sd:' + i]).join(''));
+  other.dials.length = 5;
+  const otherJson = JSON.stringify(other);
+  const otherChunks = toChunks(otherJson);
+  const writeOther = () => {
+    const data = syncArea.data();
+    for (const k of Object.keys(data)) delete data[k];
+    data['sd:meta'] = { chunks: otherChunks.length, length: otherJson.length, device: 'another-device', at: 1 };
+    otherChunks.forEach((c, i) => (data['sd:' + i] = c));
+  };
+  writeOther();
+  const untouched = structuredClone(syncArea.data());
+  await sync.push(true);
+  assert.deepEqual(syncArea.data(), untouched, 'forced push leaves a complete board from another device for pull to apply');
+
+  // the same remote of another device but still arriving (a chunk is missing): not overwritten either
+  writeOther();
+  delete syncArea.data()['sd:' + (otherChunks.length - 1)];
+  const arriving = structuredClone(syncArea.data());
+  await sync.push(true);
+  assert.deepEqual(syncArea.data(), arriving, 'forced push leaves an incomplete remote of another device untouched');
+
+  // an incomplete remote written by this device itself (the damage this fix heals): the forced push rewrites it
+  const ownDevice = (await local.get('deviceId')).deviceId;
+  writeOther();
+  syncArea.data()['sd:meta'].device = ownDevice;
+  delete syncArea.data()['sd:' + (otherChunks.length - 1)];
+  await sync.push(true);
+  const healed = syncArea.data();
+  assert.equal(healed['sd:meta'].device, ownDevice);
+  assert.equal(
+    Array.from({ length: healed['sd:meta'].chunks }, (_, i) => healed['sd:' + i]).join('').length,
+    healed['sd:meta'].length,
+    'own incomplete remote is rewritten complete',
+  );
+
+  // the other device's board was already pulled (it is this device's lastJson): the forced push rewrites it
+  writeOther();
+  await local.set({ syncMeta: { ...(await local.get('syncMeta')).syncMeta, lastJson: otherJson } });
+  await sync.push(true);
+  assert.equal(syncArea.data()['sd:meta'].device, (await local.get('deviceId')).deviceId, 'a pulled remote board is not protected');
+
+  // no local board: the forced push writes nothing
+  const before = structuredClone(syncArea.data());
+  const keep = (await local.get('state')).state;
+  await local.remove('state');
+  await sync.push(true);
+  assert.deepEqual(syncArea.data(), before, 'forced push without a local board writes nothing');
+  await local.set({ state: keep });
+
+  // restore the state the next sections expect
+  await local.set({ syncMeta: { ...(await local.get('syncMeta')).syncMeta, lastJson: undefined } });
+  await sync.push(true);
+}
+
+// An older version reads the new chunks: it needs only sd:meta and sd:0..N-1 as strings, joined to meta.length
+{
+  const all = syncArea.data();
+  let joined = '';
+  for (let i = 0; i < all['sd:meta'].chunks; i++) {
+    assert.equal(typeof all['sd:' + i], 'string');
+    assert.ok(('sd:' + i).length + new TextEncoder().encode(JSON.stringify(all['sd:' + i])).length <= 4096, 'sd:' + i + ' within half of the item quota');
+    joined += all['sd:' + i];
+  }
+  assert.equal(joined.length, all['sd:meta'].length);
+  assert.equal(JSON.parse(joined).dials.length, 120);
+}
+
+// The board shrinks: keys above the new chunk count are removed; it grows back: they are written again
+{
+  const full = await store.loadState();
+  const chunkKeys = () => Object.keys(syncArea.data()).filter((k) => /^sd:\d+$/.test(k));
+  const before = syncArea.data()['sd:meta'].chunks;
+  const small = structuredClone(full);
+  small.dials.length = 10;
+  await store.saveState(small);
+  await sync.push();
+  const after = syncArea.data()['sd:meta'].chunks;
+  assert.ok(after < before, 'fewer chunks for a smaller board');
+  assert.equal(chunkKeys().length, after, 'no stale higher-index keys');
+  await store.saveState(full);
+  await sync.push();
+  assert.equal(syncArea.data()['sd:meta'].chunks, before, 'growing back restores the chunk count');
+  assert.equal(chunkKeys().length, before);
+}
+
 // Device B is a fresh install: board comes back from sync
 use('b');
 assert.equal(await sync.restoreIfEmpty(), true);
