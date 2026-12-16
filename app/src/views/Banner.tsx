@@ -1,7 +1,7 @@
 import { connectDrive, dismissSyncNotice, dismissWarning, openBackupSettings } from '../actions.ts';
 import { FOLDER_NAME } from '../drive.ts';
 import { t, tMsg } from '../i18n/index.ts';
-import { backupMeta, board, maskedAccount, partialAt, settingsOpen, syncDismissed, syncNearFull } from '../state.ts';
+import { backupMeta, maskedAccount, partialAt, settingsOpen, syncDismissed, syncMeta, syncNearFull } from '../state.ts';
 import { Button } from '../ui/Button.tsx';
 import './Banner.css';
 
@@ -14,13 +14,14 @@ export function Banner() {
   const dismissed = syncDismissed.value;
   // The incomplete board comes first: tiles are missing now, and the Drive sign-in banner cannot be dismissed
   if (partial !== null) {
-    const empty = board.value.dials.length === 0;
-    if (empty || dismissed.partial !== partial) {
+    // A device that never synced cannot dismiss: its edits would be replaced when the remote board arrives
+    const canDismiss = !!syncMeta.value.lastJson;
+    if (!canDismiss || dismissed.partial !== partial) {
       return (
         <div id="banner" class="banner" inert={inert}>
           <span>{t('backup.syncPartialText')}</span>
           <Button onClick={openBackupSettings}>{t('banner.openBackup')}</Button>
-          {!empty && <Button onClick={() => dismissSyncNotice('partial')}>{t('banner.dismiss')}</Button>}
+          {canDismiss && <Button onClick={() => dismissSyncNotice('partial')}>{t('banner.dismiss')}</Button>}
         </div>
       );
     }

@@ -125,6 +125,121 @@ assert.equal(syncArea.data()['sd:meta'].chunks, meta.chunks);
   await sync.push(true);
 }
 
+// A plain push never overwrites another device's board this device has not applied (task-0038)
+{
+  const { toChunks } = await import('../src/format.ts');
+  const saved = structuredClone(syncArea.data());
+  const remoteJson = Array.from({ length: saved['sd:meta'].chunks }, (_, i) => saved['sd:' + i]).join('');
+  const remoteChunks = toChunks(remoteJson);
+  const writeRemote = (device: string, missingLast = false) => {
+    const data = syncArea.data();
+    for (const k of Object.keys(data)) delete data[k];
+    data['sd:meta'] = { chunks: remoteChunks.length, length: remoteJson.length, device, at: 1 };
+    remoteChunks.forEach((c, i) => (data['sd:' + i] = c));
+    if (missingLast) delete data['sd:' + (remoteChunks.length - 1)];
+    return structuredClone(data);
+  };
+
+  // fresh device: it never applied a board, the page saved a default one; a complete remote of another device is not overwritten
+  use('b');
+  await store.saveState(emptyState());
+  let untouched = writeRemote('another-device');
+  await sync.push();
+  assert.deepEqual(syncArea.data(), untouched, 'fresh device, complete foreign remote: nothing written');
+
+  // the same device after its first edit
+  const edited = emptyState();
+  edited.dials.push({ id: uid(), groupId: edited.groups[0].id, title: 'First edit', url: 'https://first.example', visits: 0, createdAt: 1 });
+  await store.saveState(edited);
+  await sync.push();
+  assert.deepEqual(syncArea.data(), untouched, 'fresh device after its first edit: nothing written');
+
+  // remote still arriving (a chunk is missing)
+  untouched = writeRemote('another-device', true);
+  await sync.push();
+  assert.deepEqual(syncArea.data(), untouched, 'fresh device, incomplete foreign remote: nothing written');
+  assert.equal((await local.get('syncMeta')).syncMeta, undefined, 'a skipped push records neither an error nor a lastJson');
+
+  // the device applied the remote (pull sets lastJson): the next edit is pushed
+  writeRemote('another-device');
+  await sync.pull();
+  const applied = await store.loadState();
+  applied.dials[0].title = 'Edited after pull';
+  await store.saveState(applied);
+  await sync.push();
+  assert.equal(syncArea.data()['sd:meta'].device, (await local.get('deviceId')).deviceId, 'applied remote: the edit is pushed');
+
+  // a device that already synced pushes even when the remote changed since (the guard only protects a device that never applied a board)
+  const syncedJson = (await local.get('syncMeta')).syncMeta.lastJson;
+  writeRemote('another-device', true);
+  applied.dials[0].title = 'Edited over a changed remote';
+  await store.saveState(applied);
+  await sync.push();
+  assert.equal(syncArea.data()['sd:meta'].device, (await local.get('deviceId')).deviceId, 'synced device, changed remote: the edit is pushed');
+  assert.notEqual((await local.get('syncMeta')).syncMeta.lastJson, syncedJson);
+
+  // the board equals lastJson and the remote is another device's: a plain push is a no-op, the explicit push replaces the remote
+  writeRemote('another-device');
+  const ownJson = (await local.get('syncMeta')).syncMeta.lastJson;
+  await sync.push();
+  assert.equal(syncArea.data()['sd:meta'].device, 'another-device', 'unchanged board: plain push writes nothing');
+  await sync.push(true, true);
+  const replaced = syncArea.data();
+  assert.equal(replaced['sd:meta'].device, (await local.get('deviceId')).deviceId, 'explicit push over a foreign remote writes our sd:meta');
+  assert.equal(Array.from({ length: replaced['sd:meta'].chunks }, (_, i) => replaced['sd:' + i]).join(''), ownJson, 'the remote now holds our board');
+
+  // the remote was written by this device itself, even incomplete: pushing is allowed
+  writeRemote((await local.get('deviceId')).deviceId, true);
+  applied.dials[0].title = 'Edited again';
+  await store.saveState(applied);
+  await sync.push();
+  const own = syncArea.data();
+  assert.equal(Array.from({ length: own['sd:meta'].chunks }, (_, i) => own['sd:' + i]).join('').length, own['sd:meta'].length, 'own incomplete remote is healed by a plain push');
+
+  // an explicit import or restore replaces a foreign remote, complete or incomplete, and the board is written under this device
+  for (const missingLast of [false, true]) {
+    writeRemote('another-device', missingLast);
+    await store.replaceAll({ state: edited, thumbs: {}, bg: null });
+    await sync.push(true, true);
+    const mine = syncArea.data();
+    assert.equal(mine['sd:meta'].device, (await local.get('deviceId')).deviceId, 'the explicit push writes our sd:meta');
+    assert.equal(
+      JSON.parse(Array.from({ length: mine['sd:meta'].chunks }, (_, i) => mine['sd:' + i]).join('')).dials[0].title,
+      'First edit',
+      'the imported board is what browser sync holds',
+    );
+  }
+
+  // the upload of an imported board fails: the choice survives, pull keeps the board, the next plain push uploads it and clears the choice
+  devices.b.reset();
+  await store.replaceAll({ state: edited, thumbs: {}, bg: null });
+  writeRemote('another-device');
+  const realSet = syncArea.set;
+  syncArea.set = async () => {
+    syncArea.set = realSet;
+    throw new Error('sync write failed');
+  };
+  await sync.push(true, true);
+  let chosenMeta = (await local.get('syncMeta')).syncMeta;
+  assert.equal(chosenMeta.chosen, true, 'failed upload: the user choice is kept');
+  assert.equal(chosenMeta.error, 'sync write failed');
+  await sync.pull();
+  assert.equal((await store.loadState()).dials[0].title, 'First edit', 'pull does not replace the chosen board');
+  await sync.push();
+  const uploaded = syncArea.data();
+  assert.equal(uploaded['sd:meta'].device, (await local.get('deviceId')).deviceId, 'the next plain push uploads the chosen board');
+  chosenMeta = (await local.get('syncMeta')).syncMeta;
+  assert.equal(chosenMeta.chosen, false, 'a successful upload clears the choice');
+  assert.equal(chosenMeta.error, null);
+
+  // leave device b as a fresh install for the next sections and put the shared area back
+  devices.b.reset();
+  use('a');
+  const data = syncArea.data();
+  for (const k of Object.keys(data)) delete data[k];
+  Object.assign(data, saved);
+}
+
 // An older version reads the new chunks: it needs only sd:meta and sd:0..N-1 as strings, joined to meta.length
 {
   const all = syncArea.data();
