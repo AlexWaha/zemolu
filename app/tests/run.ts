@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  addPageGroup, addPageMenu, adoptPreview, applyLook, buildBackup, byName, chunksSize, columnsOf, compactForSync, DARK_THEMES, DEFAULT_SETTINGS, type Dial, emptyState, fromSpeedDial2, gapOf, isBackupDue, isInterstitial, LIGHT_THEMES, maskEmail, type MsgError, normalizeState, older, pageMetaPatch, parseImport, planRotation, refusalRewrite, serializeBackup, shouldClearNeedsAuth, shownOrder, type State, SYNC_QUOTA, toChunks, toManualOrder, urlMatches,
+  addPageGroup, addPageMenu, adoptPreview, applyLook, buildBackup, byName, chunksSize, columnsOf, compactForSync, DARK_THEMES, DEFAULT_SETTINGS, type Dial, emptyState, fromSpeedDial2, gapOf, isBackupDue, isInterstitial, LIGHT_THEMES, maskEmail, moveIn, type MsgError, normalizeState, older, onColor, pageMetaPatch, parseImport, planRotation, presetOf, refusalRewrite, schemeChange, serializeBackup, shouldClearNeedsAuth, shownOrder, STYLE_RADIUS, STYLE_SCHEME, styleChange, STYLES, type State, SYNC_QUOTA, toChunks, toManualOrder, urlMatches,
 } from '../src/format.ts';
 import { REFUSALS, SIGN_IN_AGAIN } from '../src/drive.ts';
 import { resolveLang, WORKER_STRINGS } from '../src/i18n/lang.ts';
@@ -101,9 +101,37 @@ const sd2 = {
     { ...base, id: 'd4', groupId: home.id, title: 'Custom', url: 'https://d.example', thumb: 'custom', image: 'https://img.example/d.png' },
     { ...base, id: 'd5', groupId: 'missing-group', title: 'Orphan', url: 'https://e.example', thumb: 'capture', thumbAt: 5 },
   );
-  const back = parseImport(JSON.parse(serializeBackup(state))).state;
-  assert.equal(back.groups.length, 3, 'empty and styled groups survive');
+  // the backup reads the board through normalizeState, which has given the orphan a group by then
+  const back = parseImport(JSON.parse(serializeBackup(normalizeState(state)))).state;
+  assert.equal(back.groups.length, 4, 'empty and styled groups survive, plus the one for the orphan');
   assert.equal(back.dials.length, 5, 'every tile kind survives, an orphan does not block the backup');
+}
+
+// Tiles whose group was lost (a tab reorder in 0.10.0 to 0.11.3 deleted the groups under "more") come back in one group
+{
+  const tile = (id: string, groupId?: unknown) => ({ id, groupId, title: id, url: `https://${id}.example`, visits: 0, createdAt: 1 }) as Dial;
+  const ids = (s: State, groupId: string) => s.dials.filter((d) => d.groupId === groupId).map((d) => d.id).join();
+  const groups = [{ id: 'g', title: 'G' }];
+  const raw = { groups, dials: [tile('a', 'lost1'), tile('b', 'g'), tile('c', 'lost2'), tile('d', 'lost3'), tile('e', 'lost1')] };
+  const once = normalizeState(raw, 'Home', 'Back');
+  assert.deepEqual(once.groups, [...groups, { id: 'restored', title: 'Back' }], 'one group, at the end');
+  assert.equal(ids(once, 'restored'), 'a,c,d,e', 'all of them, in their stored order');
+  assert.equal(ids(once, 'g'), 'b');
+  assert.equal(raw.dials[0].groupId, 'lost1', 'the input is not changed');
+  assert.deepEqual(normalizeState(once, 'Home', 'Other'), once, 'running it again changes nothing');
+  assert.deepEqual(normalizeState(raw, 'Home', 'Back'), once, 'the same result every time');
+  assert.equal(normalizeState(raw).groups[1].title, 'Restored', 'no argument: Restored');
+
+  const joined = normalizeState({ groups: [{ id: 'restored', title: 'Mine' }, ...groups], dials: [tile('a', 'restored'), tile('b', 'lost')] });
+  assert.deepEqual(joined.groups.map((x) => x.title), ['Mine', 'G'], 'an existing group keeps its place and name');
+  assert.equal(ids(joined, 'restored'), 'a,b');
+
+  assert.deepEqual(normalizeState({ groups, dials: [tile('a', 'g')] }).groups, groups, 'no orphans, no group');
+  assert.equal(ids(normalizeState({ groups, dials: [tile('a'), tile('b', 7)] }), 'restored'), 'a,b', 'a missing or non-text groupId is lost too');
+  assert.equal(normalizeState({ groups, dials: [null as never] }).groups.length, 1, 'a junk entry is left to the structure check');
+
+  const imported = parseImport({ app: 'zemolu', state: raw }, 'Home', 'Group', 'auto', 'Wieder');
+  assert.equal(imported.state.groups[1].title, 'Wieder', 'parseImport passes the name on (a 0.11.3 backup with orphans)');
 }
 
 // The structure check of a backup names the tile or group and the field that is wrong, in English, as the parameter of msg.importBadStructure
@@ -671,6 +699,117 @@ if (process.argv[2]) {
   assert.equal(maskEmail('a@b@c.com'), 'a*****@c.com', 'the last @ splits local part from domain');
   for (const bad of ['', 'no-at-sign', '@x.com', 'a@', undefined, null, 42]) assert.equal(maskEmail(bad), '', `no usable address: ${String(bad)}`);
   assert.ok(!maskEmail('jane.doe42@example.com').includes('ne.do'), 'the middle is not leaked');
+}
+
+// board styles (spec-0002 FR-1, FR-2, FR-5a, FR-7)
+{
+  const styled = (style: unknown) => normalizeState({ ...emptyState(), settings: { style } as never }).settings.style;
+  for (const style of STYLES) assert.equal(styled(style), style);
+  for (const junk of ['neon', '', null, 1, 'toString']) assert.equal(styled(junk), 'classic');
+  assert.equal(DEFAULT_SETTINGS.style, 'classic');
+  assert.deepEqual(STYLES.map((s) => STYLE_RADIUS[s]), [12, 28, 3, 0, 24, 0]);
+  assert.deepEqual(styleChange('terminal'), { style: 'terminal', radius: 0 });
+  assert.deepEqual(schemeChange('classic'), { theme: 'light', lightTheme: 'zemolu' });
+  assert.deepEqual(schemeChange('glass'), { theme: 'dark', darkTheme: 'aurora' });
+  assert.deepEqual(schemeChange('calm'), { theme: 'light', lightTheme: 'sand' });
+  assert.deepEqual(schemeChange('brutal'), { theme: 'light', lightTheme: 'paper' });
+  assert.deepEqual(schemeChange('tactile'), { theme: 'light', lightTheme: 'lilac' });
+  assert.deepEqual(schemeChange('terminal'), { theme: 'dark', darkTheme: 'neon' });
+  for (const style of STYLES) {
+    const { kind, id } = STYLE_SCHEME[style];
+    assert.ok(Object.hasOwn(kind === 'light' ? LIGHT_THEMES : DARK_THEMES, id), style + ': its scheme is a preset');
+  }
+  // an update from an older version keeps what the user set
+  const old = normalizeState({ ...emptyState(), settings: { radius: 7, shadow: false, titleAlign: 'right' } }).settings;
+  assert.deepEqual([old.radius, old.shadow, old.titleAlign, old.style], [7, false, 'right', 'classic']);
+  const calm: State = { ...emptyState(), settings: { ...DEFAULT_SETTINGS, style: 'calm' } };
+  assert.equal(compactForSync(calm).settings.style, 'calm');
+  assert.equal(parseImport(JSON.parse(serializeBackup(calm))).state.settings.style, 'calm');
+}
+
+// presets (FR-9, FR-10b) and their text contrast (FR-17)
+{
+  assert.equal(LIGHT_THEMES.sand.accent, '#ae5d19');
+  assert.equal(LIGHT_THEMES.sand.navActive, '#ae5d19');
+  assert.equal(LIGHT_THEMES.lilac.accent, '#7447c9');
+  assert.equal(DARK_THEMES.aurora.accent, '#e58bd0');
+  assert.equal(DARK_THEMES.neon.accent, '#c5f04a');
+  const luminance = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+    .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+  const contrast = (a: string, b: string) => {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  };
+  const presets = [...Object.entries(LIGHT_THEMES), ...Object.entries(DARK_THEMES)];
+  assert.equal(presets.length, 9);
+  for (const [id, p] of presets) {
+    for (const [pair, fg, bg] of [
+      ['text/surface', p.text, p.surface], ['text/bg', p.text, p.bg], ['navText/navBg', p.navText, p.navBg],
+      ['on accent', onColor(p.accent), p.accent], ['on navActive', onColor(p.navActive), p.navActive],
+    ]) assert.ok(contrast(fg, bg) >= 4.5, `${id} ${pair}: ${contrast(fg, bg).toFixed(2)}`);
+  }
+}
+
+// a setting this version cannot read (newer version, edited file) must never stop the page before it renders
+{
+  const load = (settings: object, group: object = {}) => normalizeState({ groups: [{ id: 'g', title: 'G', ...group }], settings: settings as never });
+  for (const junk of ['sepia', 'toString', '', null, 1, {}]) assert.equal(load({ theme: junk }).settings.theme, 'auto');
+  assert.equal(load({ theme: 'dark' }).settings.theme, 'dark');
+
+  const strings = (p: object | undefined) => Object.keys(LIGHT_THEMES.zemolu).every((k) => typeof (p as Record<string, unknown>)[k] === 'string');
+  for (const junk of [null, 'x', 5, { bg: null, surface: 5, accent: {}, navActive: [] }]) {
+    const s = load({ customLight: junk, customDark: junk }).settings;
+    assert.ok(strings(s.customLight) && strings(s.customDark), JSON.stringify(junk));
+  }
+  for (const junk of ['x', 5, { bg: '#000000', accent: null }]) {
+    assert.ok(strings(load({}, { theme: 'custom', palette: junk }).groups[0].palette), JSON.stringify(junk));
+  }
+  const own = { ...DARK_THEMES.neon, later: 1 };
+  assert.deepEqual(load({}, { theme: 'custom', palette: own }).groups[0].palette, own, 'a good palette and fields of a newer version stay');
+  assert.equal(load({}, { theme: 'dark:later' }).groups[0].theme, 'dark:later');
+
+  // only #rrggbb reaches the page: a color goes into CSS, where url() would be fetched
+  for (const junk of ['url(https://example.com/x.png)', 'red', '#abc', '#12345', '#1234567', ' #123456', '#12345g', '']) {
+    const s = load({ customLight: { accent: junk }, customDark: { navBg: junk } }, { theme: 'custom', palette: { ...LIGHT_THEMES.sand, bg: junk } });
+    assert.deepEqual([s.settings.customLight.accent, s.settings.customDark.navBg, s.groups[0].palette!.bg], [LIGHT_THEMES.zemolu.accent, DARK_THEMES.zemolu.navBg, LIGHT_THEMES.zemolu.bg], junk);
+  }
+  assert.equal(load({ customLight: { bg: '#ABCDEF' } }).settings.customLight.bg, '#ABCDEF');
+  assert.equal(load({ bgColorLight: 'url(https://example.com/x.png)' }).settings.customLight.bg, LIGHT_THEMES.zemolu.bg, 'the background color of 0.5 too');
+
+  // preset names of a newer version stay in the data (FR-10); looking one up finds nothing instead of a method of Object
+  const kept = load({ lightTheme: 'constructor', darkTheme: 'later' }).settings;
+  assert.deepEqual([kept.lightTheme, kept.darkTheme], ['constructor', 'later']);
+  assert.equal(presetOf('dark', 'neon'), DARK_THEMES.neon);
+  for (const [kind, id] of [['light', 'toString'], ['light', '__proto__'], ['dark', 'later'], ['dim', 'neon'], ['constructor', 'name'], ['light', { toString: 1 }]]) {
+    assert.equal(presetOf(kind, id), undefined, JSON.stringify([kind, id]));
+  }
+
+  for (const junk of ['abc', null, {}, { toString: 1 }, -1, Number.NaN]) assert.equal(load({ radius: junk }).settings.radius, DEFAULT_SETTINGS.radius);
+  assert.equal(load({ radius: 1e9 }).settings.radius, 32);
+  assert.equal(load({ radius: 0 }).settings.radius, 0);
+}
+
+// a drop moves the dragged one only; the order it reports can be older than the list and name only a part of it (task-0049)
+{
+  const list = (ids: string) => [...ids].map((id) => ({ id }));
+  const move = (items: string, id: string, order: string) => moveIn(list(items), id, [...order]).map((x) => x.id).join('');
+  assert.equal(move('abc', 'c', 'cab'), 'cab', 'to the front');
+  assert.equal(move('abc', 'a', 'bac'), 'bac', 'to the middle');
+  // tabs: A to H, the bar shows A, B and H, the others are under "more"
+  assert.equal(move('ABCDEFGH', 'B', 'BAH'), 'BACDEFGH', 'the second tab before the first');
+  assert.equal(move('ABCDEFGH', 'A', 'BAH'), 'BACDEFGH', 'the first tab after the second');
+  assert.equal(move('ABCDE', 'E', 'EAB'), 'EABCD', 'the far tab to the front: B stays in the bar');
+  assert.equal(move('ABCDE', 'A', 'BEA'), 'BCDEA', 'the first tab to the end');
+  // changes that arrived during the drag
+  assert.equal(move('axbc', 'c', 'cab'), 'caxb', 'an added one stays by its neighbour');
+  assert.equal(move('abd', 'a', 'bcad'), 'bad', 'the one before is gone: after the one before that');
+  assert.equal(move('abd', 'd', 'dcab'), 'dab', 'the one after is gone: before the next one');
+  assert.equal(move('bac', 'c', 'abc'), 'bca', 'another reorder of the rest stays: it lands after the one it was dropped behind');
+  assert.equal(move('ab', 'c', 'cab'), 'ab', 'the dragged one is gone');
+  const items = list('ab');
+  moveIn(items, 'b', ['b', 'a']);
+  assert.equal(items[0].id, 'a', 'the list itself is not reordered');
 }
 
 console.log('all tests passed');

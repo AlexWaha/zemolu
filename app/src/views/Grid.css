@@ -1,12 +1,18 @@
+/* Structure of the board, shared by every style: layout, sizes, visibility and the states that carry meaning.
+   The look of a style is in styles/boards/<style>.css. */
+
 .board {
+  display: flex;
+  flex-direction: column;
   flex: 1;
   padding: 12px 24px 48px;
 }
 
-.board.centered { display: flex; align-items: center; }
+.board.centered { justify-content: center; }
 body.nav-bottom .board { padding-top: 24px; padding-bottom: 24px; }
 
 .grid {
+  position: relative; /* the offset parent of the tiles: Grid.tsx measures their places from it */
   display: grid;
   --max-cols: 12; /* the most columns at this window width; fitGrid reads it */
   --grid-cols: min(var(--cols), var(--max-cols)); /* the columns of a full row */
@@ -32,7 +38,6 @@ body.nav-bottom .board { padding-top: 24px; padding-bottom: 24px; }
   color: var(--on-bg);
   text-decoration: none;
   cursor: pointer;
-  outline: none;
   touch-action: none;
 }
 
@@ -45,52 +50,87 @@ body.nav-bottom .board { padding-top: 24px; padding-bottom: 24px; }
   container-type: size; /* the icon and emoji size from the picture (cqw, cqh), so a small tile never clips them */
   border-radius: var(--radius);
   background-color: var(--surface);
-  background-position: center;
-  background-size: cover;
-  background-repeat: no-repeat;
-  box-shadow: var(--tile-shadow);
-  transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease);
 }
 
-/* soft light sweep on hover */
-.thumb::after {
-  content: '';
+/* screenshot, og:image or own image */
+.shot {
   position: absolute;
   inset: 0;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 55%);
-  opacity: 0;
-  transition: opacity 0.25s;
-  pointer-events: none;
+  background: center / cover no-repeat;
 }
 
 .tile-title {
-  overflow: hidden;
-  padding: 0 2px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
   font-size: 13px;
   font-weight: 500;
-  text-align: center;
+}
+
+.tile-name,
+.tile-host {
+  min-width: 0;
+  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  transition: color 0.2s;
 }
 
-:root[data-tone='image'] .tile-title { text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
-
-@media (hover: hover) {
-  .tile:hover .thumb { transform: translateY(-4px); box-shadow: 0 0 0 2px var(--accent), var(--tile-shadow-hover); }
-  .tile:hover .thumb::after { opacity: 1; }
-  .tile:hover .tile-title { color: var(--on-bg-hover); }
+.tile-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: min(var(--radius), 4px);
+  object-fit: contain;
 }
 
-.tile:active .thumb { transform: scale(0.96); transition-duration: 0.1s; }
-.tile:focus-visible .thumb { box-shadow: 0 0 0 3px var(--accent), var(--tile-shadow-hover); }
+/* a style shows the parts it uses */
+.tile-icon,
+.tile-host { display: none; }
+/* an icon or fallback tile already shows its site icon large; this outweighs a style that turns the small one on */
+.thumb:is(.icon, .fallback) + .tile-title > .tile-icon { display: none; }
 
-body.no-shadow .thumb { box-shadow: 0 0 0 1px var(--line); }
-body.no-shadow .tile:hover .thumb { box-shadow: 0 0 0 2px var(--accent); }
+/* the user's title settings outrank every style */
+.tile-title { justify-content: center !important; text-align: center !important; }
+body.title-left .tile-title { justify-content: flex-start !important; text-align: left !important; }
+body.title-right .tile-title { justify-content: flex-end !important; text-align: right !important; }
+body.hide-titles .tile-title,
+body.hide-hosts .tile-host { display: none !important; }
 
-body.title-left .tile-title { text-align: left; }
-body.title-right .tile-title { text-align: right; }
-body.hide-titles .tile-title { display: none; }
+/* heading (Brutal) and status line (Terminal), rendered only for those styles */
+.board-title {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  width: 100%;
+  max-width: var(--grid-max, var(--maxw)); /* Fit narrows the grid, the heading follows */
+  margin: 0 auto 16px;
+  line-height: 1.2;
+}
+
+.board-title span {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.board-title small { flex: none; }
+.board.fit .board-title { max-height: 64px; overflow: hidden; }
+.board.fit .board-title span { -webkit-line-clamp: 1; }
+
+.board-status {
+  display: flex;
+  gap: 16px;
+  padding: 4px 24px;
+  white-space: nowrap;
+}
+
+.board-status > * { overflow: hidden; text-overflow: ellipsis; }
+.board-status b { flex: none; max-width: 50%; }
+.board-status span { min-width: 0; }
 
 .thumb.fallback,
 .thumb.icon,
@@ -107,28 +147,22 @@ body.hide-titles .tile-title { display: none; }
   padding: min(8px, 10cqh);
   border-radius: 32%;
   background: #fff;
-  box-shadow: 0 2px 8px rgba(11, 38, 57, 0.12);
-  transition: transform 0.3s var(--ease);
 }
 
 .thumb .host {
   max-width: 90%;
   overflow: hidden;
   font-size: 12px;
-  color: var(--muted);
+  color: color-mix(in srgb, var(--text) 68%, var(--surface)); /* --muted is under 4.5:1 on the Sand surface */
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.thumb.icon img { width: min(38cqw, 96px, 68cqh); aspect-ratio: 1; object-fit: contain; transition: transform 0.3s var(--ease); }
+.thumb.icon img { width: min(38cqw, 96px, 68cqh); aspect-ratio: 1; object-fit: contain; }
 body.hide-hosts .thumb .host { display: none; }
 /* a 44px favicon + 8px gap + the 16px host line is 68px: below 70px the host line goes, as the picture would otherwise be clipped */
 @container (max-height: 69px) { .thumb .host { display: none; } }
-.thumb.emoji span:not(.host) { font-size: min(clamp(28px, 4.5vw, 64px), 68cqh); line-height: 1; transition: transform 0.3s var(--ease); }
-
-.tile:hover .thumb.fallback img,
-.tile:hover .thumb.icon img,
-.tile:hover .thumb.emoji span:not(.host) { transform: scale(1.08); }
+.thumb.emoji span:not(.host) { font-size: min(clamp(28px, 4.5vw, 64px), 68cqh); line-height: 1; }
 
 .empty {
   grid-column: 1 / -1;
@@ -157,11 +191,9 @@ body.is-dragging * { cursor: grabbing !important; user-select: none; }
   z-index: 50;
   margin: 0;
   pointer-events: none;
-  will-change: transform;
+  will-change: transform; /* sortable.ts moves it with transform: a style must not set transform, translate, rotate or scale on it */
   opacity: 0.95;
 }
-
-.drag-ghost .thumb { box-shadow: 0 0 0 2px var(--accent-2), 0 18px 40px rgba(0, 0, 0, 0.3); transform: rotate(-2deg) scale(1.04); }
 
 @keyframes tile-in { from { opacity: 0; transform: translateY(10px) scale(0.98); } }
 
@@ -171,8 +203,9 @@ body.is-dragging * { cursor: grabbing !important; user-select: none; }
 
 @media (max-width: 760px) {
   .grid { --max-cols: 3; --grid-gap: min(var(--gap), 14px); max-width: 100%; }
+  .board-title { max-width: var(--grid-max, 100%); } /* as wide as the grid */
   .board { padding: 8px 12px 32px; }
-  .board.centered { align-items: flex-start; }
+  .board.centered { justify-content: flex-start; }
 }
 
 @media (max-width: 480px) {
@@ -195,12 +228,7 @@ body.is-dragging * { cursor: grabbing !important; user-select: none; }
   place-items: center;
   background: color-mix(in srgb, var(--surface) 30%, transparent);
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--on-bg) 25%, transparent);
-  opacity: 0.7;
-  transition: opacity 0.2s, background 0.2s, transform 0.25s var(--ease);
 }
 
-.add-tile svg { width: 28px; height: 28px; transition: transform 0.3s var(--ease); }
-.add-tile:hover .thumb, .add-tile:focus-visible .thumb { opacity: 1; background: color-mix(in srgb, var(--surface) 55%, transparent); }
-.add-tile:hover svg { transform: rotate(90deg); }
-.add-tile:active .thumb { transform: scale(0.96); }
-.add-tile .thumb::after { display: none; }
+.add-tile svg { width: 28px; height: 28px; }
+.add-tile:hover .thumb, .add-tile:focus-visible .thumb { background: color-mix(in srgb, var(--surface) 55%, transparent); }

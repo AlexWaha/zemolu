@@ -1,0 +1,222 @@
+/* Liquid Glass board style. Glass is the control layer only: the menu, the buttons and the title capsule that lies on
+   the picture. The picture stays crisp. --lens (the refraction filter for the element's size) and --spec (its lit rim)
+   come from views/lens.ts; without them the glass is a plain blur. The wallpaper is views/Wallpaper.tsx.
+   Each pane is clear at the rim and filled densely in the middle (::after), where the text and icons are.
+   The menu and the buttons filter what is behind them; a title capsule filters a copy of its own tile's picture. */
+
+:root[data-style='glass'] {
+  --glass-spring: cubic-bezier(0.3, 1.5, 0.5, 1);
+  /* the menu and buttons follow the picture's corners: 28px gives round ones, 0 square ones */
+  --menu-radius: calc(var(--radius) * 1.15);
+  --glass-shadow: 0 10px 34px rgba(0, 0, 0, 0.18), 0 1px 4px rgba(0, 0, 0, 0.12);
+  --picture-shadow: 0 14px 36px rgba(0, 0, 0, 0.25);
+  body.no-shadow { --glass-shadow: 0 0 #0000; --picture-shadow: 0 0 #0000; }
+
+  /* how dense the middle of a pane is: text needs 4.5:1 over anything behind it, an icon 3:1 */
+  --menu-fill: 96%;
+  --button-fill: 89%;
+  &[data-theme='dark'] { --menu-fill: 89%; }
+
+  /* wallpaper: a light scheme paints it from the accent, a dark one from the surface */
+  .zm-wall {
+    --zm-wall: var(--accent);
+    --zm-l1: 0.88;
+    --zm-l2: 0.79;
+    --zm-l3: 0.71;
+    --zm-c: 0.08;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    stroke: none;
+  }
+  &[data-theme='dark'] .zm-wall {
+    --zm-wall: var(--surface);
+    --zm-l1: 0.27;
+    --zm-l2: 0.37;
+    --zm-l3: 0.47;
+    /* a nearly gray scheme keeps a nearly gray wallpaper */
+    --zm-c: clamp(0.025, calc(c * 1.6), 0.11);
+  }
+
+  /* the material */
+  :where(#groups, #addGroup, #openSettings, .fab, .tile-title) {
+    isolation: isolate;
+    border: 0;
+    background: var(--spec, linear-gradient(#0000, #0000)) 0 0 / 100% 100% no-repeat, var(--glass-tint);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2), inset 1px 1px 1px rgba(255, 255, 255, 0.45), var(--glass-shadow);
+  }
+  /* content moves under the menu and the buttons: they filter their backdrop, live */
+  :where(#groups, #addGroup, #openSettings, .fab) { backdrop-filter: var(--lens, blur(10px) saturate(1.6)); }
+  :where(#groups, #addGroup, #openSettings, .fab, .tile-title)::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: var(--fill-inset);
+    border-radius: inherit;
+    /* only the shadow paints, moved back over the pane: one soft-edged shape, no filter layer */
+    translate: -200vw 0;
+    box-shadow: 200vw 0 var(--fill-soft, 6px) var(--fill-spread, 3px) var(--glass-fill);
+    pointer-events: none;
+  }
+
+  /* menu */
+  .top { --nav-btn: calc(52px * var(--nav-scale)); padding-block: 18px; }
+  #groups {
+    --glass-tint: color-mix(in srgb, var(--nav-bg) 14%, transparent);
+    --glass-fill: color-mix(in srgb, var(--nav-bg) var(--menu-fill), transparent);
+    --fill-inset: 11px 13px;
+    --fill-soft: 10px;
+    --fill-spread: 5px;
+    gap: 4px;
+    padding: 5px;
+    border-radius: var(--menu-radius);
+  }
+  .group-tab { border-radius: max(0px, var(--menu-radius) - 5px); padding: 0.75em 1.5em; font-weight: 600; transition: background-color 0.3s; }
+  .group-tab:hover { background-color: color-mix(in srgb, var(--nav-text) 7%, transparent); }
+  .group-tab.more { padding-inline: 1em; }
+  .group-tab.active, .group-tab.drag-ghost {
+    color: var(--on-nav-active);
+    background-color: var(--nav-active);
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.55), inset 0 -1px 1px rgba(255, 255, 255, 0.25), var(--glass-shadow);
+  }
+  .group-tab.drop-into { color: var(--navy-800); background-color: var(--amber-300); box-shadow: 0 0 0 2px var(--accent-2); }
+  .group-tab.drag-ghost { box-shadow: 0 0 0 2px var(--accent-2), 0 10px 24px rgba(0, 0, 0, 0.3); }
+
+  :is(#addGroup, #openSettings, .fab) {
+    --glass-tint: color-mix(in srgb, var(--nav-bg) 14%, transparent);
+    --glass-fill: color-mix(in srgb, var(--nav-bg) var(--button-fill), transparent);
+    --fill-inset: 19%;
+    --fill-soft: 10px;
+    --fill-spread: 4px;
+    border-radius: var(--menu-radius);
+    transition: scale 0.4s var(--glass-spring);
+  }
+  :is(#addGroup, #openSettings, .fab):hover { --glass-tint: color-mix(in srgb, var(--nav-text) 16%, transparent); scale: 1.08; }
+  :is(#addGroup, #openSettings, .fab):active { scale: 0.94; transform: none; }
+  .fab { box-shadow: 0 0 0 1px var(--line-strong), inset 1px 1px 1px rgba(255, 255, 255, 0.45), var(--glass-shadow); }
+
+  /* tiles: the picture, and the title capsule on it */
+  .tile { --cap-gap: min(12px, 5%); border-radius: var(--radius); color: var(--text); }
+  .thumb { box-shadow: var(--picture-shadow); }
+  /* the lit edge of the pane the picture sits in; the picture itself is untouched */
+  .thumb::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22), inset 1px 1.5px 1px rgba(255, 255, 255, 0.5);
+    pointer-events: none;
+  }
+  &[data-theme='light'] .thumb::before { content: ''; position: absolute; z-index: 1; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent); pointer-events: none; }
+
+  .tile-title {
+    --glass-tint: color-mix(in srgb, var(--surface) 14%, transparent);
+    --glass-fill: color-mix(in srgb, var(--surface) 74%, transparent);
+    --fill-inset: 21% 8px;
+    position: absolute;
+    z-index: 1;
+    right: var(--cap-gap);
+    bottom: var(--cap-gap);
+    left: var(--cap-gap);
+    height: clamp(24px, 25%, 40px);
+    overflow: hidden; /* cuts the copy of the picture to the capsule */
+    padding: 0 14px 0 9px;
+    border-radius: calc(var(--radius) * 0.72);
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.5; /* Devanagari and CJK marks need the room */
+  }
+  .tile-icon { display: block; width: auto; height: min(24px, 66%); aspect-ratio: 1; border-radius: min(var(--radius), 7px); }
+
+  /* Under a capsule lies only its tile's still picture, so it needs no backdrop: it paints a copy of that picture in
+     the same box (views/lens.ts sets --copy-*) and filters the copy, which is rasterized once and then only moved. */
+  .shot,
+  .tile-title[data-copy]::before { background-position: center; background-size: cover; background-repeat: no-repeat; } /* one place: the copy must lie on the picture */
+  .tile-title[data-copy]::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    top: var(--copy-y);
+    left: var(--copy-x);
+    width: var(--copy-w);
+    height: var(--copy-h);
+    background-color: var(--surface); /* a see-through picture shows the tile's surface */
+    background-image: linear-gradient(var(--glass-tint), var(--glass-tint)), var(--copy-shot);
+    filter: var(--lens, blur(10px) saturate(1.6));
+    pointer-events: none;
+  }
+
+  /* the thin edge of a capsule over a picture: an inset shadow would lie under the copy */
+  .tile-title[data-copy] { outline: 1px solid rgba(255, 255, 255, 0.2); outline-offset: -1px; }
+
+  /* light or dark glass by what lies under the capsule */
+  .tile[data-under='dark'] .tile-title {
+    --glass-tint: rgba(0, 0, 0, 0.12);
+    --glass-fill: rgba(0, 0, 0, 0.52);
+    color: #fff;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  }
+  .tile[data-under='light'] .tile-title {
+    --glass-tint: rgba(255, 255, 255, 0.22);
+    --glass-fill: rgba(255, 255, 255, 0.52);
+    color: var(--navy-900);
+    text-shadow: 0 0 4px rgba(255, 255, 255, 0.7);
+  }
+  .tile[data-under='light'] .tile-title[data-copy] { outline-color: rgba(0, 0, 0, 0.1); }
+  /* dark site icons stay visible on dark glass */
+  .tile[data-under='dark'] .tile-icon,
+  &[data-theme='dark'] .tile:not([data-under]) .tile-icon { padding: 2px; background: rgba(255, 255, 255, 0.9); }
+
+  /* a tile without a picture: its icon or emoji stays clear of the capsule */
+  body:not(.hide-titles) .thumb:is(.icon, .emoji, .fallback):has(+ .tile-title) { padding-bottom: clamp(24px, calc(28% / (var(--ratio))), 46px); } /* 24px: the capsule's smallest height */
+  /* on a small tile the picture shrinks, so the address under it stays above the capsule (under 70px Grid.css drops it) */
+  @container (max-height: 99px) {
+    body:not(.hide-titles) .thumb:has(+ .tile-title) {
+      &.icon img { width: min(38cqw, 52cqh); }
+      &.fallback img { width: min(44px, 52cqh); height: min(44px, 52cqh); }
+      &.emoji span:not(.host) { font-size: min(clamp(28px, 4.5vw, 64px), 52cqh); }
+    }
+  }
+  /* those tiles have no icon in the capsule (Grid.css): even sides */
+  .thumb:is(.icon, .fallback) + .tile-title { padding-inline: 12px; }
+
+  /* only the picture zooms: the capsule's copy carries the lens and the rim, which must stay on the capsule */
+  .thumb { transition: scale 0.5s var(--glass-spring); }
+  @media (hover: hover) {
+    .tile:hover .thumb { scale: 1.035; }
+  }
+  .tile:active .thumb { scale: 0.97; }
+  body.is-dragging .tile .thumb { scale: 1; }
+  .tile:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 4px;
+    box-shadow: 0 0 0 9px color-mix(in srgb, var(--surface) 85%, transparent);
+  }
+  .tile.drag-ghost .thumb { box-shadow: 0 0 0 2px var(--accent-2), 0 24px 48px rgba(0, 0, 0, 0.4); }
+  /* no lens on the ghost: it moves every frame */
+  .tile.drag-ghost .tile-title[data-copy]::before { filter: blur(8px); }
+
+  /* "+" as the last tile: an empty pane of glass */
+  .add-tile { color: var(--text); }
+  .add-tile .thumb {
+    background: color-mix(in srgb, var(--surface) 62%, transparent);
+    backdrop-filter: blur(10px) saturate(1.6);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 50%, transparent), inset 1px 2px 1px rgba(255, 255, 255, 0.4), var(--picture-shadow);
+  }
+  .add-tile:hover .thumb, .add-tile:focus-visible .thumb { background: color-mix(in srgb, var(--surface) 84%, transparent); }
+
+  .grid .empty {
+    justify-self: center;
+    padding: 20px 28px;
+    border-radius: var(--menu-radius);
+    color: var(--text);
+    background: color-mix(in srgb, var(--surface) 84%, transparent);
+    box-shadow: inset 1px 1px 1px rgba(255, 255, 255, 0.45), var(--glass-shadow);
+    opacity: 1;
+  }
+
+  @media (max-width: 480px) {
+    .tile-title { gap: 6px; padding: 0 10px 0 7px; font-size: 12px; }
+  }
+}

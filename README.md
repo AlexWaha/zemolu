@@ -44,7 +44,9 @@
   most visited.
 - **Layout**: columns, width, spacing, fit to screen, centered tiles, tile shape and corners, titles and site addresses,
   the add button in the corner, as the last tile or hidden.
-- **Themes**: Auto follows the system, or always light or dark; three presets of each plus custom colours; a background
+- **Styles**: six looks of the board (Classic, Liquid Glass, Calm, Neobrutalism, Tactile, Terminal); every theme and
+  setting works in each.
+- **Themes**: Auto follows the system, or always light or dark; four light and five dark presets plus custom colours; a background
   image with dimming.
 - **15 languages**: English, Spanish, German, French, Russian, Ukrainian, Italian, Portuguese, Japanese, Simplified Chinese, Hindi, Turkish, Polish, Korean and Indonesian. Zemolu follows your browser language; pick another one in Settings > Look > Language (it applies at once). The setting also sets the language of the right-click "Add page to Zemolu" item and of the first group's name.
 - **Browser sync**: tiles, groups and settings follow your browser account and come back after a reinstall.
@@ -59,6 +61,10 @@
 </p>
 
 ## Screenshots
+
+<p align="center">
+  <img alt="The Zemolu new tab board with the same twelve sites in six styles: Classic, Liquid Glass, Calm, Neobrutalism, Tactile and Terminal" src="design/readme/styles.png" width="820">
+</p>
 
 | Light | Dark |
 |---|---|

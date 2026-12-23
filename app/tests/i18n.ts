@@ -286,10 +286,10 @@ for (const code of NON_EN) {
 // FR-28.10, FR-36: the worker strings
 {
   assert.deepEqual(Object.keys(WORKER_STRINGS), [...LANGUAGES]);
-  assert.deepEqual(WORKER_STRINGS.en, { ctxAddPage: 'Add page to Zemolu', defaultGroup: 'Home', groupFallback: 'Group' });
+  assert.deepEqual(WORKER_STRINGS.en, { ctxAddPage: 'Add page to Zemolu', defaultGroup: 'Home', groupFallback: 'Group', restoredGroup: 'Restored' });
   for (const code of LANGUAGES) {
     const w = WORKER_STRINGS[code];
-    assert.deepEqual(Object.keys(w).sort(), ['ctxAddPage', 'defaultGroup', 'groupFallback'], `${code}: worker keys`);
+    assert.deepEqual(Object.keys(w).sort(), ['ctxAddPage', 'defaultGroup', 'groupFallback', 'restoredGroup'], `${code}: worker keys`);
     for (const [k, v] of Object.entries(w)) {
       assert.ok(v.trim().length > 0, `${code} ${k}: empty`);
       assert.ok(!LONG_DASH.test(v), `${code} ${k}: em or en dash`);
@@ -298,7 +298,7 @@ for (const code of NON_EN) {
     if (code !== 'en') assert.notDeepEqual(w, WORKER_STRINGS.en, `${code}: worker strings are still English`);
   }
   for (const [k, v] of Object.entries(EN)) {
-    assert.ok(k !== 'ctxAddPage' && k !== 'defaultGroup' && k !== 'groupFallback', `en has a key for a worker string: ${k}`);
+    assert.ok(k !== 'ctxAddPage' && k !== 'defaultGroup' && k !== 'groupFallback' && k !== 'restoredGroup', `en has a key for a worker string: ${k}`);
     assert.notEqual(v, WORKER_STRINGS.en.ctxAddPage, `en.${k} duplicates ctxAddPage`);
     assert.notEqual(v, WORKER_STRINGS.en.defaultGroup, `en.${k} duplicates defaultGroup`);
   }

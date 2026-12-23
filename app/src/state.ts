@@ -55,10 +55,15 @@ export const currentGroupId = computed(() => {
   return groups.some((g) => g.id === settings.lastGroup) ? settings.lastGroup! : groups[0].id;
 });
 
-/** The one way to change the board: edit a copy, publish it, save it. */
+/** The newest board that arrived during a drag and is not on screen yet. */
+let arrived: State | undefined;
+
+/** The one way to change the board: edit a copy, publish it, save it. The copy is of the newest board, so a drop does not
+ *  undo what was written while it was dragged. */
 export function update(edit: (draft: State) => void) {
-  const next = structuredClone(board.value);
+  const next = structuredClone(arrived ?? board.value);
   edit(next);
+  arrived = undefined; // only now: an edit that throws must not lose it
   board.value = next;
   return store.saveState(next);
 }
@@ -144,13 +149,17 @@ export function followStorage() {
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === 'sync') return void refreshPartial();
     if (area !== 'local') return;
+    if (changes.state) arrived = store.normalizeStored(changes.state.newValue as RawState);
     const apply = () => {
       // a redraw in the middle of a drag would fight the pointer; try again when it ends
       if (dragging) return void setTimeout(apply, 200);
       batch(() => {
         for (const [key, { newValue }] of Object.entries(changes)) {
-          if (key === 'state') board.value = store.normalizeStored(newValue as RawState);
-          else if (key === 'added') newValue && showAdded(newValue as string);
+          // unset: a drop has built on it, or a newer one is already on screen
+          if (key === 'state') {
+            if (arrived) board.value = arrived;
+            arrived = undefined;
+          } else if (key === 'added') newValue && showAdded(newValue as string);
           else if (key === 'bg') bgData.value = (newValue as string) || null;
           else if (key === 'backupMeta') backupMeta.value = (newValue as store.BackupMeta) || {};
           else if (key === 'syncMeta') syncMeta.value = (newValue as SyncMeta) || {};

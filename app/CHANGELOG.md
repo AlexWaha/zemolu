@@ -2,6 +2,30 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). The version in `public/manifest.json` is the source of truth; every release gets a git tag `vX.Y.Z`.
 
+## 0.12.0 - 2026-12-22
+
+### Added
+- Board styles, in Settings > Look. A style changes the shape, material, type and motion of the board, and works with every color theme:
+  - Classic: flat cards with the title and the site icon inside.
+  - Liquid Glass: the menu, the buttons and the tile titles are glass that bends what lies behind it, over a wallpaper in the theme's colors.
+  - Calm: no frames, a serif typeface, a menu of plain words. Screenshots stay faded until you point at them.
+  - Neobrutalism: black outlines, hard shadows, folder tabs and the group name as a large heading.
+  - Tactile: a soft matte material with round shapes that give when pressed.
+  - Terminal: a monospace text look with a framed pane, numbered tiles and a status line with the address.
+- Every style keeps all your settings. Picking one moves the corner rounding to the value the style was drawn with, and you can change it again.
+- Three color themes: Lilac (light), Aurora and Neon (dark). When a style was drawn for another theme, one button under the styles applies it.
+
+### Changed
+- The Classic style is reworked, so your board looks different after the update.
+- The accent color of the Sand theme is slightly darker, so it is easier to read.
+- Corner rounding now goes up to 32px.
+
+### Fixed
+- Reordering group tabs no longer deletes the groups hidden under the "more" menu.
+- Tiles of groups lost that way come back in a group named "Restored".
+- A tile or tab order that you dropped while a preview was being saved is no longer lost.
+- A settings file that was edited by hand or saved by a newer version can no longer leave the new tab empty.
+
 ## 0.11.3 - 2026-12-16
 
 ### Fixed

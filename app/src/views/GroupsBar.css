@@ -1,3 +1,4 @@
+/* Structure of the groups bar; the look of a style is in styles/boards/<style>.css. The --nav-* colors apply in every style. */
 .top {
   position: sticky;
   top: 0;
@@ -6,30 +7,30 @@
   align-items: center;
   gap: 8px;
   --pad: 20px;
+  --nav-btn: calc(38px * var(--nav-scale)); /* the round buttons; a style may change the size here */
   padding: 14px var(--pad);
   font-size: calc(14px * var(--nav-scale));
 }
+
+.top .icon-btn { width: var(--nav-btn); height: var(--nav-btn); }
 
 body.nav-center .top { justify-content: center; }
 body.nav-right .top { justify-content: flex-end; }
 body.nav-center .top .spacer,
 body.nav-right .top .spacer { display: none; }
 /* settings sit in the corner; equal room on both sides keeps the tabs centered and clear of the gear */
-body.nav-center .top { padding-inline: calc(var(--pad) + 38px * var(--nav-scale) + 8px); }
+body.nav-center .top { padding-inline: calc(var(--pad) + var(--nav-btn) + 8px); }
 body.nav-center #openSettings { position: absolute; right: var(--pad); }
 
 /* last in the page and sticky to the window bottom, so the page scrollbar runs beside it, not under it */
 body.nav-bottom .top { top: auto; bottom: 0; order: 1; }
 
 .groups {
+  position: relative;
   display: flex;
   gap: 2px;
   min-width: 0;
   padding: 4px;
-  border-radius: 14px;
-  background-color: var(--glass);
-  backdrop-filter: blur(16px) saturate(1.4);
-  box-shadow: 0 1px 3px rgba(11, 38, 57, 0.08), 0 0 0 1px var(--line);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -41,7 +42,6 @@ body.nav-bottom .top { top: auto; bottom: 0; order: 1; }
   overflow: hidden;
   text-overflow: ellipsis;
   border: 0;
-  border-radius: 10px;
   padding: 0.5em 1em;
   font: inherit;
   font-weight: 500;
@@ -50,25 +50,19 @@ body.nav-bottom .top { top: auto; bottom: 0; order: 1; }
   white-space: nowrap;
   cursor: pointer;
   touch-action: none;
-  transition: background 0.2s var(--ease), color 0.2s, transform 0.12s var(--ease), box-shadow 0.2s;
 }
 
-.group-tab:hover { color: var(--nav-text); background: color-mix(in srgb, var(--nav-text) 12%, transparent); }
-.group-tab:active { transform: scale(0.95); }
-.group-tab.active { color: var(--on-nav-active); background-color: var(--nav-active); box-shadow: 0 2px 8px color-mix(in srgb, var(--nav-active) 25%, transparent); }
-.group-tab.drop-into { color: var(--navy-800); background-color: var(--amber-300); box-shadow: 0 0 0 2px var(--accent-2); transform: scale(1.06); }
-.drag-ghost.group-tab { color: var(--on-nav-active); background-color: var(--nav-active); box-shadow: 0 0 0 2px var(--accent-2), 0 10px 24px rgba(0, 0, 0, 0.25); transform-origin: center; }
+.group-tab.active,
+.drag-ghost.group-tab { color: var(--on-nav-active); background-color: var(--nav-active); }
+.group-tab.drop-into { color: var(--navy-800); background-color: var(--amber-300); box-shadow: 0 0 0 2px var(--accent-2); }
+.drag-ghost.group-tab { box-shadow: 0 0 0 2px var(--accent-2), 0 10px 24px rgba(0, 0, 0, 0.25); }
 .group-emoji { margin-right: 6px; }
-
-#openSettings:hover svg { transform: rotate(60deg); }
-#addGroup:hover svg { transform: rotate(90deg); }
 
 @media (max-width: 760px) {
   .top { gap: 6px; --pad: 12px; padding-block: 10px; }
 }
 
 /* tabs that do not fit stay in the DOM to be measured, out of sight and out of the way */
-.groups { position: relative; }
 .group-tab.over { position: absolute; visibility: hidden; pointer-events: none; }
 .group-tab.more { display: grid; place-items: center; padding-inline: 0.7em; }
 .group-tab.more svg { width: 1.2em; height: 1.2em; }

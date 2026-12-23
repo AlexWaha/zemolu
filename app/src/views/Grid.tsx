@@ -1,10 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { groupDials, moveDial, offerManualOrder, sortDials } from '../actions.ts';
+import { currentGroup, groupDials, moveDial, offerManualOrder, sortDials } from '../actions.ts';
 import { t } from '../i18n/index.ts';
 import { WORKER_STRINGS } from '../i18n/lang.ts';
 import { dragging, fadeIn, justDropped, reduced, slide, useSortable } from '../sortable.ts';
 import { backupMeta, board, currentGroupId, dialEditor, maskedAccount, settingsOpen, wantedLang } from '../state.ts';
 import { Icon } from '../ui/Icon.tsx';
+import { cx } from '../ui/util.ts';
+import { BoardStatus, BoardTitle } from './BoardExtras.tsx';
 import './Grid.css';
 import { Tile } from './Tile.tsx';
 
@@ -13,9 +15,20 @@ const MIN_TILE = 110;
 const ENTER_RECHECK_MS = 100;
 const ENTER_CEILING_MS = 2000;
 
+const px = (value: string) => parseFloat(value) || 0;
+
+/** The room a heading or status line takes in the page. */
+function heightOf(el: HTMLElement | null) {
+  if (!el) return 0;
+  const style = getComputedStyle(el);
+  return el.offsetHeight + px(style.marginTop) + px(style.marginBottom);
+}
+
 /** "Fit to screen": pick columns and tile width so the whole group fits the window, tiles not narrower than MIN_TILE. */
 function fitGrid(grid: HTMLElement) {
+  const board_ = grid.parentElement!;
   grid.style.removeProperty('max-width');
+  board_.style.removeProperty('--grid-max');
   const s = board.value.settings;
   const n = grid.querySelectorAll('.tile, .add-tile').length;
   if (!s.fitScreen || !n) {
@@ -23,19 +36,28 @@ function fitGrid(grid: HTMLElement) {
     return;
   }
 
-  const board_ = getComputedStyle(grid.parentElement!);
+  const boardBox = getComputedStyle(board_);
+  // a style may frame the grid with padding and borders
+  const box = getComputedStyle(grid);
+  const sideX = px(box.paddingLeft) + px(box.paddingRight);
+  const insetX = sideX + px(box.borderLeftWidth) + px(box.borderRightWidth);
+  const insetY = px(box.paddingTop) + px(box.paddingBottom) + px(box.borderTopWidth) + px(box.borderBottomWidth) + px(box.marginTop) + px(box.marginBottom);
   const banner = document.getElementById('banner');
-  const availW = grid.clientWidth;
+  const availW = grid.clientWidth - sideX;
   const bar = document.querySelector<HTMLElement>('.top')!.getBoundingClientRect().height; // in the page flow, top or bottom
   const availH = innerHeight - bar - (banner ? banner.offsetHeight + 8 : 0)
-    - parseFloat(board_.paddingTop) - parseFloat(board_.paddingBottom);
+    - px(boardBox.paddingTop) - px(boardBox.paddingBottom) - insetY
+    - heightOf(board_.querySelector('.board-title')) - heightOf(document.querySelector('.board-status'));
   const [rw, rh] = s.ratio.split('/').map(Number);
-  // what a tile has below its picture: the gap and the title, measured (layout sizes, so the tiles' enter animation does not matter)
-  const first = grid.querySelector<HTMLElement>('.tile');
-  // shown or hidden comes from the setting; a tile with an empty title measures 0, so take the first label that has a line
-  const label = s.showTitles ? [...grid.querySelectorAll<HTMLElement>('.tile-title')].find((l) => l.offsetHeight) : undefined;
-  const lineHeight = label ? Math.ceil(parseFloat(getComputedStyle(label).lineHeight) || label.offsetHeight) : 0;
-  const title = first && s.showTitles ? lineHeight + parseFloat(getComputedStyle(first).rowGap) : 0;
+  // what a tile has around its picture (title line, card padding, borders), measured: layout sizes, so the tiles' enter animation does not matter.
+  // The largest wins: a tile with an empty title has less
+  let extraX = 0;
+  let extraY = 0;
+  for (const tile of grid.querySelectorAll<HTMLElement>('.tile')) {
+    const thumb = tile.querySelector<HTMLElement>('.thumb')!;
+    extraX = Math.max(extraX, tile.offsetWidth - thumb.offsetWidth);
+    extraY = Math.max(extraY, tile.offsetHeight - thumb.offsetHeight);
+  }
   // Grid.css caps the columns on narrow windows (--max-cols) and shrinks the gap, also with the columns and the width: ask the grid, so the numbers live in one place
   const style = getComputedStyle(grid);
   const cap = parseInt(style.getPropertyValue('--max-cols'), 10) || 12;
@@ -45,14 +67,16 @@ function fitGrid(grid: HTMLElement) {
     const g = Math.max(0, (availW - c * parseFloat(style.gridTemplateColumns)) / (c - 1));
     const rows = Math.ceil(n / c);
     const byWidth = (availW - (c - 1) * g) / c;
-    const byHeight = ((availH - (rows - 1) * g) / rows - title) * (rw / rh);
+    // the tile width at which the rows fill the height; 1px less, as the offset sizes above are whole pixels
+    const byHeight = ((availH - (rows - 1) * g) / rows - extraY - 1) * (rw / rh) + extraX;
     const w = Math.min(byWidth, byHeight);
     // done when it fits, or when more columns would only make tiles too narrow
     if (w >= MIN_TILE || byWidth < MIN_TILE * 1.2 || c === cap) {
       // tiles that cannot reach MIN_TILE even at the most columns the window allows: the page scrolls, so use the full width
       const tile = c === cap && w < MIN_TILE ? byWidth : Math.max(w, Math.min(MIN_TILE, byWidth));
       grid.style.setProperty('--cols', String(c));
-      grid.style.maxWidth = c * tile + (c - 1) * g + 'px';
+      grid.style.maxWidth = c * tile + (c - 1) * g + insetX + 'px';
+      board_.style.setProperty('--grid-max', grid.style.maxWidth); // the heading lines up with the grid
       return;
     }
   }
@@ -63,12 +87,12 @@ type Places = Map<string, readonly [x: number, y: number, width: number]>;
 /** Tile positions by id: x in window coordinates (so a refit that moves the whole grid counts), y inside the grid, and the width, as laid out: the enter animation (tile-in) moves a tile's drawn box but not its layout (a hover lift is on .thumb). A tile in the middle of its own slide reports the x it is drawn at, so a second change continues from there. */
 function tilePlaces(grid: HTMLElement): Places {
   const at: Places = new Map();
-  const gridLeft = grid.getBoundingClientRect().left;
+  const gridLeft = grid.getBoundingClientRect().left + grid.clientLeft; // the grid is the tiles' offset parent (Grid.css)
   for (const el of grid.querySelectorAll<HTMLElement>('.tile, .add-tile')) {
     // a tile in the middle of its own slide continues from where it is drawn; otherwise its layout x (the tile-in animation is not counted)
     const sliding = el.getAnimations().some((a) => mine.has(a) && (a.effect as KeyframeEffect).getKeyframes().some((k) => k.transform));
-    const x = sliding ? el.getBoundingClientRect().left : gridLeft + el.offsetLeft - grid.offsetLeft;
-    at.set(el.dataset.id ?? 'add', [x, el.offsetTop - grid.offsetTop, el.offsetWidth]);
+    const x = sliding ? el.getBoundingClientRect().left : gridLeft + el.offsetLeft;
+    at.set(el.dataset.id ?? 'add', [x, el.offsetTop, el.offsetWidth]);
   }
   return at;
 }
@@ -112,6 +136,9 @@ export function Grid() {
   const groupId = currentGroupId.value;
   const s = board.value.settings;
   const dials = groupDials(groupId);
+  const group = currentGroup();
+  const name = group.emoji ? `${group.emoji} ${group.title}` : group.title;
+  const paneTitle = `${name} (${dials.length})`;
   const items = dials.length + (s.addTile === 'grid' ? 1 : 0); // the grid items, for CSS to center a row shorter than the columns
   // the empty-grid sentence is one translated string; the icon and the menu name replace {menu} in the middle
   const menu = WORKER_STRINGS[wantedLang.value].ctxAddPage;
@@ -155,7 +182,7 @@ export function Grid() {
     canSort: () => board.value.settings.sortBy === 'manual',
     dropTargets: '.group-tab[data-id]',
     accepts: (target) => target.dataset.id !== currentGroupId.value,
-    onSort: (_id, order) => sortDials(order),
+    onSort: (id, order) => sortDials(id, order),
     onDropOnTarget: (id, target) => moveDial(id, target.dataset.id!),
     onSortRefused: offerManualOrder,
     onDragStart: () => {
@@ -211,17 +238,21 @@ export function Grid() {
   }, []);
 
   return (
-    <main id="board" class={s.centered ? 'board centered' : 'board'} inert={settingsOpen.value}>
-      <div id="grid" class={enter ? 'grid enter' : 'grid'} style={{ '--items': items || undefined }} ref={grid} onAnimationEnd={endEnter} onAnimationCancel={endEnter}>
-        {dials.map((d, i) => <Tile key={d.id} dial={d} index={i} newTab={s.openInNewTab} />)}
-        {s.addTile === 'grid' ? (
-          <button type="button" id="addTile" class="add-tile" title={t('fab.addTile')} onClick={() => (dialEditor.value = { dial: null })}>
-            <span class="thumb"><Icon name="plus" /></span>
-          </button>
-        ) : !dials.length && (
-          <div class="empty">{before}<img class="empty-icon" src="icons/16.png" alt="" width="16" height="16" />{menu}{after}</div>
-        )}
-      </div>
-    </main>
+    <>
+      <main id="board" class={cx('board', s.centered && 'centered', s.fitScreen && 'fit')} inert={settingsOpen.value}>
+        {s.style === 'brutal' && <BoardTitle name={name} count={dials.length} />}
+        <div id="grid" class={enter ? 'grid enter' : 'grid'} data-title={paneTitle} style={{ '--items': items || undefined }} ref={grid} onAnimationEnd={endEnter} onAnimationCancel={endEnter}>
+          {dials.map((d, i) => <Tile key={d.id} dial={d} index={i} newTab={s.openInNewTab} />)}
+          {s.addTile === 'grid' ? (
+            <button type="button" id="addTile" class="add-tile" title={t('fab.addTile')} onClick={() => (dialEditor.value = { dial: null })}>
+              <span class="thumb"><Icon name="plus" /></span>
+            </button>
+          ) : !dials.length && (
+            <div class="empty">{before}<img class="empty-icon" src="icons/16.png" alt="" width="16" height="16" />{menu}{after}</div>
+          )}
+        </div>
+      </main>
+      {s.style === 'terminal' && <BoardStatus key={groupId} grid={grid} group={paneTitle} />}
+    </>
   );
 }

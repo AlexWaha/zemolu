@@ -2,7 +2,7 @@
 // Runs again by itself whenever a setting, the system scheme or the theme preview changes.
 import { effect } from '@preact/signals';
 import { bgImage } from '../actions.ts';
-import { DARK_THEMES, type Group, LIGHT_THEMES, type Palette, type Settings } from '../format.ts';
+import { DARK_THEMES, type Group, isDarkColor, LIGHT_THEMES, onColor, type Palette, presetOf, type Settings } from '../format.ts';
 import { type Key, t } from '../i18n/index.ts';
 import { board, currentGroupId, groupEditor, groupPreview, type Kind, previewKind, systemDark } from '../state.ts';
 
@@ -12,34 +12,26 @@ export const THEME_KEY = { light: 'lightTheme', dark: 'darkTheme' } as const;
 export const CUSTOM_KEY = { light: 'customLight', dark: 'customDark' } as const;
 export const PRESETS: Record<Kind, Record<string, Palette>> = { light: LIGHT_THEMES, dark: DARK_THEMES };
 
-const THEME_NAMES: Record<string, Key> = { custom: 'theme.custom', sand: 'theme.sand', paper: 'theme.paper', graphite: 'theme.graphite', forest: 'theme.forest' };
+const THEME_NAMES: Record<string, Key> = { custom: 'theme.custom', sand: 'theme.sand', paper: 'theme.paper', graphite: 'theme.graphite', forest: 'theme.forest', lilac: 'theme.lilac', aurora: 'theme.aurora', neon: 'theme.neon' };
 
 /** Display name of a theme id. "Zemolu" is the product name and has no key. */
 export const themeLabel = (id: string) => (THEME_NAMES[id] ? t(THEME_NAMES[id]) : id[0].toUpperCase() + id.slice(1));
 
 export function paletteOf(s: Settings, kind: Kind): Palette {
   const id = s[THEME_KEY[kind]];
-  return id === 'custom' ? s[CUSTOM_KEY[kind]] : PRESETS[kind][id] || PRESETS[kind].zemolu;
+  return id === 'custom' ? s[CUSTOM_KEY[kind]] : presetOf(kind, id) ?? PRESETS[kind].zemolu;
 }
 
 /** A group's own theme, if it has one. */
 export function groupPalette(g: Group | undefined): Palette | undefined {
-  if (!g?.theme) return;
+  if (typeof g?.theme !== 'string') return;
   if (g.theme === 'custom') return g.palette;
-  const [kind, id] = g.theme.split(':') as [Kind, string];
-  return PRESETS[kind]?.[id];
+  return presetOf(...(g.theme.split(':') as [string, string]));
 }
 
-/** Is the color dark enough that light text reads better on it? */
-export function isDarkColor(hex: string) {
-  const n = parseInt(hex.slice(1), 16);
-  const [r, g, b] = [n >> 16, (n >> 8) & 255, n & 255].map((c) => {
-    c /= 255;
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  });
-  // equal contrast against the light and the dark text color
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.21;
-}
+/** Light or dark: whichever is on screen now. */
+export const shownKind = (s: Settings): Kind =>
+  s.theme === 'auto' ? previewKind.value ?? (systemDark.value ? 'dark' : 'light') : s.theme;
 
 export const applyTheme = () =>
   effect(() => {
@@ -54,17 +46,16 @@ export const applyTheme = () =>
     css.setProperty('--dim', String(s.bgDim));
     css.setProperty('--nav-scale', String(NAV_SCALE[s.navSize] ?? 1));
 
-    const preview = previewKind.value;
-    const dark = s.theme === 'dark' || (s.theme === 'auto' && (preview ? preview === 'dark' : systemDark.value));
     // the group editor's pick shows only while the editor is open
     const group = (groupEditor.value && groupPreview.value) || board.value.groups.find((g) => g.id === currentGroupId.value);
-    const p = groupPalette(group) || paletteOf(s, dark ? 'dark' : 'light');
-    const onColor = (c: string) => (isDarkColor(c) ? '#fdfdfe' : '#10243a');
+    const p = groupPalette(group) || paletteOf(s, shownKind(s));
     const vars = {
       'bg-color': p.bg, surface: p.surface, text: p.text, accent: p.accent, 'on-accent': onColor(p.accent),
       'nav-bg': p.navBg, 'nav-text': p.navText, 'nav-active': p.navActive, 'on-nav-active': onColor(p.navActive),
     };
     for (const [k, v] of Object.entries(vars)) css.setProperty('--' + k, v);
+    // on <html>, not the board: the drag ghost lives in <body>
+    root.dataset.style = s.style;
     // shadows, warnings and form controls follow how dark the theme actually is
     root.dataset.theme = isDarkColor(p.surface) ? 'dark' : 'light';
     // text drawn straight on the background follows the background, not the theme

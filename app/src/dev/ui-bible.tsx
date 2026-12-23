@@ -3,6 +3,7 @@
 import './chrome-mock.ts';
 import { render } from 'preact';
 import { useState } from 'preact/hooks';
+import { type Style, STYLES } from '../format.ts';
 import { followPageKeys } from '../pageKeys.ts';
 import { loadAll, setSetting, settings } from '../state.ts';
 import '../styles/base.css';
@@ -19,6 +20,7 @@ import { MenuHost, showMenu } from '../ui/Menu.tsx';
 import { Actions, Modal, ModalHead } from '../ui/Modal.tsx';
 import { PaletteEditor } from '../ui/PaletteEditor.tsx';
 import { Seg } from '../ui/Seg.tsx';
+import { StylePicks } from '../ui/StylePicks.tsx';
 import { ThemePicks } from '../ui/ThemePicks.tsx';
 import { toast } from '../ui/toast.ts';
 import { applyTheme, PRESETS } from '../views/theme.ts';
@@ -39,6 +41,7 @@ function Bible() {
   const [dropped, setDropped] = useState('');
   const [theme, setTheme] = useState('sand');
   const [palette, setPalette] = useState(PRESETS.light.sand);
+  const [style, setStyle] = useState<Style>('classic');
 
   return (
     <main class="bible">
@@ -105,6 +108,11 @@ function Bible() {
         <ThemePicks value={theme} onPick={setTheme}
           options={Object.entries(PRESETS.light).map(([id, p]) => ({ id, label: id, palette: p }))} />
         <PaletteEditor value={palette} onValue={setPalette} />
+      </div>
+
+      <h2>Board styles</h2>
+      <div class="narrow">
+        <StylePicks value={style} onPick={setStyle} options={STYLES.map((id) => ({ id, label: id }))} />
       </div>
 
       <h2>Drop zone</h2>

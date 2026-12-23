@@ -140,7 +140,10 @@ export function TileEditor({ dial, onClose }: { dial: Dial | null; onClose: () =
     // Title first, preview second: both rewrite the saved state, so they must not overlap.
     if (isNew && !title.trim()) {
       const siteTitle = (await fetchSiteMeta(u))?.title;
-      if (siteTitle && board.value.dials.some((x) => x.id === d.id)) await update((s) => void (s.dials.find((x) => x.id === d.id)!.title = siteTitle));
+      if (siteTitle && board.value.dials.some((x) => x.id === d.id)) await update((s) => {
+        const saved = s.dials.find((x) => x.id === d.id); // may be gone: the copy can be newer than the board on screen
+        if (saved) saved.title = siteTitle;
+      });
     }
     // Screenshot picked on another look: keep that look until the capture succeeds
     if (toScreenshot) refreshPreview(d);

@@ -1,0 +1,116 @@
+/* Terminal board style: a TUI. Monospace on a 22px line grid, one-pixel frames, the group name cut into the pane's top
+   border, inverse video for what is active. Structure is in views/Grid.css, GroupsBar.css, Background.css and Fab.css. */
+
+:root[data-style='terminal'] {
+  --tui-font: ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace;
+  --term-bar: calc(24px * var(--nav-scale)); /* menu line */
+  /* mixes keep 4.5:1 for text and 3:1 for frames on all presets; 55% is what Sand needs for frames */
+  --tui-ink: var(--text);
+  --tui-line: color-mix(in srgb, var(--tui-ink) 55%, var(--bg-color));
+  --tui-dim: color-mix(in srgb, var(--tui-ink) 70%, var(--bg-color));
+  --tui-shadow: 4px 4px 0 color-mix(in srgb, var(--tui-ink) 24%, var(--bg-color));
+  --tui-press: 4px;
+
+  /* the accent keeps its hue, its lightness stays where it reads on the page whatever a custom scheme brings; the presets
+     lie inside these limits */
+  &[data-theme='light'] { --tui-accent: oklab(from color-mix(in srgb, var(--accent) 80%, var(--tui-ink)) min(l, 0.52) a b); }
+  &[data-theme='dark'] { --tui-accent: oklab(from var(--accent) max(l, 0.7) a b); }
+  /* a custom scheme with dark cards on a light page (or the reverse): what is drawn on the page follows the page */
+  &[data-theme='light'][data-tone='dark'] { --tui-ink: var(--on-bg); --tui-accent: oklab(from var(--accent) max(l, 0.7) a b); }
+  &[data-theme='dark'][data-tone='light'] { --tui-ink: var(--on-bg); --tui-accent: oklab(from var(--accent) min(l, 0.52) a b); }
+  body.no-shadow { --tui-shadow: 0 0 #0000; --tui-press: 1px; }
+
+  /* menu line */
+  .top { --pad: 1ch; --nav-btn: calc(40px * var(--nav-scale)); gap: 1ch; height: calc(var(--term-bar) + 1px); padding-block: 0; border-bottom: 1px solid var(--tui-line); font: 400 calc(14px * var(--nav-scale)) / var(--term-bar) var(--tui-font); background: var(--nav-bg); }
+  body.nav-bottom .top { border-width: 1px 0 0; border-style: solid; border-color: var(--tui-line); }
+  .groups { gap: 0; height: var(--term-bar); padding: 0; counter-reset: tab; }
+  .group-tab { height: var(--term-bar); padding: 0 1.5ch; border-radius: min(var(--radius), 12px); font-weight: 400; line-height: var(--term-bar); }
+  .group-tab.more { padding-inline: 0.7em; }
+  .group-tab[data-id] { counter-increment: tab; }
+  .group-tab[data-id]::before { content: counter(tab) ':' / ''; }
+  .group-emoji { margin-right: 1ch; }
+  .group-tab:hover { color: var(--nav-bg); background-color: var(--nav-text); }
+  .group-tab.active, .group-tab.drag-ghost { color: var(--on-nav-active); background-color: var(--nav-active); }
+  .group-tab.active { font-weight: 700; } /* not the ghost of an idle tab: it keeps the width of its tab */
+  .group-tab.active::after { content: '*' / ''; }
+  .group-tab.drag-ghost { font-family: var(--tui-font); font-size: calc(14px * var(--nav-scale)); }
+  .group-tab.drag-ghost::before { content: '-:' / ''; }
+  .group-tab.drop-into { color: var(--bg-color); background-color: var(--tui-ink); outline: 1px dashed currentColor; outline-offset: -3px; }
+  .group-tab:focus-visible, .top .icon-btn:focus-visible { outline: 1px dashed currentColor; outline-offset: -3px; }
+
+  /* [icon] buttons */
+  .top .icon-btn, .fab { display: flex; align-items: center; justify-content: center; gap: 0.25ch; backdrop-filter: none; }
+  .top .icon-btn { width: var(--nav-btn); height: var(--term-bar); border-radius: min(var(--radius), 12px); color: var(--nav-text); background: none; box-shadow: none; }
+  .top .icon-btn::before, .fab::before { content: '[' / ''; }
+  .top .icon-btn::after, .fab::after { content: ']' / ''; }
+  .top .icon-btn:hover { color: var(--nav-bg); background: var(--nav-text); }
+  .top .icon-btn:active { color: var(--on-nav-active); background: var(--nav-active); transform: none; }
+  .top .icon-btn svg { width: calc(14px * var(--nav-scale)); height: calc(14px * var(--nav-scale)); }
+
+  .fab { bottom: 36px; /* clear of the status line and its own shadow */ width: 56px; height: 40px; border: 1px solid var(--tui-accent); border-radius: min(var(--radius), 20px); color: var(--tui-accent); background: var(--bg-color); box-shadow: var(--tui-shadow); font: 400 18px / 1 var(--tui-font); }
+  .fab svg { width: 18px; height: 18px; }
+  .fab:hover { color: var(--on-accent); background: var(--accent); }
+  .fab:active { transform: translate(var(--tui-press), var(--tui-press)); box-shadow: none; }
+  .fab:focus-visible { outline: 1px dashed var(--tui-accent); outline-offset: 5px; }
+  body.nav-bottom .fab { bottom: calc(var(--term-bar) + 36px); }
+
+  /* the pane: the group name sits in its top border */
+  .board { font-family: var(--tui-font); }
+  .grid { margin-block: 11px 4px; padding: 22px 2ch; border: 1px solid var(--tui-line); border-radius: var(--radius); box-shadow: var(--tui-shadow); counter-reset: tile; }
+  .grid::before { content: attr(data-title); position: absolute; top: -12px; left: max(2ch, var(--radius)); max-width: calc(100% - 2 * max(2ch, var(--radius))); overflow: hidden; padding: 0 1ch; border-radius: min(var(--radius), 11px); color: var(--tui-accent); background: var(--bg-color); font: 700 14px / 22px var(--tui-font); text-overflow: ellipsis; text-transform: lowercase; white-space: nowrap; }
+  /* over a background image the pane is a slightly see-through window */
+  &[data-tone='image'] .grid { background: color-mix(in srgb, var(--bg-color) 88%, transparent); }
+  .empty { color: var(--tui-dim); opacity: 1; }
+
+  /* tiles: a framed picture and one line of text */
+  .tile { gap: 0; color: var(--tui-ink); font-family: var(--tui-font); counter-increment: tile; }
+  .thumb { border: 1px solid var(--tui-line); box-shadow: var(--tui-shadow); }
+  .thumb.fallback img { border-radius: min(var(--radius), 32%); }
+  .thumb .host { font: 400 12px / 16px var(--tui-font); }
+  .tile-title { position: relative; z-index: 1; /* over the picture's shadow */ height: 22px; gap: 1ch; overflow: hidden; padding-inline: min(var(--radius) / 2, 1ch); border-radius: min(var(--radius), 11px); font-size: 14px; font-weight: 400; line-height: 22px; }
+  .tile-title::before { content: counter(tile, decimal-leading-zero) / ''; flex: none; color: var(--tui-accent); }
+  /* the host only takes what the title leaves, and goes to the side the title is not on */
+  .tile-host { display: block; flex: 1 1 0; max-width: max-content; color: var(--tui-dim); }
+  body.title-left .tile-host { margin-left: auto; }
+  body.title-right .tile-host { order: -1; margin-right: auto; }
+  /* the text line already carries the host */
+  body:not(.hide-titles) .tile:has(> .tile-title) > .thumb .host { display: none; }
+
+  .tile:focus-visible { outline: 1px dashed var(--tui-accent); outline-offset: 5px; }
+  .tile:focus-visible .thumb { border-color: var(--tui-accent); box-shadow: 0 0 0 1px var(--tui-accent), var(--tui-shadow); }
+  .tile:focus-visible .tile-title, .tile:focus-visible .tile-title::before, .tile:focus-visible .tile-host { color: var(--on-accent); }
+  .tile:focus-visible .tile-title { background: var(--accent); }
+  @media (hover: hover) {
+    /* a drag passes over other tiles: they stay quiet */
+    body:not(.is-dragging) .tile:hover .thumb { border-color: var(--tui-accent); box-shadow: 0 0 0 1px var(--tui-accent), var(--tui-shadow); }
+    body:not(.is-dragging) .tile:hover .tile-title, body:not(.is-dragging) .tile:hover .tile-title::before, body:not(.is-dragging) .tile:hover .tile-host { color: var(--on-accent); }
+    body:not(.is-dragging) .tile:hover .tile-title { background: var(--accent); }
+  }
+  /* the picture drops onto its shadow */
+  .tile:active .thumb { transform: translate(var(--tui-press), var(--tui-press)); box-shadow: 0 0 0 1px var(--tui-accent); }
+
+  .tile.drag-ghost { background: var(--bg-color); box-shadow: 0 0 0 5px var(--bg-color); outline: 1px solid var(--tui-accent); outline-offset: 5px; }
+  .tile.drag-ghost .tile-title::before { content: '--' / ''; }
+  .drag-placeholder .thumb { border-style: dashed; }
+
+  /* "+" as the last tile: a dashed slot */
+  .add-tile { color: var(--tui-accent); }
+  .add-tile .thumb { border: 1px dashed var(--tui-line); background: none; box-shadow: none; }
+  .add-tile:hover .thumb, .add-tile:focus-visible .thumb { border-style: solid; border-color: var(--tui-accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  .add-tile:active .thumb { transform: translate(1px, 1px); }
+  .add-tile:focus-visible { outline: 1px dashed var(--tui-accent); outline-offset: 5px; }
+
+  /* status line: the group, then the address of the tile under the pointer or focus */
+  .board-status { position: sticky; bottom: 0; z-index: 4; flex: none; gap: 2ch; height: 23px; padding: 0; border-top: 1px solid var(--tui-line); color: var(--nav-text); background: var(--nav-bg); font: 400 14px / 22px var(--tui-font); }
+  body.nav-bottom .board-status { bottom: calc(var(--term-bar) + 1px); }
+  .board-status b { padding: 0 1ch; color: var(--on-nav-active); background: var(--nav-active); }
+  .board-status span { padding-right: 1ch; }
+
+  @media (max-width: 760px) {
+    .grid { padding: 18px 1ch; }
+  }
+
+  @media (max-width: 480px) {
+    .tile-title { font-size: 12px; }
+  }
+}

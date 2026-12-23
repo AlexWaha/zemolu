@@ -1,7 +1,7 @@
 // Things the user can do that touch more than one component: tiles, groups, previews, backup.
 import { surplusFor } from './backup.ts';
 import * as drive from './drive.ts';
-import { buildBackup, DEFAULT_SETTINGS, type Dial, type Group, isAuto, type MsgError, parseImport, shownOrder, toManualOrder } from './format.ts';
+import { buildBackup, DEFAULT_SETTINGS, type Dial, type Group, isAuto, moveIn, type MsgError, parseImport, shownOrder, toManualOrder } from './format.ts';
 import { formatLocale, type Params, t, tMsg } from './i18n/index.ts';
 import { WORKER_STRINGS } from './i18n/lang.ts';
 import { shrinkImage } from './image.ts';
@@ -55,12 +55,11 @@ export async function refreshIcon(d: Dial) {
 /** A drag callback runs from a pointer event, nobody awaits it: a failed write is told to the user instead of ending as an unhandled rejection. */
 const saveFailed = () => toast(t('toast.saveFailed'));
 
-/** Drag and drop inside a group: `order` is the new order of that group's tiles. */
-export const sortDials = (order: string[]) =>
+/** Drag and drop inside a group: tile `id` was dragged, `order` is the order of the tiles on screen at the drop. */
+export const sortDials = (id: string, order: string[]) =>
   update((s) => {
     const groupId = currentGroupId.value;
-    const byId = new Map(s.dials.map((d) => [d.id, d]));
-    const sorted = order.map((id) => byId.get(id)!);
+    const sorted = moveIn(s.dials.filter((d) => d.groupId === groupId), id, order);
     let i = 0;
     s.dials = s.dials.map((d) => (d.groupId === groupId ? sorted[i++] : d));
   }).catch(saveFailed);
@@ -77,13 +76,18 @@ export async function offerManualOrder() {
 
 /** A tile dropped on another group's tab goes to the end of that group. */
 export function moveDial(id: string, groupId: string) {
-  const group = board.value.groups.find((g) => g.id === groupId)!;
+  let movedTo: string | undefined;
   return update((s) => {
-    const dial = s.dials.find((d) => d.id === id)!;
+    const dial = s.dials.find((d) => d.id === id);
+    const group = s.groups.find((g) => g.id === groupId);
+    if (!dial || !group) return; // gone while it was dragged
+    movedTo = group.title;
     s.dials = s.dials.filter((d) => d !== dial);
     dial.groupId = groupId;
     s.dials.push(dial);
-  }).then(() => toast(t('toast.movedToGroup', { group: group.title })), saveFailed);
+  }).then(() => {
+    if (movedTo !== undefined) toast(t('toast.movedToGroup', { group: movedTo }));
+  }, saveFailed);
 }
 
 // ---------- groups ----------
@@ -93,10 +97,9 @@ export const selectGroup = (id: string) =>
     s.settings.lastGroup = id;
   });
 
-export const sortGroups = (order: string[]) =>
+export const sortGroups = (id: string, order: string[]) =>
   update((s) => {
-    const byId = new Map(s.groups.map((g) => [g.id, g]));
-    s.groups = order.map((id) => byId.get(id)!);
+    s.groups = moveIn(s.groups, id, order); // `order` names only the tabs in the bar, not those under "more"
   }).catch(saveFailed);
 
 export async function deleteGroup(g: Group) {
@@ -160,8 +163,8 @@ export async function restoreCloud(f: drive.CloudFile) {
 
 async function applyImport(json: unknown) {
   // The first group is named like the one a first run gets (store.loadState), a nameless group the same way, both in the Zemolu language.
-  const { defaultGroup, groupFallback } = WORKER_STRINGS[wantedLang.value];
-  const data = parseImport(json, defaultGroup, groupFallback, board.value.settings.language);
+  const { defaultGroup, groupFallback, restoredGroup } = WORKER_STRINGS[wantedLang.value];
+  const data = parseImport(json, defaultGroup, groupFallback, board.value.settings.language, restoredGroup);
   const tiles = t('phrase.tiles', { count: data.state.dials.length });
   const groups = t('phrase.groups', { count: data.state.groups.length });
   if (!(await confirm(t('confirm.replaceBoard', { tiles, groups }), t('confirm.replaceButton')))) return;

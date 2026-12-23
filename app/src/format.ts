@@ -43,15 +43,72 @@ export type Palette = {
 
 export const LIGHT_THEMES = {
   zemolu: { bg: '#e9eef3', surface: '#fdfdfe', text: '#10243a', accent: '#287487', navBg: '#fdfdfe', navText: '#5b6f80', navActive: '#287487' },
-  sand: { bg: '#efe8dc', surface: '#fffcf6', text: '#2e241a', accent: '#b4621c', navBg: '#fffcf6', navText: '#76634f', navActive: '#b4621c' },
+  sand: { bg: '#efe8dc', surface: '#fffcf6', text: '#2e241a', accent: '#ae5d19', navBg: '#fffcf6', navText: '#76634f', navActive: '#ae5d19' },
   paper: { bg: '#f2f2f0', surface: '#ffffff', text: '#1d1d22', accent: '#4f5bd5', navBg: '#ffffff', navText: '#64646e', navActive: '#1d1d22' },
+  lilac: { bg: '#ece8f6', surface: '#fefdff', text: '#231b3a', accent: '#7447c9', navBg: '#fefdff', navText: '#6a6183', navActive: '#7447c9' },
 } satisfies Record<string, Palette>;
 
 export const DARK_THEMES = {
   zemolu: { bg: '#10243a', surface: '#17314c', text: '#e9eef3', accent: '#69b8ba', navBg: '#10243a', navText: '#9fb3c4', navActive: '#69b8ba' },
   graphite: { bg: '#18191c', surface: '#25272b', text: '#e7e8eb', accent: '#ffc961', navBg: '#202226', navText: '#a3a7ae', navActive: '#ffc961' },
   forest: { bg: '#0f211b', surface: '#183329', text: '#e2efe8', accent: '#7fd1a4', navBg: '#13291f', navText: '#9cbcad', navActive: '#7fd1a4' },
+  aurora: { bg: '#17122b', surface: '#231c3f', text: '#ece8fa', accent: '#e58bd0', navBg: '#1c1634', navText: '#aaa0c8', navActive: '#e58bd0' },
+  neon: { bg: '#0b0c0d', surface: '#17191b', text: '#f0f2ee', accent: '#c5f04a', navBg: '#121415', navText: '#9da39a', navActive: '#c5f04a' },
 } satisfies Record<string, Palette>;
+
+/** The preset of this name; undefined for a name this version does not know (it stays in the data). */
+export const presetOf = (kind: unknown, id: unknown): Palette | undefined => {
+  const themes: Record<string, Palette> | undefined = kind === 'light' ? LIGHT_THEMES : kind === 'dark' ? DARK_THEMES : undefined;
+  return themes && typeof id === 'string' && Object.hasOwn(themes, id) ? themes[id] : undefined;
+};
+
+/** A palette with every color a #rrggbb, the only form the color inputs write. A missing or junk one would throw before the
+ *  page renders, and any other string (an edited file) goes into CSS, where url() is fetched. */
+const paletteFrom = (base: Palette, raw: unknown): Palette => {
+  const palette = { ...(raw as Palette) };
+  for (const key of Object.keys(base) as (keyof Palette)[]) if (!/^#[0-9a-f]{6}$/i.test(palette[key])) palette[key] = base[key];
+  return palette;
+};
+
+/** Is the color dark enough that light text reads better on it? */
+export function isDarkColor(hex: string) {
+  const n = parseInt(hex.slice(1), 16);
+  const [r, g, b] = [n >> 16, (n >> 8) & 255, n & 255].map((c) => {
+    c /= 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  // equal contrast against the light and the dark text color
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.21;
+}
+
+/** The text color drawn on a fill of this color. */
+export const onColor = (hex: string) => (isDarkColor(hex) ? '#fdfdfe' : '#10243a');
+
+/** Looks of the board (shape, material, type), one stylesheet each in styles/boards/. The color scheme is a separate choice. */
+export const STYLES = ['classic', 'glass', 'calm', 'brutal', 'tactile', 'terminal'] as const;
+export type Style = (typeof STYLES)[number];
+
+/** The corner radius a style starts with: picking a style moves the slider there. */
+export const STYLE_RADIUS: Record<Style, number> = { classic: 12, glass: 28, calm: 3, brutal: 0, tactile: 24, terminal: 0 };
+
+/** The color preset drawn for a style; only offered, never applied by itself. */
+export const STYLE_SCHEME: Record<Style, { kind: 'light' | 'dark'; id: string }> = {
+  classic: { kind: 'light', id: 'zemolu' },
+  glass: { kind: 'dark', id: 'aurora' },
+  calm: { kind: 'light', id: 'sand' },
+  brutal: { kind: 'light', id: 'paper' },
+  tactile: { kind: 'light', id: 'lilac' },
+  terminal: { kind: 'dark', id: 'neon' },
+};
+
+/** What picking a style changes. */
+export const styleChange = (style: Style): Pick<Settings, 'style' | 'radius'> => ({ style, radius: STYLE_RADIUS[style] });
+
+/** What "Use ... colors" changes: the preset of the style and the mode it belongs to. */
+export const schemeChange = (style: Style): Partial<Settings> => {
+  const { kind, id } = STYLE_SCHEME[style];
+  return { theme: kind, [kind === 'light' ? 'lightTheme' : 'darkTheme']: id };
+};
 
 /** Interface languages, in the order of the Language select. 'en' is the source language and the fallback. */
 export const LANGUAGES = ['en', 'es', 'de', 'fr', 'ru', 'uk', 'it', 'pt-BR', 'ja', 'zh-CN', 'hi', 'tr', 'pl', 'ko', 'id'] as const;
@@ -108,6 +165,7 @@ export type Settings = {
   centered: boolean;
   ratio: string;
   radius: number;
+  style: Style;
   shadow: boolean;
   showTitles: boolean;
   /** Site address under icon and emoji tiles. */
@@ -154,6 +212,7 @@ export const DEFAULT_SETTINGS: Settings = {
   centered: true,
   ratio: '16/10',
   radius: 12,
+  style: 'classic',
   shadow: true,
   showTitles: true,
   showHost: true,
@@ -199,7 +258,7 @@ export function emptyState(homeTitle = 'Home'): State {
   return { groups: [home], dials: [], settings: { ...DEFAULT_SETTINGS, lastGroup: home.id } };
 }
 
-export function normalizeState(state: RawState | null | undefined, homeTitle = 'Home'): State {
+export function normalizeState(state: RawState | null | undefined, homeTitle = 'Home', restoredTitle = 'Restored'): State {
   if (!state || !Array.isArray(state.groups) || !state.groups.length) return emptyState(homeTitle);
   const settings: Settings = { ...DEFAULT_SETTINGS, ...state.settings };
   // A hand-edited file must not turn these into values that wipe every backup (a keep of 0 would).
@@ -211,6 +270,10 @@ export function normalizeState(state: RawState | null | undefined, homeTitle = '
   settings.gap = gapOf(settings.gap);
   if (!['16/10', '16/9', '4/3', '1/1'].includes(settings.ratio)) settings.ratio = DEFAULT_SETTINGS.ratio; // the shapes of the Tiles pane; Fit splits it into numbers
   if (!['manual', 'name', 'visits'].includes(settings.sortBy)) settings.sortBy = DEFAULT_SETTINGS.sortBy;
+  if (!STYLES.includes(settings.style)) settings.style = DEFAULT_SETTINGS.style; // a newer version may know more styles
+  if (!['auto', 'light', 'dark'].includes(settings.theme)) settings.theme = DEFAULT_SETTINGS.theme;
+  const radius = numeric(settings.radius);
+  settings.radius = Number.isFinite(radius) && radius >= 0 ? Math.min(radius, 32) : DEFAULT_SETTINGS.radius;
   // Up to 0.5.x a theme was one background color. A color the user picked becomes a custom theme;
   // the defaults of 0.1.0 (#eef1f5, #16181c) and later were never picked, so they stay on the preset.
   const old = settings as Settings & { bgColorLight?: string; bgColorDark?: string };
@@ -227,19 +290,25 @@ export function normalizeState(state: RawState | null | undefined, homeTitle = '
   if (legacy.showAddTile === false && !state.settings?.addTile) settings.addTile = 'off';
   delete legacy.showAddTile;
   // own copies, filled up: the defaults point at the preset objects
-  settings.customLight = { ...LIGHT_THEMES.zemolu, ...settings.customLight };
-  settings.customDark = { ...DARK_THEMES.zemolu, ...settings.customDark };
+  settings.customLight = paletteFrom(LIGHT_THEMES.zemolu, { ...LIGHT_THEMES.zemolu, ...settings.customLight });
+  settings.customDark = paletteFrom(DARK_THEMES.zemolu, { ...DARK_THEMES.zemolu, ...settings.customDark });
   // Up to 0.3.0 max width was in px.
   if (settings.maxWidth > 100) settings.maxWidth = DEFAULT_SETTINGS.maxWidth;
   // Up to 0.5.1 navPosition was 'left' | 'center' | 'bottom' (top left, top center, bottom centered).
   const pos = settings.navPosition as string;
   if (pos === 'left' || pos === 'center') Object.assign(settings, { navPosition: 'top', navAlign: pos });
   else if (pos === 'bottom' && !state.settings?.navAlign) settings.navAlign = 'center';
-  return {
-    groups: state.groups,
-    dials: Array.isArray(state.dials) ? state.dials : [],
-    settings,
-  };
+  const groups = state.groups.map((g) => (g?.palette ? { ...g, palette: paletteFrom(LIGHT_THEMES.zemolu, g.palette) } : g));
+  let dials = Array.isArray(state.dials) ? state.dials : [];
+  // Tiles of a group that is gone (a tab reorder in 0.10.0 to 0.11.3 deleted some) would stay invisible.
+  // The id is fixed because this runs on every read, on every device, often without saving.
+  const ids = new Set<unknown>(groups.map((g) => g?.id));
+  const lost = (d: Dial) => !!d && (typeof d.groupId !== 'string' || !ids.has(d.groupId));
+  if (dials.some(lost)) {
+    dials = dials.map((d) => (lost(d) ? { ...d, groupId: 'restored' } : d));
+    if (!ids.has('restored')) groups.push({ id: 'restored', title: restoredTitle });
+  }
+  return { groups, dials, settings };
 }
 
 export function hostOf(url: string): string {
@@ -310,12 +379,13 @@ export function serializeBackup(state: State): string {
 
 /**
  * Accepts our own backup (older ones also carry thumbs and bg) or a Speed Dial 2 export.
- * `home` and `group` name the first group and a nameless group when the file has none; the page passes them in the active language.
+ * `home` and `group` name the first group and a nameless group when the file has none, `restored` the group for tiles that lost theirs;
+ * the page passes them in the active language.
  * A Speed Dial 2 file has no interface language, so it keeps `language`, the one the board has now.
  */
-export function parseImport(json: any, home = 'Home', group = 'Group', language: Settings['language'] = 'auto'): BackupData {
+export function parseImport(json: any, home = 'Home', group = 'Group', language: Settings['language'] = 'auto', restored = 'Restored'): BackupData {
   if (json && json.app === APP_ID && json.state) {
-    return { state: normalizeState(json.state, home), thumbs: json.thumbs || {}, bg: json.bg || null };
+    return { state: normalizeState(json.state, home, restored), thumbs: json.thumbs || {}, bg: json.bg || null };
   }
   if (json && Array.isArray(json.dials) && Array.isArray(json.groups)) {
     return { state: fromSpeedDial2(json, home, group, language), thumbs: {}, bg: null };
@@ -470,6 +540,19 @@ export const hasLook = (d: Dial, stored?: string) => !isAuto(d) || !!d.image || 
 export const byName = (locale: string) => {
   const { compare } = new Intl.Collator(locale);
   return (a: Pick<Dial, 'title'>, b: Pick<Dial, 'title'>) => compare(a.title, b.title);
+};
+
+/** `items` with `id` moved to where a drop put it: after the nearest of those before it in `order` (ids, as they were on
+ *  screen), else before the nearest one after it. Nothing else moves: `order` may be older than the list, or name only a
+ *  part of it. */
+export const moveIn = <T extends { id: string }>(items: T[], id: string, order: string[]): T[] => {
+  const item = items.find((x) => x.id === id);
+  const rest = items.filter((x) => x !== item);
+  const at = (other: string) => rest.findIndex((x) => x.id === other);
+  const i = order.indexOf(id);
+  const before = order.slice(0, i).reverse().map(at).find((k) => k >= 0);
+  const to = before !== undefined ? before + 1 : order.slice(i + 1).map(at).find((k) => k >= 0);
+  return item && to !== undefined ? [...rest.slice(0, to), item, ...rest.slice(to)] : items;
 };
 
 /** The tiles in the order the page shows them for `sortBy`: a sorted copy, equal visits keep the stored order. */
