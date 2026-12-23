@@ -22,6 +22,7 @@ src/
   ui/             reusable components, no knowledge of tiles or groups
   views/          screens built from ui/ components: GroupsBar, Grid, Tile, TileEditor, GroupEditor, settings/
   styles/base.css tokens, reset, shared keyframes
+  styles/boards/  one stylesheet per board style (classic, glass, calm, brutal, tactile, terminal)
   i18n/           en.ts source table, 14 language tables, t(), setLanguage(), lang.ts (worker strings)
 ```
 
@@ -83,8 +84,25 @@ The page scroller is `<body>`, not the window (so its scrollbar lane lies over t
 | `FileButton` | button that opens the file chooser. |
 | `EmojiPicker` | searchable emoji grid, renders 40 at a time. |
 | `ThemePicks` | choose a theme; each option is drawn as a tiny page in its palette. |
+| `StylePicks` | choose a board style; each option is drawn as a tiny board in that style, in the colors in use. |
 | `PaletteEditor` | the seven colors of a custom theme, one `ColorWell` row each. |
 | `Icon` | stroked 24x24 icons; add new paths to `PATHS` in `Icon.tsx`. |
+
+## Board styles
+
+A style is the shape, material, type and motion of the board; the colors are the theme's. **A style touches the
+board only**: the settings panel, dialogs, menus, toasts and banners look the same in every style.
+
+- The setting is `settings.style`; `views/theme.ts` puts it on `<html data-style>`, so the drag ghost gets it too.
+- One file per style, `styles/boards/<id>.css`. Every selector starts with `:root[data-style='<id>']` and reaches only
+  `.bg`, `.top`, `.groups`, `.group-tab`, `#addGroup`, `#openSettings`, `.fab`, `.board`, `.grid`, `.tile` and its parts,
+  `.add-tile`, `.empty`, `.board-title`, `.board-status`, `.drag-ghost`.
+- The user's settings outrank the style: corners from `--radius`, no shadows under `body.no-shadow`, the user's
+  `--gap`, `--cols`, `--ratio`; titles, hosts and alignment are enforced in `views/Grid.css`. Do not set `--radius`,
+  `--gap`, `--ease` or another shared token on `:root`: the settings panel reads them too.
+- Parts every tile has: `.thumb` (the frame), `.shot` (the picture, only on tiles that show one), `.tile-title` with
+  `.tile-icon`, `.tile-name`, `.tile-host`. `.board-title` is rendered for Brutal only, `.board-status` for Terminal.
+- `views/Grid.css`, `GroupsBar.css`, `Background.css` and `Fab.css` hold structure only, no style's look.
 
 ## Copy
 

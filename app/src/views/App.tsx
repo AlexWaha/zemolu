@@ -7,10 +7,12 @@ import { Fab } from './Fab.tsx';
 import { GroupEditor } from './GroupEditor.tsx';
 import { GroupsBar } from './GroupsBar.tsx';
 import { Grid } from './Grid.tsx';
+import { useLenses } from './lens.ts';
 import { SettingsPanel } from './settings/SettingsPanel.tsx';
 import { TileEditor } from './TileEditor.tsx';
 
 export function App() {
+  useLenses();
   const tile = dialEditor.value;
   const group = groupEditor.value;
   return (

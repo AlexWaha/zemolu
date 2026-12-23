@@ -11,7 +11,7 @@ export const TilesPane = () => (
   <>
     <Section title={t('tiles.sectionPreview')}>
       <SegRow k="ratio" label={t('tiles.shape')} stack options={[shape('16/10', '16:10'), shape('16/9', '16:9'), shape('4/3', '4:3'), shape('1/1', '1:1')]} />
-      <SliderRow k="radius" label={t('tiles.radius')} min={0} max={24} format={(v) => v + 'px'} />
+      <SliderRow k="radius" label={t('tiles.radius')} min={0} max={32} format={(v) => v + 'px'} />
       <SwitchRow k="shadow" label={t('tiles.shadow')} />
     </Section>
     <Section title={t('tiles.sectionTitles')}>

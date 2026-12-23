@@ -46,7 +46,7 @@ export function GroupsBar() {
   const [, resized] = useState(0);
   const active = currentGroupId.value;
   const groups = board.value.groups;
-  useSortable(nav, { items: '.group-tab[data-id]:not(.over)', canSort: () => true, onSort: (_id, order) => sortGroups(order) });
+  useSortable(nav, { items: '.group-tab[data-id]:not(.over)', canSort: () => true, onSort: (id, order) => sortGroups(id, order) });
   const edit = (group: (typeof groups)[number] | null) => (groupEditor.value = { group });
   const label = (g: (typeof groups)[number]) => (g.emoji ? g.emoji + ' ' : '') + g.title;
 

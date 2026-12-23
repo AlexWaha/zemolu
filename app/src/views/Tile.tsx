@@ -12,7 +12,8 @@ export function Thumb({ dial: d }: { dial: Dial }) {
   if (d.thumb === 'emoji' && d.emoji) return <div class="thumb emoji"><span>{d.emoji}</span>{host}</div>;
   if (d.thumb === 'icon') return <div class="thumb icon"><img src={data || faviconUrl(d.url)} alt="" draggable={false} />{host}</div>;
   const src = data || d.image;
-  if (src) return <div class="thumb" style={{ backgroundImage: cssUrl(src) }} />;
+  // the picture is its own element, so a style can scale or fade it without the frame
+  if (src) return <div class="thumb"><div class="shot" style={{ backgroundImage: cssUrl(src) }} /></div>;
   return (
     <div class="thumb fallback">
       <img src={faviconUrl(d.url)} alt="" draggable={false} />
@@ -24,7 +25,7 @@ export function Thumb({ dial: d }: { dial: Dial }) {
 /** A link to a site. Counts visits; right click opens the tile menu. */
 export function Tile({ dial: d, index, newTab }: { dial: Dial; index: number; newTab: boolean }) {
   return (
-    <a class={addedDial.value === d.id ? 'tile added' : 'tile'} href={d.url} target={newTab ? '_blank' : undefined} draggable={false} data-id={d.id} title={d.url}
+    <a class={addedDial.value === d.id ? 'tile added' : 'tile'} href={d.url} target={newTab ? '_blank' : undefined} draggable={false} data-id={d.id} data-tint={index % 4} title={d.url}
       style={{ '--i': Math.min(index, 20) }}
       onClick={async (e) => {
         if (newTab || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return void countVisit(d.id).catch(() => {});
@@ -41,7 +42,14 @@ export function Tile({ dial: d, index, newTab }: { dial: Dial; index: number; ne
         [t('common.delete'), () => deleteDial(d), 'danger'],
       ])}>
       <Thumb dial={d} />
-      <div class="tile-title">{d.title}</div>
+      {/* every style gets the same parts; Grid.css hides the icon and the host, a style shows the ones it uses */}
+      {d.title && (
+        <div class="tile-title">
+          <img class="tile-icon" src={faviconUrl(d.url)} alt="" loading="lazy" draggable={false} />
+          <span class="tile-name">{d.title}</span>
+          <span class="tile-host">{hostOf(d.url)}</span>
+        </div>
+      )}
     </a>
   );
 }

@@ -196,6 +196,27 @@ export const en = {
   'theme.graphite': 'Graphite',
   // Name of a dark preset theme (dark green). Theme chip. Aim for 12 chars or fewer.
   'theme.forest': 'Forest',
+  // Name of a light preset theme (soft violet). Theme chip. Aim for 12 chars or fewer.
+  'theme.lilac': 'Lilac',
+  // Name of a dark preset theme (violet night with pink accent, like polar lights). Theme chip. Aim for 12 chars or fewer.
+  'theme.aurora': 'Aurora',
+  // Name of a dark preset theme (black with a bright lime accent). Theme chip. Aim for 12 chars or fewer.
+  'theme.neon': 'Neon',
+
+  // ---------------------------------------------------------------- Board styles (shape, material and type of the board; not colors)
+
+  // Name of the default style: flat cards. Chip under a tiny preview, 3 side by side. Aim for 14 chars or fewer.
+  'style.classic': 'Classic',
+  // Name of the style with refracting glass, after the material of that name in Apple's systems. Chip, 3 side by side. Aim for 14 chars or fewer.
+  'style.glass': 'Liquid Glass',
+  // Name of a quiet style: no frames, a serif face, faded pictures. Chip, 3 side by side. Aim for 14 chars or fewer.
+  'style.calm': 'Calm',
+  // Name of the web design trend with black outlines and hard shadows. Chip, 3 side by side. Aim for 16 chars or fewer.
+  'style.brutal': 'Neobrutalism',
+  // Name of a soft matte style that looks pleasant to press. Chip, 3 side by side. Aim for 14 chars or fewer.
+  'style.tactile': 'Tactile',
+  // Name of a style like a computer terminal window: monospace text in a frame. Chip, 3 side by side. Aim for 14 chars or fewer.
+  'style.terminal': 'Terminal',
 
   // ---------------------------------------------------------------- custom palette editor (seven color rows)
 
@@ -320,8 +341,8 @@ export const en = {
   'tiles.showTitles': 'Show titles',
   // Row label of the switch that shows the site address on tiles. Switch label. Aim for 26 chars or fewer.
   'tiles.showHost': 'Show site address',
-  // Hint under Show site address: the address appears only on tiles that have no screenshot. Hint, up to two lines.
-  'tiles.showHostHint': 'On tiles without a screenshot',
+  // Hint under Show site address: the address appears only on tiles that have no screenshot; the Terminal style (style.terminal) shows it on all tiles. Hint, up to two lines.
+  'tiles.showHostHint': 'On tiles without a screenshot, and on every tile in the Terminal style',
   // Section title (shown in capitals) for how tiles behave. Section heading. Aim for 22 chars or fewer.
   'tiles.sectionBehavior': 'Behavior',
   // Row label for the sort order of tiles in a group. Row label. Aim for 14 chars or fewer.
@@ -347,6 +368,10 @@ export const en = {
 
   // Hint at the top of the Look tab, under the Language row, when the current group has its own theme. "Edit group" is the name of the dialog (groupEditor.editTitle). Hint, up to two lines.
   'look.groupThemeHint': 'This group has its own theme. Change it in Edit group.',
+  // Section title (shown in capitals) above the board style choice. Section heading. Aim for 22 chars or fewer.
+  'look.sectionStyle': 'Style',
+  // Button under the style choice: switches to the color theme drawn for that style. {name} is the theme name (theme.* key or "Zemolu"). Button, up to two lines.
+  'look.useStyleColors': 'Use {name} colors',
   // Section title (shown in capitals) for the light, dark or auto mode choice. Not the group editor label. Section heading. Aim for 22 chars or fewer.
   'look.sectionTheme': 'Theme',
   // Option: follow the system light or dark mode. Segmented control option with an icon, 3 side by side. Aim for 10 chars or fewer.

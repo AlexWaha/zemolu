@@ -9,6 +9,13 @@ import { followPageKeys } from './pageKeys.ts';
 import { restoreIfEmpty } from './sync.ts';
 import { App } from './views/App.tsx';
 import { applyTheme } from './views/theme.ts';
+// One stylesheet per board style, after the structure the views import.
+import './styles/boards/classic.css';
+import './styles/boards/glass.css';
+import './styles/boards/calm.css';
+import './styles/boards/brutal.css';
+import './styles/boards/tactile.css';
+import './styles/boards/terminal.css';
 
 await restoreIfEmpty().catch(() => {});
 await loadAll();

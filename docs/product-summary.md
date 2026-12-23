@@ -23,7 +23,8 @@ Zemolu replaces the Chrome new tab page with a speed dial: your sites as tiles w
 - A failed refresh keeps the current image.
 
 ### Look and layout
-- Themes: light, dark or auto (follows the system). Three light and three dark presets, plus a custom light and a custom dark theme made of seven colors.
+- Styles: six looks of the board (Classic, Liquid Glass, Calm, Neobrutalism, Tactile, Terminal) that change shapes, materials and type, not only colors. Every color theme and every layout setting works in each style; Settings and dialogs keep one look.
+- Themes: light, dark or auto (follows the system). Four light and five dark presets, plus a custom light and a custom dark theme made of seven colors.
 - Per-group theme and background.
 - Background image with dimming.
 - Layout: 2 to 10 columns, width 40 to 100 percent of the window, spacing, tile shape (16:10, 16:9, 4:3, 1:1), corner radius, shadow, title alignment, optional titles and site address.

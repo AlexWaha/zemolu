@@ -1,0 +1,168 @@
+/* Tactile board style: one soft matte material, like silicone. Full shapes, a light top edge, a soft inner shade at
+   the bottom, wide shadows tinted with the accent, a squash on press. Structure is in views/Grid.css, GroupsBar.css,
+   Background.css and Fab.css. */
+
+:root[data-style='tactile'] {
+  --tc-font: ui-rounded, 'SF Pro Rounded', 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+  /* corners follow the picture's: 24px gives 34px cushions and pill buttons, 0 gives square ones */
+  --tc-card: calc(var(--radius) + min(var(--radius), 10px));
+  --tc-body: var(--surface);
+  --tc-nav: var(--nav-bg);
+  --tc-shade: oklch(from var(--accent) 0.42 min(c, 0.09) h);
+  --tc-inner: color-mix(in srgb, var(--tc-shade) 20%, transparent);
+  --tc-cast: 0 2px 3px color-mix(in srgb, var(--tc-shade) 14%, transparent), 0 14px 26px -6px color-mix(in srgb, var(--tc-shade) 38%, transparent);
+  --tc-glow: 70%; /* the colored shadow of an accent cushion */
+  --tc-flat: inset 0 5px 10px -2px color-mix(in srgb, var(--tc-shade) 30%, transparent), inset 0 -1px 2px #ffffffb3;
+  --tc-dent: inset 0 3px 7px color-mix(in srgb, var(--tc-shade) 28%, transparent), inset 0 -1px 1px #ffffff99;
+  --tc-trough: color-mix(in oklab, var(--bg-color) 88%, var(--tc-shade));
+  --tc-spring: cubic-bezier(0.3, 1.9, 0.5, 1);
+
+  /* on dark the material is lifted from the scheme color, so it stays matte and apart from the page */
+  &[data-theme='dark'] {
+    --tc-body: color-mix(in oklab, var(--surface) 90%, #fff);
+    --tc-nav: color-mix(in oklab, var(--nav-bg) 87%, #fff);
+    --tc-shade: #000;
+    --tc-inner: #00000059;
+    --tc-cast: 0 2px 3px #00000040, 0 14px 26px -6px #000000a6;
+    --tc-flat: inset 0 5px 10px -2px #0009, inset 0 -1px 2px #ffffff1f;
+    --tc-dent: inset 0 3px 7px #00000073, inset 0 -1px 1px #ffffff29;
+    --tc-trough: color-mix(in oklab, var(--bg-color) 96%, #fff); /* the shade and the lit lip make the dent; a darker fill is a black hole on a near-black page */
+  }
+
+  /* shadows off takes the outer shadow only: the material keeps its light and shade */
+  body.no-shadow { --tc-cast: 0 0 #0000; --tc-glow: 0%; }
+
+  .bg { background-color: color-mix(in oklab, var(--bg-color) 93%, var(--accent)); }
+  .bg:not(.has-image) { background-image: radial-gradient(90vw 60vh at 50% -10%, color-mix(in oklab, var(--bg-color) 60%, var(--surface)), transparent); }
+
+  /* menu: separate cushions */
+  .top { --nav-btn: calc(48px * var(--nav-scale)); font-size: calc(15px * var(--nav-scale)); }
+  /* extra tabs go to the "more" menu; a scroll box here would cut the cushions' shadows */
+  .groups { gap: 10px; overflow: visible; }
+  .group-tab, #addGroup, #openSettings {
+    --tc-mat: var(--tc-nav);
+    border-radius: var(--tc-card);
+    background: var(--tc-mat);
+    box-shadow: inset 0 2px 3px color-mix(in oklab, var(--tc-mat) 82%, #fff), inset 0 -7px 12px -3px var(--tc-inner), var(--tc-cast);
+    backdrop-filter: none;
+  }
+  .group-tab { padding: 0.85em 1.6em; font-family: var(--tc-font); font-weight: 800; }
+  .group-tab.more { padding-inline: 1.1em; }
+  .group-tab.active, .group-tab.drag-ghost, .fab {
+    --tc-mat: var(--nav-active);
+    color: var(--on-nav-active);
+    background: var(--tc-mat);
+    box-shadow: inset 0 2px 3px color-mix(in oklab, var(--tc-mat) 62%, #fff), inset 0 -7px 12px -3px #00000038, 0 10px 20px -6px color-mix(in srgb, var(--tc-mat) var(--tc-glow), transparent);
+  }
+  .group-tab.drop-into {
+    --tc-mat: var(--amber-300);
+    color: var(--navy-800);
+    background: var(--tc-mat);
+    box-shadow: 0 0 0 2px var(--accent-2), inset 0 -7px 12px -3px #00000038;
+  }
+  .group-tab.drag-ghost { height: auto !important; box-shadow: 0 0 0 2px var(--accent-2), inset 0 -7px 12px -3px #00000038, 0 14px 26px -6px #00000059; } /* a pressed tab was measured squashed */
+  #addGroup svg, #openSettings svg { stroke-width: 2.6; }
+  .group-tab:focus-visible, #addGroup:focus-visible, #openSettings:focus-visible, .fab:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  /* round "+" in the corner: an accent cushion, so it stands out over tiles also with shadows off */
+  .fab { border-radius: var(--tc-card); }
+  .fab:hover { background: color-mix(in oklab, var(--tc-mat) 90%, var(--on-nav-active)); }
+  .fab svg { stroke-width: 2.8; }
+
+  /* tiles: the cushion is drawn behind the tile's parts, so it can squash while the box the drag measures stays still */
+  .tile {
+    isolation: isolate;
+    gap: 12px;
+    padding: 12px;
+    border-radius: var(--tc-card);
+    color: var(--text);
+    font-family: var(--tc-font);
+  }
+  .tile::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--tc-body);
+    box-shadow: inset 0 2px 3px color-mix(in oklab, var(--tc-body) 82%, #fff), inset 0 -7px 12px -3px var(--tc-inner), var(--tc-cast);
+  }
+  .tile .thumb { background-color: color-mix(in oklab, var(--tc-body) 90%, var(--tc-shade)); }
+  /* the picture sits sunk into the material */
+  .tile .thumb::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 3px 8px #00000040, inset 0 0 0 1px #00000014; pointer-events: none; }
+  .thumb .host { font-weight: 700; color: color-mix(in srgb, var(--text) 82%, var(--tc-body)); }
+  .thumb.fallback img { box-shadow: inset 0 -3px 5px -1px #00000026, 0 3px 8px -2px #00000040; }
+  .tile-title { padding: 0 6px 3px; font-size: 14.5px; font-weight: 800; }
+  .tile-icon { display: block; width: 20px; height: 20px; border-radius: min(var(--radius), 7px); }
+  /* dark site icons stay visible on a dark cushion */
+  &[data-theme='dark'] .tile-icon { padding: 2px; background: #ffffffe6; }
+  &[data-theme='dark'] .thumb.icon img { box-sizing: border-box; padding: min(6px, 7cqh); border-radius: min(var(--radius), 22%); background: #ffffffe6; }
+
+  /* the ring goes around the cushion, which lifts; its surface gap keeps it visible on any background */
+  .tile:focus-visible { outline: none; }
+  .tile:focus-visible::before { box-shadow: 0 0 0 3px var(--surface), inset 0 -7px 12px -3px var(--tc-inner), var(--tc-cast); outline: 3px solid var(--accent); outline-offset: 3px; }
+  @media (hover: hover) {
+    .tile:hover::before { background: color-mix(in oklab, var(--tc-body) 93%, var(--accent)); }
+    /* a ring, not a fill: a tint under the label costs it the 4.5:1 on several schemes */
+    .group-tab:hover:not(.active, .drop-into), #addGroup:hover, #openSettings:hover {
+      box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--nav-active) 45%, transparent), inset 0 -7px 12px -3px var(--tc-inner), var(--tc-cast);
+    }
+  }
+  body:not(.is-dragging) .tile:active::before { box-shadow: var(--tc-flat); }
+  body:not(.is-dragging) .group-tab:not(.active):active,
+  body:not(.is-dragging) :is(#addGroup, #openSettings):active { box-shadow: var(--tc-flat); }
+
+  .tile.drag-placeholder::before { background: var(--tc-trough); box-shadow: var(--tc-dent); }
+  .tile.drag-ghost::before { box-shadow: 0 0 0 2px var(--accent-2), inset 0 -7px 12px -3px var(--tc-inner), 0 24px 44px -8px color-mix(in srgb, var(--tc-shade) 55%, #0000); }
+
+  /* "+" as the last tile and the empty group: dents pressed into the page */
+  .add-tile, .empty { border-radius: var(--tc-card); font-family: var(--tc-font); }
+  .add-tile { display: flex; flex-direction: column; align-self: stretch; }
+  .add-tile .thumb { flex: 1; border-radius: var(--tc-card); background: var(--tc-trough); box-shadow: var(--tc-dent); }
+  .add-tile svg { stroke-width: 2.8; }
+  .add-tile:hover .thumb, .add-tile:focus-visible .thumb { background: color-mix(in oklab, var(--tc-trough) 90%, var(--accent)); }
+  .add-tile:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .empty { background: var(--tc-trough); box-shadow: var(--tc-dent); font-weight: 700; opacity: 1; }
+  /* over a background image a dent has no page to sit in: a translucent piece of the material */
+  &[data-tone='image'] :is(.add-tile .thumb, .empty) { color: var(--text); background: color-mix(in srgb, var(--tc-body) 86%, transparent); }
+
+  /* the squash: a quick press, a springy return. Nothing moves while something is dragged or with reduced motion */
+  @media (prefers-reduced-motion: no-preference) {
+    .tile::before, .tile .thumb, .tile-title, .add-tile .thumb, .group-tab, #addGroup, #openSettings, .fab {
+      transition: translate 0.5s var(--tc-spring), scale 0.5s var(--tc-spring), box-shadow 0.2s, background-color 0.2s;
+    }
+    body:not(.is-dragging) {
+      .tile:focus-visible { &::before, .thumb, .tile-title { translate: 0 -5px; } }
+      .group-tab:focus-visible, :is(#addGroup, #openSettings, .fab):focus-visible { translate: 0 -2px; }
+      @media (hover: hover) {
+        .tile:hover { &::before, .thumb, .tile-title { translate: 0 -5px; } }
+        .group-tab:hover, #addGroup:hover, #openSettings:hover, .fab:hover { translate: 0 -2px; }
+      }
+      .tile:active {
+        &::before, .thumb, .tile-title { scale: 1.03 0.95; transition-duration: 0.08s; }
+        &::before { translate: 0 0; }
+        .thumb { translate: 0 1px; }
+        .tile-title { translate: 0 -4px; }
+      }
+      .add-tile:active .thumb { scale: 1.03 0.95; transition-duration: 0.08s; }
+      /* tabs squash in height only: their width is measured (fitting, sorting) */
+      .group-tab:active { scale: 1 0.87; translate: 0 1px; transition-duration: 0.08s; }
+      :is(#addGroup, #openSettings, .fab):active { transform: none; scale: 1.08 0.88; translate: 0 1px; transition-duration: 0.08s; }
+    }
+  }
+
+  /* .groups does not clip here, so one long name must not push the "more" button onto its neighbour */
+  @media (max-width: 600px) {
+    .group-tab { max-width: 9em; }
+  }
+
+  @media (max-width: 760px) {
+    .tile { gap: 9px; padding: 9px; }
+  }
+
+  @media (max-width: 480px) {
+    .tile { gap: 7px; padding: 7px; }
+    .tile-title { gap: 6px; padding: 0 2px 2px; font-size: 12px; }
+    .tile-icon { width: 16px; height: 16px; }
+  }
+}

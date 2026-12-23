@@ -1,8 +1,8 @@
 import { currentGroup, globalBgImage, setBgImage } from '../../actions.ts';
-import { LANGUAGES, type Palette, type Settings } from '../../format.ts';
-import { NATIVE_NAMES, t } from '../../i18n/index.ts';
+import { LANGUAGES, type Palette, schemeChange, type Settings, STYLE_SCHEME, type Style, styleChange, STYLES } from '../../format.ts';
+import { type Key, NATIVE_NAMES, t } from '../../i18n/index.ts';
 import { readFile } from '../../image.ts';
-import { type Kind, previewKind, setSetting, settings } from '../../state.ts';
+import { type Kind, previewKind, setSetting, settings, update } from '../../state.ts';
 import { Button } from '../../ui/Button.tsx';
 import { DropHint, DropZone } from '../../ui/DropZone.tsx';
 import { Hint, type Option, Select, TextInput } from '../../ui/Field.tsx';
@@ -10,9 +10,10 @@ import { FileButton } from '../../ui/FileButton.tsx';
 import { Icon } from '../../ui/Icon.tsx';
 import { PaletteEditor } from '../../ui/PaletteEditor.tsx';
 import { Row, Section } from '../../ui/List.tsx';
+import { StylePicks } from '../../ui/StylePicks.tsx';
 import { ThemePicks } from '../../ui/ThemePicks.tsx';
 import { cssUrl, cx } from '../../ui/util.ts';
-import { CUSTOM_KEY, PRESETS, THEME_KEY, themeLabel } from '../theme.ts';
+import { CUSTOM_KEY, groupPalette, paletteOf, PRESETS, shownKind, THEME_KEY, themeLabel } from '../theme.ts';
 import { percent, SegRow, SliderRow } from './controls.tsx';
 import './LookPane.css';
 
@@ -44,6 +45,37 @@ function ThemeSection({ kind }: { kind: Kind }) {
   );
 }
 
+const STYLE_NAMES: Record<Style, Key> = {
+  classic: 'style.classic', glass: 'style.glass', calm: 'style.calm', brutal: 'style.brutal', tactile: 'style.tactile', terminal: 'style.terminal',
+};
+
+/** The board styles, and the offer of the style's own preset when other colors are on screen. */
+function StyleSection() {
+  const s = settings.value;
+  const kind = shownKind(s);
+  const scheme = STYLE_SCHEME[s.style];
+  // Classic goes with Zemolu in light and in dark
+  const own = s.style === 'classic' ? PRESETS[kind].zemolu : PRESETS[scheme.kind][scheme.id];
+  // a group's own theme hides the board's: the button would change nothing on screen
+  const offer = !groupPalette(currentGroup()) && paletteOf(s, kind) !== own;
+  return (
+    <Section title={t('look.sectionStyle')}>
+      <Row stack>
+        <StylePicks id="styles" value={s.style} options={STYLES.map((id) => ({ id, label: t(STYLE_NAMES[id]) }))}
+          onPick={(id) => {
+            // the style in use keeps the user's radius
+            if (id !== s.style) update((draft) => void Object.assign(draft.settings, styleChange(id)));
+          }} />
+        {offer && (
+          <Button id="styleColors" onClick={() => update((draft) => void Object.assign(draft.settings, schemeChange(s.style)))}>
+            {t('look.useStyleColors', { name: themeLabel(scheme.id) })}
+          </Button>
+        )}
+      </Row>
+    </Section>
+  );
+}
+
 /** "Auto" first, then every language by its own name, marked with its own `lang`: the names are never translated. */
 const languageOptions = (): Option[] => [
   { value: 'auto', label: t('settings.languageAuto') },
@@ -61,6 +93,7 @@ export function LookPane() {
             onValue={(v) => setSetting('language', v as Settings['language'])} />
         </Row>
       </Section>
+      <StyleSection />
       {currentGroup().theme && <Hint id="groupThemeHint">{t('look.groupThemeHint')}</Hint>}
       <Section title={t('look.sectionTheme')}>
         <SegRow k="theme" wide options={[

@@ -1,8 +1,8 @@
 import { connected, deleteSurplus, disconnect, keepSurplus, migrateMeta, runBackup, updateMeta } from './backup.ts';
-import { ADD_PAGE, addPageGroup, addPageMenu, adoptPreview, type Dial, hasLook, hostOf, isAuto, isInterstitial, type MsgError, normalizeState, older, type RawState, type State, uid, urlMatches } from './format.ts';
+import { ADD_PAGE, addPageGroup, addPageMenu, adoptPreview, type Dial, hasLook, hostOf, isAuto, isInterstitial, type MsgError, older, type RawState, type State, uid, urlMatches } from './format.ts';
 import { resolveLang, WORKER_STRINGS } from './i18n/lang.ts';
 import { fetchOgImage, PREVIEW_WIDTH, resizeImage } from './site.ts';
-import { type BackupMeta, loadState, loadThumbs, saveState, setThumb } from './store.ts';
+import { type BackupMeta, loadState, loadThumbs, normalizeStored, saveState, setThumb } from './store.ts';
 import * as browserSync from './sync.ts';
 
 const REFRESH_AFTER = 14 * 24 * 3600 * 1000;
@@ -44,7 +44,7 @@ let pushTimer: ReturnType<typeof setTimeout> | undefined;
 let pullTimer: ReturnType<typeof setTimeout> | undefined;
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'local' && changes.state) {
-    syncMenu(normalizeState(changes.state.newValue as RawState));
+    syncMenu(normalizeStored(changes.state.newValue as RawState));
     clearTimeout(pushTimer);
     pushTimer = setTimeout(() => browserSync.push().catch(warn('Sync push failed:')), 3000);
   }

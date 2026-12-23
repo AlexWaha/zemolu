@@ -34,8 +34,8 @@ export const thumbKey = (id: string) => 't:' + id;
 
 /** A stored or incoming state made valid. A first run names its group in the Zemolu language, the same one the context menu uses (the worker cannot read the page tables). */
 export function normalizeStored(state: RawState | null | undefined): State {
-  const { defaultGroup } = WORKER_STRINGS[resolveLang(state?.settings?.language, chrome.i18n.getUILanguage())];
-  return normalizeState(state, defaultGroup);
+  const { defaultGroup, restoredGroup } = WORKER_STRINGS[resolveLang(state?.settings?.language, chrome.i18n.getUILanguage())];
+  return normalizeState(state, defaultGroup, restoredGroup);
 }
 
 export async function loadState(): Promise<State> {
